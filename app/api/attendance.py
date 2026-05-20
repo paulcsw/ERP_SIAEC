@@ -21,6 +21,7 @@ from app.models.shop import Shop
 from app.models.user import User
 from app.models.user_shop_access import UserShopAccess
 from app.schemas.attendance import (
+    AttendanceCorrectionRequest,
     AttendanceDailyActionCreate,
     AttendanceDailyActionResponse,
     AttendanceEventCreate,
@@ -43,6 +44,7 @@ from app.schemas.attendance import (
 )
 from app.schemas.common import APIError, PaginatedResponse, pagination_params
 from app.services.audit_service import write_audit
+from app.services.period_service import ensure_period_editable
 from app.services.shop_access_service import enforce_shop_access
 
 router = APIRouter(prefix="/api/attendance", tags=["attendance"])
@@ -116,6 +118,39 @@ def _is_admin(user: dict) -> bool:
 
 def _is_supervisor(user: dict) -> bool:
     return "SUPERVISOR" in user.get("roles", [])
+
+
+async def _ensure_attendance_period_editable(
+    db: AsyncSession,
+    current_user: dict,
+    target_date: date,
+    action: str,
+    correction_reason: str | None = None,
+) -> None:
+    await ensure_period_editable(
+        db,
+        target_date,
+        current_user,
+        action,
+        correction_reason,
+    )
+
+
+async def _ensure_attendance_dates_editable(
+    db: AsyncSession,
+    current_user: dict,
+    dates: set[date],
+    action: str,
+    correction_reason: str | None = None,
+) -> None:
+    for target_date in sorted(dates):
+        await _ensure_attendance_period_editable(
+            db,
+            current_user,
+            target_date,
+            action,
+            correction_reason,
+        )
 
 
 def _clean_code(value: str | None, *, max_length: int = 50) -> str | None:
@@ -852,6 +887,13 @@ async def create_shift_assignment(
     db: AsyncSession = Depends(get_db),
 ):
     await _enforce_attendance_access(db, current_user, body.shop_id, "EDIT", write=True)
+    await _ensure_attendance_period_editable(
+        db,
+        current_user,
+        body.date,
+        "Shift assignment create",
+        body.correction_reason,
+    )
     await _validate_shop(db, body.shop_id)
     await _validate_shift_template(db, body.shift_template_id)
     await _validate_target_user_shop(db, body.user_id, body.shop_id)
@@ -906,6 +948,16 @@ async def update_shift_assignment(
     if assignment is None:
         raise APIError(404, "Shift assignment not found", "NOT_FOUND")
     await _enforce_attendance_access(db, current_user, assignment.shop_id, "EDIT", write=True)
+    dates_to_lock = {assignment.date}
+    if body.date is not None:
+        dates_to_lock.add(body.date)
+    await _ensure_attendance_dates_editable(
+        db,
+        current_user,
+        dates_to_lock,
+        "Shift assignment update",
+        body.correction_reason,
+    )
     before = {
         "user_id": assignment.user_id,
         "shift_template_id": assignment.shift_template_id,
@@ -1026,6 +1078,13 @@ async def create_attendance_event(
     db: AsyncSession = Depends(get_db),
 ):
     await _enforce_attendance_access(db, current_user, body.shop_id, "EDIT", write=True)
+    await _ensure_attendance_period_editable(
+        db,
+        current_user,
+        body.date,
+        "Attendance event create",
+        body.correction_reason,
+    )
     await _validate_shop(db, body.shop_id)
     await _validate_target_user_shop(db, body.user_id, body.shop_id)
     now = datetime.now(timezone.utc)
@@ -1082,6 +1141,16 @@ async def update_attendance_event(
     if event.is_void:
         raise APIError(409, "Voided attendance events cannot be edited", "CONFLICT")
     await _enforce_attendance_access(db, current_user, event.shop_id, "EDIT", write=True)
+    dates_to_lock = {event.date}
+    if body.date is not None:
+        dates_to_lock.add(body.date)
+    await _ensure_attendance_dates_editable(
+        db,
+        current_user,
+        dates_to_lock,
+        "Attendance event update",
+        body.correction_reason,
+    )
     before = {
         "user_id": event.user_id,
         "date": event.date,
@@ -1139,6 +1208,7 @@ async def update_attendance_event(
 @router.post("/events/{event_id}/void", response_model=AttendanceEventResponse)
 async def void_attendance_event(
     event_id: int,
+    body: AttendanceCorrectionRequest | None = None,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -1148,6 +1218,13 @@ async def void_attendance_event(
     if event is None:
         raise APIError(404, "Attendance event not found", "NOT_FOUND")
     await _enforce_attendance_access(db, current_user, event.shop_id, "MANAGE", write=True)
+    await _ensure_attendance_period_editable(
+        db,
+        current_user,
+        event.date,
+        "Attendance event void",
+        body.correction_reason if body else None,
+    )
     before = {"is_void": event.is_void, "voided_at": event.voided_at, "voided_by": event.voided_by}
     event.is_void = True
     event.voided_at = datetime.now(timezone.utc)
@@ -1277,6 +1354,13 @@ async def apply_attendance_daily_action(
     if action not in {"PRESENT", "ABSENCE", "SWAP"}:
         raise APIError(422, "Unsupported daily action", "VALIDATION_ERROR", field="action")
     await _enforce_attendance_access(db, current_user, body.shop_id, "EDIT", write=True)
+    await _ensure_attendance_period_editable(
+        db,
+        current_user,
+        body.date,
+        "Attendance daily action",
+        body.correction_reason,
+    )
     await _validate_shop(db, body.shop_id)
 
     if action in {"PRESENT", "ABSENCE"}:
@@ -1355,6 +1439,13 @@ async def apply_attendance_daily_action(
     to_assignment = await _load_assignment_for_swap(db, body.swap_assignment_id)
     if from_assignment.shop_id != body.shop_id or to_assignment.shop_id != body.shop_id:
         raise APIError(422, "Assignments must belong to the selected shop", "VALIDATION_ERROR")
+    await _ensure_attendance_dates_editable(
+        db,
+        current_user,
+        {from_assignment.date, to_assignment.date},
+        "Attendance shift swap",
+        body.correction_reason,
+    )
     if from_assignment.user_id != body.user_id or from_assignment.date != body.date:
         raise APIError(
             409,
@@ -1423,6 +1514,13 @@ async def create_shift_swap(
     to_assignment = await _load_assignment_for_swap(db, body.to_assignment_id)
     if from_assignment.shop_id != body.shop_id or to_assignment.shop_id != body.shop_id:
         raise APIError(422, "Assignments must belong to the selected shop", "VALIDATION_ERROR")
+    await _ensure_attendance_dates_editable(
+        db,
+        current_user,
+        {from_assignment.date, to_assignment.date},
+        "Shift swap create",
+        body.correction_reason,
+    )
     swap = ShiftSwapRequest(
         shop_id=body.shop_id,
         from_assignment_id=body.from_assignment_id,
@@ -1454,6 +1552,7 @@ async def create_shift_swap(
 @router.post("/swaps/{swap_id}/approve", response_model=ShiftSwapResponse)
 async def approve_shift_swap(
     swap_id: int,
+    body: AttendanceCorrectionRequest | None = None,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -1467,6 +1566,13 @@ async def approve_shift_swap(
         raise APIError(409, "Shift swap is already resolved", "CONFLICT")
     from_assignment = await _load_assignment_for_swap(db, swap.from_assignment_id)
     to_assignment = await _load_assignment_for_swap(db, swap.to_assignment_id)
+    await _ensure_attendance_dates_editable(
+        db,
+        current_user,
+        {from_assignment.date, to_assignment.date},
+        "Shift swap approve",
+        body.correction_reason if body else None,
+    )
     await _apply_loaded_shift_swap(db, current_user, swap, from_assignment, to_assignment)
     response = await _swap_to_response(db, swap)
     await db.commit()
@@ -1476,6 +1582,7 @@ async def approve_shift_swap(
 @router.post("/swaps/{swap_id}/reject", response_model=ShiftSwapResponse)
 async def reject_shift_swap(
     swap_id: int,
+    body: AttendanceCorrectionRequest | None = None,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -1487,6 +1594,15 @@ async def reject_shift_swap(
     await _enforce_attendance_access(db, current_user, swap.shop_id, "EDIT", write=True)
     if swap.status != "PENDING":
         raise APIError(409, "Shift swap is already resolved", "CONFLICT")
+    from_assignment = await _load_assignment_for_swap(db, swap.from_assignment_id)
+    to_assignment = await _load_assignment_for_swap(db, swap.to_assignment_id)
+    await _ensure_attendance_dates_editable(
+        db,
+        current_user,
+        {from_assignment.date, to_assignment.date},
+        "Shift swap reject",
+        body.correction_reason if body else None,
+    )
     swap.status = "REJECTED"
     swap.approved_by = current_user["user_id"]
     swap.resolved_at = datetime.now(timezone.utc)
@@ -1509,6 +1625,7 @@ async def import_attendance(
     shop_id: int = Query(...),
     import_type: str = Query("events", pattern="^(events|assignments)$"),
     commit: bool = Query(False),
+    correction_reason: str | None = Query(None),
     file: UploadFile = File(...),
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -1557,6 +1674,13 @@ async def import_attendance(
     if commit and errors:
         raise APIError(422, "Attendance import contains invalid rows", "VALIDATION_ERROR")
     if commit:
+        await _ensure_attendance_dates_editable(
+            db,
+            current_user,
+            {item["date"] for item in parsed},
+            "Attendance import",
+            correction_reason,
+        )
         for item in parsed:
             if import_type == "assignments":
                 db.add(ShiftAssignment(shop_id=shop_id, **item))
@@ -1602,6 +1726,7 @@ async def import_manpower_roster(
     year: int = Query(..., ge=2000, le=2100),
     commit: bool = Query(False),
     shift_code: str | None = Query(None, min_length=1, max_length=20),
+    correction_reason: str | None = Query(None),
     file: UploadFile = File(...),
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -1720,6 +1845,13 @@ async def import_manpower_roster(
     if commit and errors:
         raise APIError(422, "Manpower import contains invalid rows", "VALIDATION_ERROR")
     if commit:
+        await _ensure_attendance_dates_editable(
+            db,
+            current_user,
+            {item["date"] for item in valid_rows},
+            "Attendance manpower import",
+            correction_reason,
+        )
         seen_keys: set[tuple[int, date]] = set()
         for item in valid_rows:
             key = (item["user_id"], item["date"])
@@ -1782,6 +1914,7 @@ async def generate_default_roster(
     month: int | None = Query(None, ge=1, le=12),
     commit: bool = Query(False),
     shift_code: str | None = Query(None, min_length=1, max_length=20),
+    correction_reason: str | None = Query(None),
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -1851,6 +1984,13 @@ async def generate_default_roster(
     skipped = 0
     seen_keys: set[tuple[int, date]] = set()
     if commit:
+        await _ensure_attendance_dates_editable(
+            db,
+            current_user,
+            {item["date"] for item in generated_rows},
+            "Attendance default roster generation",
+            correction_reason,
+        )
         for item in generated_rows:
             key = (item["user_id"], item["date"])
             if key in seen_keys or key in existing_keys:

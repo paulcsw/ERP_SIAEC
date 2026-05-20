@@ -38,6 +38,7 @@ from app.schemas.task import (
 from app.services.audit_service import write_audit
 from app.services.has_issue_service import apply_has_issue_rules, calculate_has_issue_reasons
 from app.services.notification_service import queue_enabled_channel_notifications
+from app.services.period_service import ensure_period_editable
 from app.services.shop_access_service import enforce_shop_access
 from app.services.task_service import (
     check_mh_decrease,
@@ -634,6 +635,22 @@ async def batch_update_snapshots(
             })
             continue
 
+        try:
+            await ensure_period_editable(
+                db,
+                snap.meeting_date,
+                current_user,
+                "Task snapshot update",
+                item.correction_reason,
+            )
+        except APIError as e:
+            errors.append({
+                "snapshot_id": item.snapshot_id,
+                "code": e.code,
+                "detail": e.detail,
+            })
+            continue
+
         # Validate status
         if item.status is not None:
             try:
@@ -809,6 +826,14 @@ async def update_snapshot(
             },
         )
 
+    await ensure_period_editable(
+        db,
+        snap.meeting_date,
+        current_user,
+        "Task snapshot update",
+        body.correction_reason,
+    )
+
     before = _snap_to_dict(snap)
 
     if body.status is not None:
@@ -923,6 +948,14 @@ async def soft_delete_snapshot(
 
     await enforce_shop_access(db, current_user, task.shop_id, "MANAGE")
 
+    await ensure_period_editable(
+        db,
+        snap.meeting_date,
+        current_user,
+        "Task snapshot delete",
+        body.correction_reason,
+    )
+
     if snap.version != body.version:
         return JSONResponse(
             status_code=409,
@@ -988,6 +1021,14 @@ async def restore_snapshot(
 
     await enforce_shop_access(db, current_user, task.shop_id, "MANAGE")
 
+    await ensure_period_editable(
+        db,
+        snap.meeting_date,
+        current_user,
+        "Task snapshot restore",
+        body.correction_reason,
+    )
+
     if snap.version != body.version:
         return JSONResponse(
             status_code=409,
@@ -1043,6 +1084,13 @@ async def create_task(
         _require_admin(current_user)
 
     await enforce_shop_access(db, current_user, body.shop_id, "EDIT")
+    await ensure_period_editable(
+        db,
+        body.meeting_date,
+        current_user,
+        "Task create",
+        body.correction_reason,
+    )
 
     status = validate_status(body.status)
 
@@ -1112,6 +1160,7 @@ async def create_task(
         issue_detail=issue_detail,
         has_issue=bool(has_issue_override) if has_issue_override is not None else False,
         has_issue_override=has_issue_override,
+        correction_reason=body.correction_reason,
         deadline_date=body.deadline_date,
         version=1,
         last_updated_by=current_user["user_id"],
@@ -1298,6 +1347,14 @@ async def import_confirm(
     if not shop:
         raise APIError(422, "Shop not found", "VALIDATION_ERROR", field="shop_id")
 
+    await ensure_period_editable(
+        db,
+        body.meeting_date,
+        current_user,
+        "Task import confirm",
+        body.correction_reason,
+    )
+
     now = datetime.now(timezone.utc)
     created_count = 0
 
@@ -1347,6 +1404,7 @@ async def import_confirm(
             meeting_date=body.meeting_date,
             status="NOT_STARTED",
             mh_incurred_hours=Decimal("0"),
+            correction_reason=body.correction_reason,
             version=1,
             last_updated_by=current_user["user_id"],
             last_updated_at=now,
@@ -1683,6 +1741,13 @@ async def init_week_endpoint(
     db: AsyncSession = Depends(get_db),
 ):
     await enforce_shop_access(db, current_user, body.shop_id, "MANAGE")
+    await ensure_period_editable(
+        db,
+        body.meeting_date,
+        current_user,
+        "Task init week",
+        body.correction_reason,
+    )
 
     result = await init_week(db, body.shop_id, body.meeting_date, current_user["user_id"])
 

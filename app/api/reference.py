@@ -1,6 +1,7 @@
 """Reference Data CRUD + CSV Import (§8.6) — Aircraft, Work Packages, Shop Streams."""
 import csv
 import io
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query, UploadFile
 from sqlalchemy import func, select
@@ -23,6 +24,7 @@ from app.schemas.reference import (
     WorkPackageUpdate,
 )
 from app.services.audit_service import write_audit
+from app.services.period_service import ensure_period_editable
 
 router = APIRouter(prefix="/api", tags=["reference"])
 
@@ -73,6 +75,62 @@ async def _validate_owner_user_id(db: AsyncSession, user_id: int | None) -> None
             "VALIDATION_ERROR",
             field="current_owner_user_id",
         )
+
+
+def _work_package_period_date(
+    work_package: WorkPackage | WorkPackageCreate | WorkPackageUpdate,
+) -> date:
+    return (
+        work_package.revised_date
+        or work_package.target_ops_return_date
+        or work_package.end_date
+        or work_package.start_date
+        or date.today()
+    )
+
+
+def _work_package_period_date_after_update(
+    work_package: WorkPackage,
+    body: WorkPackageUpdate,
+    provided_fields: set[str],
+) -> date:
+    revised_date = (
+        body.revised_date
+        if "revised_date" in provided_fields
+        else work_package.revised_date
+    )
+    target_ops_return_date = (
+        body.target_ops_return_date
+        if "target_ops_return_date" in provided_fields
+        else work_package.target_ops_return_date
+    )
+    end_date = (
+        body.end_date
+        if "end_date" in provided_fields
+        else work_package.end_date
+    )
+    start_date = (
+        body.start_date
+        if "start_date" in provided_fields
+        else work_package.start_date
+    )
+    return revised_date or target_ops_return_date or end_date or start_date or date.today()
+
+
+async def _ensure_work_package_period_editable(
+    db: AsyncSession,
+    current_user: dict,
+    target_date: date,
+    action: str,
+    correction_reason: str | None,
+) -> None:
+    await ensure_period_editable(
+        db,
+        target_date,
+        current_user,
+        action,
+        correction_reason,
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -206,6 +264,14 @@ async def create_work_package(
     current_user: dict = Depends(require_role("ADMIN")),
     db: AsyncSession = Depends(get_db),
 ):
+    await _ensure_work_package_period_editable(
+        db,
+        current_user,
+        _work_package_period_date(body),
+        "Work package create",
+        body.correction_reason,
+    )
+
     # Validate aircraft FK
     ac = (
         await db.execute(select(Aircraft).where(Aircraft.id == body.aircraft_id))
@@ -266,6 +332,18 @@ async def update_work_package(
 
     before = WorkPackageResponse.model_validate(obj, from_attributes=True).model_dump(mode="json")
     provided_fields = _provided_fields(body)
+    dates_to_lock = {
+        _work_package_period_date(obj),
+        _work_package_period_date_after_update(obj, body, provided_fields),
+    }
+    for target_date in dates_to_lock:
+        await _ensure_work_package_period_editable(
+            db,
+            current_user,
+            target_date,
+            "Work package update",
+            body.correction_reason,
+        )
 
     if "rfo_no" in provided_fields:
         if body.rfo_no is not None:
@@ -359,6 +437,13 @@ async def create_shop_stream(
     ).scalar_one_or_none()
     if not wp:
         raise APIError(422, f"work_package_id {body.work_package_id} not found", "VALIDATION_ERROR", field="work_package_id")
+    await _ensure_work_package_period_editable(
+        db,
+        current_user,
+        _work_package_period_date(wp),
+        "Shop stream create",
+        body.correction_reason,
+    )
 
     # Duplicate (work_package_id, shop_code) check
     dup = (
@@ -407,6 +492,18 @@ async def update_shop_stream(
     ).scalar_one_or_none()
     if not obj:
         raise APIError(404, "Shop stream not found", "NOT_FOUND")
+
+    wp = (
+        await db.execute(select(WorkPackage).where(WorkPackage.id == obj.work_package_id))
+    ).scalar_one_or_none()
+    if wp:
+        await _ensure_work_package_period_editable(
+            db,
+            current_user,
+            _work_package_period_date(wp),
+            "Shop stream update",
+            body.correction_reason,
+        )
 
     before = ShopStreamResponse.model_validate(obj, from_attributes=True).model_dump(mode="json")
 

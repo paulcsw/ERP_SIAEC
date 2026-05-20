@@ -40,6 +40,7 @@ class WorkPackageCreate(BaseModel):
     current_owner_user_id: int | None = None
     priority: int | None = 0
     status: str = "ACTIVE"
+    correction_reason: str | None = None
 
 
 class WorkPackageUpdate(BaseModel):
@@ -54,6 +55,7 @@ class WorkPackageUpdate(BaseModel):
     current_owner_user_id: int | None = None
     priority: int | None = None
     status: str | None = None
+    correction_reason: str | None = None
 
 
 class WorkPackageResponse(BaseModel):
@@ -79,11 +81,13 @@ class ShopStreamCreate(BaseModel):
     work_package_id: int
     shop_code: str
     status: str = "ACTIVE"
+    correction_reason: str | None = None
 
 
 class ShopStreamUpdate(BaseModel):
     shop_code: str | None = None
     status: str | None = None
+    correction_reason: str | None = None
 
 
 class ShopStreamResponse(BaseModel):

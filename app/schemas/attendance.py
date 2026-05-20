@@ -49,6 +49,7 @@ class ShiftAssignmentCreate(BaseModel):
     date: DateType
     team_code: str | None = Field(default=None, max_length=50)
     source: str | None = "MANUAL"
+    correction_reason: str | None = None
 
 
 class ShiftAssignmentUpdate(BaseModel):
@@ -57,6 +58,7 @@ class ShiftAssignmentUpdate(BaseModel):
     date: DateType | None = None
     team_code: str | None = Field(default=None, max_length=50)
     source: str | None = None
+    correction_reason: str | None = None
 
 
 class ShiftAssignmentResponse(BaseModel):
@@ -82,6 +84,7 @@ class AttendanceEventCreate(BaseModel):
     end_time: TimeType | None = None
     minutes_delta: int | None = Field(default=None, ge=-1440, le=1440)
     note: str | None = None
+    correction_reason: str | None = None
 
 
 class AttendanceEventUpdate(BaseModel):
@@ -93,6 +96,11 @@ class AttendanceEventUpdate(BaseModel):
     end_time: TimeType | None = None
     minutes_delta: int | None = Field(default=None, ge=-1440, le=1440)
     note: str | None = None
+    correction_reason: str | None = None
+
+
+class AttendanceCorrectionRequest(BaseModel):
+    correction_reason: str | None = None
 
 
 class AttendanceEventResponse(BaseModel):
@@ -124,6 +132,7 @@ class AttendanceDailyActionCreate(BaseModel):
     swap_assignment_id: int | None = None
     absence_reason: str | None = Field(default=None, max_length=40)
     note: str | None = None
+    correction_reason: str | None = None
 
 
 class AttendanceImportResponse(BaseModel):
@@ -189,6 +198,7 @@ class ShiftSwapCreate(BaseModel):
     from_assignment_id: int
     to_assignment_id: int
     reason: str | None = None
+    correction_reason: str | None = None
 
 
 class ShiftSwapResponse(BaseModel):

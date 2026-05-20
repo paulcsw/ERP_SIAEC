@@ -24,6 +24,7 @@ class TaskCreate(BaseModel):
     issue_detail: str | None = None
     has_issue: bool | None = None
     has_issue_override: bool | None = None
+    correction_reason: str | None = None
 
 
 class TaskCreateResponse(BaseModel):
@@ -158,6 +159,7 @@ class BatchUpdateResponse(BaseModel):
 
 class SnapshotVersionRequest(BaseModel):
     version: int
+    correction_reason: str | None = None
 
 
 class SnapshotDeleteResponse(BaseModel):
@@ -190,6 +192,7 @@ class TaskDeactivateResponse(BaseModel):
 class InitWeekRequest(BaseModel):
     meeting_date: date
     shop_id: int
+    correction_reason: str | None = None
 
 
 class InitWeekResponse(BaseModel):
@@ -213,6 +216,7 @@ class ImportConfirmRequest(BaseModel):
     shop_id: int
     meeting_date: date
     items: list[ImportConfirmItem]
+    correction_reason: str | None = None
 
 
 class AssignRequest(BaseModel):

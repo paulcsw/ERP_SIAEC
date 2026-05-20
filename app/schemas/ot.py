@@ -16,6 +16,7 @@ class OtSubmit(BaseModel):
     work_package_id: int | None = None
     shop_stream_id: int | None = None
     user_ids: list[int] | None = None  # bulk/proxy
+    correction_reason: str | None = None
 
 
 # ── Single OT response ─────────────────────────────────────────────
@@ -64,6 +65,11 @@ class BulkOtResponse(BaseModel):
 class OtApprovalRequest(BaseModel):
     action: str  # APPROVE or REJECT
     comment: str | None = None
+    correction_reason: str | None = None
+
+
+class OtCancelRequest(BaseModel):
+    correction_reason: str | None = None
 
 
 class OtApprovalResponse(BaseModel):
