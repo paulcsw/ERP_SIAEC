@@ -49,22 +49,39 @@
     <div class="flex-1 overflow-y-auto">
       <table class="tbl">
         <thead>
-          <tr><th>RFO No</th><th>Title</th><th>Aircraft</th><th>Start</th><th>End</th><th>Priority</th><th>Status</th></tr>
+          <tr>
+            <th>RFO No</th>
+            <th>Aircraft</th>
+            <th>Monument</th>
+            <th>Title</th>
+            <th>Dates</th>
+            <th>Current Shop</th>
+            <th>Owner</th>
+            <th>Priority</th>
+            <th>Status</th>
+          </tr>
         </thead>
         <tbody>
         {% for wp in work_packages %}
           <tr>
             <td class="font-mono text-xs font-medium">{{ wp.rfo_no }}</td>
-            <td class="text-sm">{{ wp.title }}</td>
             <td class="font-mono text-xs">{{ wp.ac_reg }}</td>
-            <td class="text-xs">{{ wp.start_date }}</td>
-            <td class="text-xs">{{ wp.end_date }}</td>
+            <td class="text-xs">{{ wp.monument or '-' }}</td>
+            <td class="text-sm">{{ wp.title }}</td>
+            <td class="text-xs">
+              <div>Start {{ wp.start_date or '-' }} / End {{ wp.end_date or '-' }}</div>
+              <div class="text-surf-400">Revised {{ wp.revised_date or '-' }}</div>
+              <div class="text-surf-400">Target OPS {{ wp.target_ops_return_date or '-' }}</div>
+              <div class="font-medium text-navy-700">Effective {{ wp.effective_deadline or '-' }}</div>
+            </td>
+            <td class="text-xs">{{ wp.current_shop or '-' }}</td>
+            <td class="text-xs">{{ wp.current_owner or '-' }}</td>
             <td class="text-xs text-center">{{ wp.priority }}</td>
             <td><span class="badge {% if wp.status == 'ACTIVE' %}bg-st-greenBg text-st-green{% else %}bg-surf-100 text-surf-400{% endif %}">{{ wp.status }}</span></td>
           </tr>
         {% endfor %}
         {% if not work_packages %}
-          <tr><td colspan="7" class="text-center text-sm text-surf-400 py-8">No work packages</td></tr>
+          <tr><td colspan="9" class="text-center text-sm text-surf-400 py-8">No work packages</td></tr>
         {% endif %}
         </tbody>
       </table>
@@ -111,6 +128,10 @@
           <option value="work_package">RFO (Work Package)</option>
           <option value="shop_stream">Shop Stream</option>
         </select>
+      </div>
+      <div class="text-[11px] text-surf-400 leading-relaxed">
+        RFO CSV supports: aircraft_ac_reg, rfo_no, title, monument, start_date, end_date, revised_date,
+        target_ops_return_date, current_shop_code, current_owner_employee_no, priority, status.
       </div>
       <div class="border-2 border-dashed border-surf-200 rounded-lg p-8 text-center">
         <input type="file" id="csv-file" accept=".csv" class="hidden" onchange="onCsvFileSelected(this)"/>

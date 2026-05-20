@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db, require_role
 from app.models.reference import Aircraft, ShopStream, WorkPackage
+from app.models.shop import Shop
+from app.models.user import User
 from app.schemas.common import APIError, PaginatedResponse, pagination_params
 from app.schemas.reference import (
     AircraftCreate,
@@ -41,6 +43,36 @@ def _provided_fields(body) -> set[str]:
     if hasattr(body, "model_fields_set"):
         return set(body.model_fields_set)
     return set(getattr(body, "__fields_set__", set()))
+
+
+async def _validate_shop_id(db: AsyncSession, shop_id: int | None) -> None:
+    if shop_id is None:
+        return
+    exists = (
+        await db.execute(select(Shop.id).where(Shop.id == shop_id))
+    ).scalar_one_or_none()
+    if exists is None:
+        raise APIError(
+            422,
+            f"current_shop_id {shop_id} not found",
+            "VALIDATION_ERROR",
+            field="current_shop_id",
+        )
+
+
+async def _validate_owner_user_id(db: AsyncSession, user_id: int | None) -> None:
+    if user_id is None:
+        return
+    exists = (
+        await db.execute(select(User.id).where(User.id == user_id))
+    ).scalar_one_or_none()
+    if exists is None:
+        raise APIError(
+            422,
+            f"current_owner_user_id {user_id} not found",
+            "VALIDATION_ERROR",
+            field="current_owner_user_id",
+        )
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -188,14 +220,23 @@ async def create_work_package(
         ).scalar_one_or_none()
         if dup:
             raise APIError(422, f"rfo_no '{body.rfo_no}' already exists", "VALIDATION_ERROR", field="rfo_no")
+    _validate_status(body.status)
+    await _validate_shop_id(db, body.current_shop_id)
+    await _validate_owner_user_id(db, body.current_owner_user_id)
 
     obj = WorkPackage(
         aircraft_id=body.aircraft_id,
         rfo_no=body.rfo_no,
         title=body.title,
+        monument=body.monument,
         start_date=body.start_date,
         end_date=body.end_date,
+        revised_date=body.revised_date,
+        target_ops_return_date=body.target_ops_return_date,
+        current_shop_id=body.current_shop_id,
+        current_owner_user_id=body.current_owner_user_id,
         priority=body.priority,
+        status=body.status,
     )
     db.add(obj)
     await db.flush()
@@ -238,10 +279,22 @@ async def update_work_package(
         obj.rfo_no = body.rfo_no
     if body.title is not None:
         obj.title = body.title
+    if "monument" in provided_fields:
+        obj.monument = body.monument
     if "start_date" in provided_fields:
         obj.start_date = body.start_date
     if "end_date" in provided_fields:
         obj.end_date = body.end_date
+    if "revised_date" in provided_fields:
+        obj.revised_date = body.revised_date
+    if "target_ops_return_date" in provided_fields:
+        obj.target_ops_return_date = body.target_ops_return_date
+    if "current_shop_id" in provided_fields:
+        await _validate_shop_id(db, body.current_shop_id)
+        obj.current_shop_id = body.current_shop_id
+    if "current_owner_user_id" in provided_fields:
+        await _validate_owner_user_id(db, body.current_owner_user_id)
+        obj.current_owner_user_id = body.current_owner_user_id
     if body.priority is not None:
         obj.priority = body.priority
     if body.status is not None:
@@ -525,21 +578,51 @@ async def _import_work_packages(
 
         start_date = _parse_date(row.get("start_date"))
         end_date = _parse_date(row.get("end_date"))
+        revised_date = _parse_date(row.get("revised_date"))
+        target_ops_return_date = _parse_date(row.get("target_ops_return_date"))
+
+        status = (row.get("status") or "ACTIVE").strip()
+        if status not in VALID_STATUSES:
+            errors.append({"row": i, "reason": f"Invalid status '{status}'"})
+            continue
+
+        current_shop_id = await _resolve_shop_from_csv(db, row)
+        if current_shop_id == "NOT_FOUND":
+            ref = (row.get("current_shop_code") or row.get("current_shop_id") or "").strip()
+            errors.append({"row": i, "reason": f"current shop '{ref}' not found"})
+            continue
+
+        current_owner_user_id = await _resolve_owner_from_csv(db, row)
+        if current_owner_user_id == "NOT_FOUND":
+            ref = (
+                row.get("current_owner_employee_no")
+                or row.get("owner_employee_no")
+                or row.get("current_owner_user_id")
+                or ""
+            ).strip()
+            errors.append({"row": i, "reason": f"current owner '{ref}' not found"})
+            continue
 
         obj = WorkPackage(
             aircraft_id=ac.id,
             rfo_no=rfo_no,
             title=title,
+            monument=(row.get("monument") or "").strip() or None,
             start_date=start_date,
             end_date=end_date,
+            revised_date=revised_date,
+            target_ops_return_date=target_ops_return_date,
+            current_shop_id=current_shop_id,
+            current_owner_user_id=current_owner_user_id,
             priority=priority,
+            status=status,
         )
         db.add(obj)
         await db.flush()
         await write_audit(
             db, actor_id=actor_id,
             entity_type="work_package", entity_id=obj.id, action="CREATE",
-            after={"rfo_no": obj.rfo_no, "title": obj.title, "aircraft_id": obj.aircraft_id},
+            after=WorkPackageResponse.model_validate(obj, from_attributes=True).model_dump(mode="json"),
         )
         created += 1
 
@@ -619,3 +702,49 @@ def _parse_date(val: str | None):
         return _date.fromisoformat(val.strip())
     except ValueError:
         return None
+
+
+async def _resolve_shop_from_csv(db: AsyncSession, row: dict) -> int | str | None:
+    shop_id_raw = (row.get("current_shop_id") or "").strip()
+    if shop_id_raw:
+        try:
+            shop_id = int(shop_id_raw)
+        except ValueError:
+            return "NOT_FOUND"
+        exists = (
+            await db.execute(select(Shop.id).where(Shop.id == shop_id))
+        ).scalar_one_or_none()
+        return shop_id if exists is not None else "NOT_FOUND"
+
+    shop_code = (row.get("current_shop_code") or "").strip()
+    if not shop_code:
+        return None
+    shop = (
+        await db.execute(select(Shop).where(Shop.code == shop_code))
+    ).scalar_one_or_none()
+    return shop.id if shop else "NOT_FOUND"
+
+
+async def _resolve_owner_from_csv(db: AsyncSession, row: dict) -> int | str | None:
+    user_id_raw = (row.get("current_owner_user_id") or "").strip()
+    if user_id_raw:
+        try:
+            user_id = int(user_id_raw)
+        except ValueError:
+            return "NOT_FOUND"
+        exists = (
+            await db.execute(select(User.id).where(User.id == user_id))
+        ).scalar_one_or_none()
+        return user_id if exists is not None else "NOT_FOUND"
+
+    employee_no = (
+        row.get("current_owner_employee_no")
+        or row.get("owner_employee_no")
+        or ""
+    ).strip()
+    if not employee_no:
+        return None
+    user = (
+        await db.execute(select(User).where(User.employee_no == employee_no))
+    ).scalar_one_or_none()
+    return user.id if user else "NOT_FOUND"

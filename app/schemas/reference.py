@@ -31,16 +31,27 @@ class WorkPackageCreate(BaseModel):
     aircraft_id: int
     rfo_no: str | None = None
     title: str
+    monument: str | None = None
     start_date: date | None = None
     end_date: date | None = None
+    revised_date: date | None = None
+    target_ops_return_date: date | None = None
+    current_shop_id: int | None = None
+    current_owner_user_id: int | None = None
     priority: int | None = 0
+    status: str = "ACTIVE"
 
 
 class WorkPackageUpdate(BaseModel):
     rfo_no: str | None = None
     title: str | None = None
+    monument: str | None = None
     start_date: date | None = None
     end_date: date | None = None
+    revised_date: date | None = None
+    target_ops_return_date: date | None = None
+    current_shop_id: int | None = None
+    current_owner_user_id: int | None = None
     priority: int | None = None
     status: str | None = None
 
@@ -50,8 +61,13 @@ class WorkPackageResponse(BaseModel):
     aircraft_id: int
     rfo_no: str | None = None
     title: str
+    monument: str | None = None
     start_date: date | None = None
     end_date: date | None = None
+    revised_date: date | None = None
+    target_ops_return_date: date | None = None
+    current_shop_id: int | None = None
+    current_owner_user_id: int | None = None
     priority: int | None = None
     status: str
     created_at: datetime

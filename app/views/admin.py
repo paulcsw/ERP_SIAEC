@@ -99,17 +99,33 @@ async def admin_reference_page(
     } for a in aircraft_rows]
 
     wp_rows = (await db.execute(
-        select(WorkPackage, Aircraft)
+        select(WorkPackage, Aircraft, Shop, User)
         .outerjoin(Aircraft, WorkPackage.aircraft_id == Aircraft.id)
+        .outerjoin(Shop, WorkPackage.current_shop_id == Shop.id)
+        .outerjoin(User, WorkPackage.current_owner_user_id == User.id)
         .order_by(WorkPackage.id)
     )).all()
     work_packages = [{
         "id": wp.id, "rfo_no": wp.rfo_no or f"WP-{wp.id}",
         "title": wp.title, "ac_reg": ac.ac_reg if ac else "",
+        "monument": wp.monument or "",
         "start_date": wp.start_date.isoformat() if wp.start_date else "",
         "end_date": wp.end_date.isoformat() if wp.end_date else "",
+        "revised_date": wp.revised_date.isoformat() if wp.revised_date else "",
+        "target_ops_return_date": (
+            wp.target_ops_return_date.isoformat() if wp.target_ops_return_date else ""
+        ),
+        "effective_deadline": (
+            wp.revised_date or wp.target_ops_return_date or wp.end_date
+        ).isoformat() if (wp.revised_date or wp.target_ops_return_date or wp.end_date) else "",
+        "current_shop": (
+            f"{shop.code} - {shop.name}" if shop else ""
+        ),
+        "current_owner": (
+            f"{owner.employee_no} - {owner.name}" if owner else ""
+        ),
         "priority": wp.priority or 0, "status": wp.status,
-    } for wp, ac in wp_rows]
+    } for wp, ac, shop, owner in wp_rows]
 
     ss_rows = (await db.execute(
         select(ShopStream, WorkPackage)
@@ -229,4 +245,3 @@ async def admin_shop_access_page(
             shops=[{"id": s.id, "code": s.code, "name": s.name} for s in shops],
         ),
     )
-

@@ -1,9 +1,9 @@
 """Dashboard SSR view ??landing page with KPIs, OT Quota, RFO Progress, Pipeline."""
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db
@@ -14,6 +14,8 @@ from app.models.reference import Aircraft, WorkPackage
 from app.models.shop import Shop
 from app.models.task import TaskItem, TaskSnapshot
 from app.models.user import User
+from app.models.user_shop_access import UserShopAccess
+from app.services.dashboard_service import get_aircraft_rfo_tree
 from app.services.ot_service import MONTHLY_LIMIT_MINUTES
 from app.views import templates
 from app.views.context import build_task_access_context
@@ -51,6 +53,70 @@ def _scope_aliases(*values: str | None) -> list[str]:
     return aliases
 
 
+def _parse_optional_shop_id(raw: str | None) -> int | None:
+    value = (raw or "").strip()
+    if not value:
+        return None
+    try:
+        shop_id = int(value)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid shop_id") from exc
+    if shop_id < 1:
+        raise HTTPException(status_code=422, detail="Invalid shop_id")
+    return shop_id
+
+
+async def _active_user_ids_for_scope(
+    db: AsyncSession,
+    *,
+    shop_ids: list[int] | None = None,
+    team_aliases: list[str] | None = None,
+) -> list[int]:
+    """Return active users in the selected dashboard people scope.
+
+    Newer operational data scopes people through ``user_shop_access``. Older
+    demo/seed data often only has ``users.team`` set to a shop code/name, so the
+    dashboard keeps that alias fallback for compatibility.
+    """
+    conditions = []
+    if shop_ids:
+        conditions.append(UserShopAccess.shop_id.in_(shop_ids))
+    if team_aliases:
+        conditions.append(User.team.in_(team_aliases))
+    if not conditions:
+        return []
+
+    rows = (
+        await db.execute(
+            select(User.id)
+            .outerjoin(UserShopAccess, UserShopAccess.user_id == User.id)
+            .where(
+                User.is_active == True,  # noqa: E712
+                or_(*conditions),
+            )
+            .distinct()
+        )
+    ).scalars().all()
+    return list(rows)
+
+
+async def _active_users_for_ids(db: AsyncSession, user_ids: list[int] | None) -> list[User]:
+    if user_ids is None:
+        return (
+            await db.execute(select(User).where(User.is_active == True))  # noqa: E712
+        ).scalars().all()
+    if not user_ids:
+        return []
+    return (
+        await db.execute(
+            select(User).where(
+                User.id.in_(user_ids),
+                User.is_active == True,  # noqa: E712
+            )
+        )
+    ).scalars().all()
+
+
 def _ctx(request, user, **kw):
     return {
         "request": request,
@@ -75,10 +141,11 @@ async def root_redirect():
 @router.get("/dashboard")
 async def dashboard_page(
     request: Request,
-    shop_id: int | None = Query(None, ge=1),
+    shop_id: str | None = Query(None),
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    requested_shop_id = _parse_optional_shop_id(shop_id)
     roles = current_user.get("roles", [])
     is_admin = "ADMIN" in roles
     task_access_ctx = await build_task_access_context(db, current_user)
@@ -95,41 +162,65 @@ async def dashboard_page(
     dashboard_scope_label = "All Shops"
     shop_select_disabled = False
     team_scope_values: list[str] | None = None
+    scope_shop_ids: list[int] | None = None
 
     if is_admin:
-        if shop_id and shop_id in shop_by_id:
-            selected_shop_id = shop_id
-            selected_shop_code = shop_by_id[shop_id]["code"]
-            selected_shop_name = shop_by_id[shop_id]["name"]
+        if requested_shop_id and requested_shop_id in shop_by_id:
+            selected_shop_id = requested_shop_id
+            selected_shop_code = shop_by_id[requested_shop_id]["code"]
+            selected_shop_name = shop_by_id[requested_shop_id]["name"]
             dashboard_scope_label = selected_shop_name or selected_shop_code
             team_scope_values = _scope_aliases(selected_shop_name, selected_shop_code)
+            scope_shop_ids = [selected_shop_id]
     else:
         shop_select_disabled = True
         user_team = (current_user.get("team") or "").strip()
-        team_shop = next(
-            (s for s in shop_options if s["code"] == user_team or s["name"] == user_team),
-            None,
-        )
-        if team_shop:
-            selected_shop_id = team_shop["id"]
-            selected_shop_code = team_shop["code"]
-            selected_shop_name = team_shop["name"]
-            dashboard_scope_label = selected_shop_name or selected_shop_code
-            team_scope_values = _scope_aliases(selected_shop_name, selected_shop_code, user_team)
-        elif user_team:
-            dashboard_scope_label = user_team
-            team_scope_values = _scope_aliases(user_team)
-
-    user_scope_ids: list[int] | None = None
-    if team_scope_values is not None:
-        user_scope_ids = (
+        accessible_shops = (
             await db.execute(
-                select(User.id).where(
-                    User.team.in_(team_scope_values),
-                    User.is_active == True,  # noqa: E712
-                )
+                select(Shop)
+                .join(UserShopAccess, UserShopAccess.shop_id == Shop.id)
+                .where(UserShopAccess.user_id == current_user["user_id"])
+                .order_by(Shop.code.asc())
             )
         ).scalars().all()
+        if accessible_shops:
+            scope_shop_ids = [s.id for s in accessible_shops]
+            alias_values: list[str | None] = []
+            for shop in accessible_shops:
+                alias_values.extend([shop.name, shop.code])
+            if user_team:
+                alias_values.append(user_team)
+            team_scope_values = _scope_aliases(*alias_values)
+            if len(accessible_shops) == 1:
+                selected_shop_id = accessible_shops[0].id
+                selected_shop_code = accessible_shops[0].code
+                selected_shop_name = accessible_shops[0].name
+                dashboard_scope_label = selected_shop_name or selected_shop_code
+            else:
+                dashboard_scope_label = "My Shops"
+        elif user_team:
+            team_shop = next(
+                (s for s in shop_options if s["code"] == user_team or s["name"] == user_team),
+                None,
+            )
+            if team_shop:
+                selected_shop_id = team_shop["id"]
+                selected_shop_code = team_shop["code"]
+                selected_shop_name = team_shop["name"]
+                dashboard_scope_label = selected_shop_name or selected_shop_code
+                team_scope_values = _scope_aliases(selected_shop_name, selected_shop_code, user_team)
+                scope_shop_ids = [selected_shop_id]
+            else:
+                dashboard_scope_label = user_team
+                team_scope_values = _scope_aliases(user_team)
+
+    user_scope_ids: list[int] | None = None
+    if scope_shop_ids is not None or team_scope_values is not None:
+        user_scope_ids = await _active_user_ids_for_scope(
+            db,
+            shop_ids=scope_shop_ids,
+            team_aliases=team_scope_values,
+        )
 
     ls = _latest_snapshot_subquery()
 
@@ -145,8 +236,8 @@ async def dashboard_page(
             TaskSnapshot.status != "COMPLETED",
         )
     )
-    if selected_shop_id is not None:
-        active_tasks_q = active_tasks_q.where(TaskItem.shop_id == selected_shop_id)
+    if scope_shop_ids is not None:
+        active_tasks_q = active_tasks_q.where(TaskItem.shop_id.in_(scope_shop_ids))
     active_tasks = (await db.execute(active_tasks_q)).scalar() or 0
 
     # ?�?� KPI 2-3: OT Pending / Endorsed ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�
@@ -174,8 +265,8 @@ async def dashboard_page(
             TaskSnapshot.has_issue == True,
         )
     )
-    if selected_shop_id is not None:
-        critical_issues_q = critical_issues_q.where(TaskItem.shop_id == selected_shop_id)
+    if scope_shop_ids is not None:
+        critical_issues_q = critical_issues_q.where(TaskItem.shop_id.in_(scope_shop_ids))
     critical_issues = (await db.execute(critical_issues_q)).scalar() or 0
 
     # KPI 5: Total MH (latest snapshot per task only)
@@ -189,31 +280,13 @@ async def dashboard_page(
             TaskSnapshot.is_deleted == False,
         )
     )
-    if selected_shop_id is not None:
-        total_mh_q = total_mh_q.where(TaskItem.shop_id == selected_shop_id)
+    if scope_shop_ids is not None:
+        total_mh_q = total_mh_q.where(TaskItem.shop_id.in_(scope_shop_ids))
     total_mh_raw = (await db.execute(total_mh_q)).scalar() or 0
     total_mh = round(float(total_mh_raw), 1)
 
     # ?�?� Monthly OT Quota (per user) ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�
-    if is_admin:
-        if team_scope_values is not None:
-            user_rows = (await db.execute(
-                select(User).where(
-                    User.team.in_(team_scope_values),
-                    User.is_active == True,  # noqa: E712
-                )
-            )).scalars().all()
-        else:
-            user_rows = (await db.execute(
-                select(User).where(User.is_active == True)
-            )).scalars().all()
-    else:
-        user_rows = (await db.execute(
-            select(User).where(
-                User.team.in_(team_scope_values or _scope_aliases(current_user.get("team"))),
-                User.is_active == True,
-            )
-        )).scalars().all()
+    user_rows = await _active_users_for_ids(db, user_scope_ids)
 
     usage_list = []
     for u in user_rows:
@@ -253,10 +326,10 @@ async def dashboard_page(
         .where(WorkPackage.status == "ACTIVE")
         .order_by(WorkPackage.rfo_no)
     )
-    if selected_shop_id is not None:
+    if scope_shop_ids is not None:
         wp_q = (
             wp_q.join(TaskItem, TaskItem.work_package_id == WorkPackage.id)
-            .where(TaskItem.shop_id == selected_shop_id, TaskItem.is_active == True)
+            .where(TaskItem.shop_id.in_(scope_shop_ids), TaskItem.is_active == True)
             .distinct()
         )
     wp_rows = (await db.execute(wp_q)).all()
@@ -279,8 +352,8 @@ async def dashboard_page(
             )
             .group_by(TaskSnapshot.status)
         )
-        if selected_shop_id is not None:
-            snap_q = snap_q.where(TaskItem.shop_id == selected_shop_id)
+        if scope_shop_ids is not None:
+            snap_q = snap_q.where(TaskItem.shop_id.in_(scope_shop_ids))
         status_rows = (await db.execute(snap_q)).all()
 
         counts = {"COMPLETED": 0, "IN_PROGRESS": 0, "WAITING": 0, "NOT_STARTED": 0}
@@ -296,8 +369,8 @@ async def dashboard_page(
             select(func.coalesce(func.sum(TaskItem.planned_mh), 0))
             .where(TaskItem.work_package_id == wp.id, TaskItem.is_active == True)
         )
-        if selected_shop_id is not None:
-            planned_q = planned_q.where(TaskItem.shop_id == selected_shop_id)
+        if scope_shop_ids is not None:
+            planned_q = planned_q.where(TaskItem.shop_id.in_(scope_shop_ids))
         planned_raw = (await db.execute(planned_q)).scalar() or 0
         planned = float(planned_raw)
 
@@ -316,11 +389,11 @@ async def dashboard_page(
                 TaskSnapshot.deadline_date < date.today(),
             )
         )
-        if selected_shop_id is not None:
-            overdue_q = overdue_q.where(TaskItem.shop_id == selected_shop_id)
+        if scope_shop_ids is not None:
+            overdue_q = overdue_q.where(TaskItem.shop_id.in_(scope_shop_ids))
         overdue = (await db.execute(overdue_q)).scalar() or 0
 
-        if selected_shop_id is not None and wp_task_count == 0 and planned <= 0:
+        if scope_shop_ids is not None and wp_task_count == 0 and planned <= 0:
             continue
 
         done_pct = round(counts["COMPLETED"] / total * 100, 1)
@@ -365,6 +438,13 @@ async def dashboard_page(
         grand_planned_mh += planned
 
     rfo_overall_pct = round(grand_total_mh / grand_planned_mh * 100) if grand_planned_mh else 0
+    rfo_tree = await get_aircraft_rfo_tree(
+        db,
+        current_user,
+        shop_id=selected_shop_id,
+        status="ACTIVE",
+    )
+    rfo_tree_count = sum(len(aircraft_node["rfos"]) for aircraft_node in rfo_tree)
 
     # ?�?� OT Approval Pipeline ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�
     ot_month_q = select(OtRequest).where(
@@ -441,6 +521,8 @@ async def dashboard_page(
         limit_hours=LIMIT_HOURS,
         avg_hours=avg_hours,
         rfo_list=rfo_list,
+        rfo_tree=rfo_tree,
+        rfo_tree_count=rfo_tree_count,
         rfo_count=len(rfo_list),
         grand_total_tasks=grand_total_tasks,
         grand_total_mh=round(grand_total_mh, 1),

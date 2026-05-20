@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | CIS ERP</title>
+  <link rel="stylesheet" href="/static/css/output.css">
+</head>
+<body class="min-h-screen bg-surf-50 text-navy-900 flex items-center justify-center p-4">
+  <main class="w-full max-w-sm bg-white border border-surf-200 rounded-lg shadow-sm p-5">
+    <div class="mb-5">
+      <div class="text-xs uppercase tracking-wider text-surf-400 font-medium">CIS ERP</div>
+      <h1 class="text-lg font-semibold text-navy-900 mt-1">Sign in</h1>
+    </div>
+
+    <form id="localLoginForm" class="space-y-4" onsubmit="return submitLocalLogin(event)">
+      <div>
+        <label class="text-xs text-surf-400 block mb-1">Login ID</label>
+        <input name="login_id" class="inp w-full h-10 text-sm" autocomplete="username" required autofocus>
+      </div>
+      <div>
+        <label class="text-xs text-surf-400 block mb-1">Password</label>
+        <input name="password" type="password" class="inp w-full h-10 text-sm" autocomplete="current-password" required>
+      </div>
+      <div id="loginError" class="hidden text-xs text-st-red"></div>
+      <button type="submit" class="btn-gold w-full h-10 text-sm font-semibold">Sign in</button>
+    </form>
+
+    {% if azure_login_enabled %}
+    <div class="mt-4 pt-4 border-t border-surf-100">
+      <a href="/login/azure" class="btn-outline w-full h-10 text-sm flex items-center justify-center">Sign in with Azure</a>
+    </div>
+    {% endif %}
+  </main>
+
+  <script>
+  async function submitLocalLogin(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const errorEl = document.getElementById('loginError');
+    errorEl.classList.add('hidden');
+    errorEl.textContent = '';
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = 'Signing in...';
+    try {
+      const res = await fetch('/api/auth/local-login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          login_id: form.elements['login_id'].value.trim(),
+          password: form.elements['password'].value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || data.message || 'Login failed');
+      }
+      window.location.href = data.password_reset_required ? '/login?password_reset=required' : '/';
+    } catch (err) {
+      errorEl.textContent = err.message || 'Login failed';
+      errorEl.classList.remove('hidden');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Sign in';
+    }
+    return false;
+  }
+  </script>
+</body>
+</html>

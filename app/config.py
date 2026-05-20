@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     AZURE_REDIRECT_URI: str = ""
     AUTH_MODE: str = "azure"
 
+    TEAMS_WEBHOOK_URL: str = ""
+    GRAPH_MAIL_SENDER: str = ""
+    GRAPH_DEFAULT_RECIPIENTS: str = ""
+
     SESSION_MAX_AGE: int = 28800  # 8 hours
     DEBUG: bool = False
 

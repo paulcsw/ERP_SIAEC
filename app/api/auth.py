@@ -17,6 +17,7 @@ from app.models.user import User
 from app.schemas.auth import ChangePasswordRequest, LocalLoginRequest, LocalLoginResponse
 from app.schemas.common import APIError
 from app.services.auth_service import authenticate_local, change_password
+from app.views import templates
 
 router = APIRouter(tags=["auth"])
 
@@ -57,7 +58,27 @@ def _set_session(request: Request, payload: dict) -> str:
 
 @router.get("/login")
 async def login(request: Request):
-    """Redirect to Azure AD authorize endpoint (§8.2.2)."""
+    """Redirect to Azure AD or render local login when local auth is enabled."""
+    if settings.AUTH_MODE in {"local", "hybrid"}:
+        return templates.TemplateResponse(
+            request,
+            "auth/login.html",
+            {
+                "request": request,
+                "auth_mode": settings.AUTH_MODE,
+                "azure_login_enabled": settings.AUTH_MODE == "hybrid",
+            },
+        )
+    return _azure_login_redirect(request)
+
+
+@router.get("/login/azure")
+async def azure_login(request: Request):
+    """Explicit Azure login path for hybrid local/Azure deployments."""
+    return _azure_login_redirect(request)
+
+
+def _azure_login_redirect(request: Request) -> RedirectResponse:
     state = secrets.token_hex(16)
     request.session["oauth_state"] = state
     params = urllib.parse.urlencode(
