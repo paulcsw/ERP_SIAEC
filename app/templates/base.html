@@ -78,7 +78,7 @@ body{font-family:'Outfit',system-ui,sans-serif;background:#f5f7fa;color:#1a2332;
 .ot-seg-bar button{flex:1;padding:8px 0;border-radius:6px;font-size:13px;font-weight:500;color:#94a3b8;background:transparent;border:none;cursor:pointer;transition:all .15s}
 .ot-seg-bar button.active{background:#fff;color:#1e3a5f;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 /* Mobile tab bar */
-.mob-tab-bar{display:none;position:fixed;bottom:0;left:0;right:0;height:calc(56px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dee4ed;z-index:40;padding-bottom:env(safe-area-inset-bottom)}
+.mob-tab-bar{display:none;position:fixed;bottom:0;left:0;right:0;height:var(--mob-tab-bar-h, calc(56px + env(safe-area-inset-bottom)));background:#fff;border-top:1px solid #dee4ed;z-index:40;padding-bottom:env(safe-area-inset-bottom)}
 .mob-tab-bar .tab-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:#94a3b8;cursor:pointer;position:relative;padding:6px 0;text-decoration:none}
 .mob-tab-bar .tab-item.active{color:#1e3a5f;font-weight:600}
 .mob-tab-bar .tab-item .tab-icon{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;line-height:0}
@@ -124,11 +124,29 @@ body{font-family:'Outfit',system-ui,sans-serif;background:#f5f7fa;color:#1a2332;
 
 /* ===== Mobile Responsive (<768px) ===== */
 @media(max-width:767px){
+  :root{--mob-tab-bar-h:calc(56px + env(safe-area-inset-bottom));--mob-action-bar-h:88px}
   .sidebar{display:none!important}
   .main-wrap,.main-wrap.expanded{margin-left:0;width:100vw}
   .main-wrap{display:none!important}
-  #mobile-app{display:flex!important;flex-direction:column;height:100vh;width:100vw;overflow:hidden}
-  #mobile-app .mob-content{flex:1;overflow:hidden;padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  html,body{width:100%;max-width:100%;height:100vh;height:100dvh;overflow:hidden}
+  #mobile-app{display:flex!important;flex-direction:column;height:100vh;height:100dvh;width:100vw;max-width:100vw;overflow:hidden}
+  #mobile-app,#mobile-app *{box-sizing:border-box}
+  #mobile-app .mob-content{flex:1;min-height:0;overflow:hidden;padding-bottom:var(--mob-tab-bar-h);max-width:100vw}
+  #mobile-app .mob-content > *{min-height:0}
+  #mobile-app .flex-1.overflow-y-auto{min-height:0;-webkit-overflow-scrolling:touch}
+  #mobile-app #mob-entry-stage{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
+  #mobile-app #mob-entry-wrap,
+  #mobile-app #mob-entry-stage,
+  #mobile-app .mob-page,
+  #mobile-app [id^="mob-m"]{width:100%;max-width:100%;overflow-x:hidden}
+  #mobile-app .flex,
+  #mobile-app .grid,
+  #mobile-app .card,
+  #mobile-app .inp,
+  #mobile-app select,
+  #mobile-app textarea,
+  #mobile-app button{min-width:0;max-width:100%}
+  #mobile-app input[type="date"]{width:100%;min-width:0;-webkit-appearance:none;appearance:none}
   .mob-tab-bar{display:flex}
 
   /* CSS Variables — font size accessibility */
@@ -189,10 +207,14 @@ body{font-family:'Outfit',system-ui,sans-serif;background:#f5f7fa;color:#1a2332;
   }
 
   /* Safe area */
-  .mob-safe-bottom{padding-bottom:calc(16px + 56px + env(safe-area-inset-bottom))}
+  .mob-safe-bottom{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .mob-update-scroll{padding-bottom:calc(var(--mob-action-bar-h) + 16px)!important}
+  .mob-update-action-bar{position:fixed;left:0;right:0;bottom:var(--mob-tab-bar-h);z-index:35;min-height:var(--mob-action-bar-h);padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px rgba(15,31,51,.08)}
+  .mob-update-action-bar .btn-outline,
+  .mob-update-action-bar .btn-gold{white-space:nowrap}
 
   /* Full-screen modal (M4 Add Task) */
-  .mob-fullscreen-modal{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column;overflow:hidden}
+  .mob-fullscreen-modal{position:fixed;inset:0;height:100vh;height:100dvh;z-index:100;background:#fff;display:flex;flex-direction:column;overflow:hidden}
   .mob-fullscreen-modal .modal-body{flex:1;overflow-y:auto;padding:16px}
   .mob-fullscreen-modal .modal-footer{padding:16px;border-top:1px solid #dee4ed;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 
@@ -262,6 +284,12 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
       <span class="hide-col">Data Entry</span>
     </a>
+    <a href="{% if not _task_nav_disabled %}/attendance{% else %}#{% endif %}"
+       class="nav-item {% if page == 'attendance' %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
+       {% if _task_nav_disabled %}aria-disabled="true" onclick="return false;" style="pointer-events:none"{% endif %}>
+      <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3M5 11h14M7 21h10a2 2 0 002-2V7H5v12a2 2 0 002 2z"/></svg>
+      <span class="hide-col">Attendance</span>
+    </a>
 
     {# -- Overtime -- #}
     <div class="nav-section hide-col">Overtime</div>
@@ -307,6 +335,10 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
     </a>
     {% endif %}
     {% if 'SUPERVISOR' in current_user.roles or 'ADMIN' in current_user.roles %}
+    <a href="/notifications" class="nav-item {% if page == 'notifications' %}active{% endif %}">
+      <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      <span class="hide-col">Notifications</span>
+    </a>
     <a href="/rfo" class="nav-item {% if page == 'rfo' %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
       <span class="hide-col">RFO Detail</span>

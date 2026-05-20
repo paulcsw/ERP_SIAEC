@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - CIS ERP{% endblock %}
+{% block breadcrumb %}Notifications{% endblock %}
+
+{% macro notification_surface(is_mobile=False) %}
+<div class="{% if is_mobile %}h-full overflow-y-auto bg-surf-50{% else %}p-4 lg:p-5 w-full overflow-y-auto{% endif %}">
+  <div class="{% if is_mobile %}p-4 bg-white border-b border-surf-200{% else %}mb-4{% endif %}">
+    <h1 class="text-lg font-semibold text-navy-900">Notifications</h1>
+  </div>
+
+  <div class="{% if is_mobile %}p-3 space-y-3{% else %}space-y-4{% endif %}">
+    <div class="card p-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-sm font-semibold text-navy-900">Outlook User Message</div>
+          <div class="text-xs text-surf-400 mt-1" id="notif-readiness-text">
+            {{ notification_status.outlook.manual_blocked_reason or 'Outlook sending is ready.' }}
+          </div>
+        </div>
+        <span id="notif-readiness-badge" class="rounded px-2 py-1 text-[10px] font-semibold uppercase {% if notification_status.outlook.manual_ready %}bg-emerald-50 text-emerald-700{% else %}bg-amber-50 text-amber-700{% endif %}">
+          {{ 'Ready' if notification_status.outlook.manual_ready else 'Blocked' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="{% if is_mobile %}space-y-3{% else %}grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-4{% endif %}">
+      <div class="space-y-4 min-w-0">
+        <div class="card p-4 space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+            <label class="block">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Shop</span>
+              <select id="notif-shop" class="inp w-full h-9 text-sm" onchange="notifLoadRecipients()">
+                <option value="">All Shops</option>
+                {% for shop in shops %}
+                <option value="{{ shop.id }}">{{ shop.code }} - {{ shop.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="block">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Role</span>
+              <select id="notif-role" class="inp w-full h-9 text-sm" onchange="notifLoadRecipients()">
+                <option value="">All Roles</option>
+                <option value="SUPERVISOR">Supervisor</option>
+                <option value="WORKER">Worker</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Team</span>
+              <input id="notif-team" class="inp w-full h-9 text-sm" placeholder="Team" oninput="notifDebouncedLoad()">
+            </label>
+            <label class="block">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Search</span>
+              <input id="notif-search" class="inp w-full h-9 text-sm" placeholder="Name, employee no, email" oninput="notifDebouncedLoad()">
+            </label>
+          </div>
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-surf-100 flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-navy-900">Recipients</h2>
+            <div class="text-xs text-surf-400"><span id="notif-selected-count">0</span> selected</div>
+          </div>
+          <div class="max-w-full overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead class="bg-surf-50 text-[10px] uppercase tracking-wider text-surf-400">
+                <tr><th class="px-3 py-2 w-10"></th><th class="text-left px-3 py-2">User</th><th class="text-left px-3 py-2">Email</th><th class="text-left px-3 py-2">Team</th><th class="text-left px-3 py-2">Roles</th></tr>
+              </thead>
+              <tbody id="notif-recipient-rows" class="divide-y divide-surf-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3 min-w-0">
+        <div class="card p-4 space-y-3">
+          <h2 class="text-sm font-semibold text-navy-900">Message</h2>
+          <label class="block">
+            <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Subject</span>
+            <input id="notif-subject" class="inp w-full h-9 text-sm" maxlength="300" placeholder="Subject">
+          </label>
+          <label class="block">
+            <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Body</span>
+            <textarea id="notif-message" class="inp w-full text-sm min-h-[180px] resize-y" maxlength="5000" placeholder="Message"></textarea>
+          </label>
+          <div class="rounded border border-surf-200 bg-surf-50 p-3">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-surf-400 mb-2">Selected Recipients</div>
+            <div id="notif-selected-list" class="space-y-1 text-xs text-surf-500">No recipients selected</div>
+          </div>
+          <button id="notif-send-btn" type="button" class="btn-primary w-full h-10 text-sm" onclick="notifSend()">Send</button>
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-surf-100">
+            <h2 class="text-sm font-semibold text-navy-900">Send Results</h2>
+          </div>
+          <div id="notif-results" class="p-4 text-sm text-surf-400">No sends yet</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+{{ notification_surface(False) }}
+{% endblock %}
+
+{% block mobile_content %}
+<div class="mob-page active" id="mob-notifications">
+  {{ notification_surface(True) }}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+var notifOutlookReady = {{ notification_status.outlook.manual_ready | tojson }};
+var notifSelected = {};
+var notifRecipients = [];
+var notifLoadTimer = null;
+
+function notifCsrf() {
+  return document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+}
+
+function notifEl(id) {
+  const root = window.matchMedia('(max-width: 767px)').matches
+    ? document.getElementById('mob-notifications')
+    : document.getElementById('main-wrap');
+  return (root || document).querySelector('#' + id) || document.getElementById(id);
+}
+
+function notifEscape(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function notifDebouncedLoad() {
+  clearTimeout(notifLoadTimer);
+  notifLoadTimer = setTimeout(notifLoadRecipients, 250);
+}
+
+function notifQuery() {
+  const params = new URLSearchParams();
+  const shop = notifEl('notif-shop')?.value || '';
+  const role = notifEl('notif-role')?.value || '';
+  const team = (notifEl('notif-team')?.value || '').trim();
+  const q = (notifEl('notif-search')?.value || '').trim();
+  if (shop) params.set('shop_id', shop);
+  if (role) params.set('role', role);
+  if (team) params.set('team', team);
+  if (q) params.set('q', q);
+  return params.toString();
+}
+
+async function notifLoadRecipients() {
+  const res = await fetch('/api/notifications/recipients?' + notifQuery(), {credentials: 'same-origin'});
+  if (!res.ok) return;
+  notifRecipients = await res.json();
+  notifRenderRecipients();
+  notifRenderSelected();
+}
+
+function notifRenderRecipients() {
+  const rows = notifEl('notif-recipient-rows');
+  if (!rows) return;
+  rows.innerHTML = notifRecipients.map(user => {
+    const disabled = !user.selectable;
+    const checked = notifSelected[user.user_id] ? ' checked' : '';
+    const disabledAttrs = disabled ? ' disabled' : '';
+    const emailText = user.email || 'Missing email';
+    return `<tr class="${disabled ? 'opacity-60' : ''}">
+      <td class="px-3 py-2"><input type="checkbox" class="chk" ${checked}${disabledAttrs} onchange="notifToggleRecipient(${user.user_id}, this.checked)"></td>
+      <td class="px-3 py-2"><div class="font-medium text-navy-900">${notifEscape(user.name)}</div><div class="text-[10px] text-surf-400">${notifEscape(user.employee_no)}</div></td>
+      <td class="px-3 py-2 ${disabled ? 'text-amber-700' : ''}">${notifEscape(emailText)}</td>
+      <td class="px-3 py-2">${notifEscape(user.team || '')}</td>
+      <td class="px-3 py-2">${notifEscape((user.roles || []).join(', '))}</td>
+    </tr>`;
+  }).join('') || '<tr><td class="px-3 py-8 text-center text-surf-400" colspan="5">No recipients</td></tr>';
+}
+
+function notifToggleRecipient(userId, checked) {
+  const user = notifRecipients.find(item => item.user_id === userId) || notifSelected[userId];
+  if (!user || !user.selectable) return;
+  if (checked) notifSelected[userId] = user;
+  else delete notifSelected[userId];
+  notifRenderSelected();
+}
+
+function notifRenderSelected() {
+  const selected = Object.values(notifSelected);
+  const count = notifEl('notif-selected-count');
+  if (count) count.textContent = String(selected.length);
+  const list = notifEl('notif-selected-list');
+  if (list) {
+    list.innerHTML = selected.length
+      ? selected.map(user => `<div class="flex items-center justify-between gap-2"><span>${notifEscape(user.name)}</span><button class="btn-outline btn-sm text-xs" type="button" onclick="notifRemoveRecipient(${user.user_id})">Remove</button></div>`).join('')
+      : 'No recipients selected';
+  }
+  const send = notifEl('notif-send-btn');
+  if (send) {
+    send.disabled = !notifOutlookReady || selected.length === 0;
+    send.classList.toggle('opacity-60', send.disabled);
+    send.classList.toggle('cursor-not-allowed', send.disabled);
+  }
+}
+
+function notifRemoveRecipient(userId) {
+  delete notifSelected[userId];
+  notifRenderRecipients();
+  notifRenderSelected();
+}
+
+function notifStatusClasses(status) {
+  if (status === 'SENT') return 'bg-emerald-50 text-emerald-700';
+  if (status === 'BLOCKED') return 'bg-amber-50 text-amber-700';
+  if (status === 'FAILED') return 'bg-red-50 text-red-700';
+  return 'bg-blue-50 text-blue-700';
+}
+
+async function notifSend() {
+  const selectedIds = Object.keys(notifSelected).map(Number);
+  const subject = (notifEl('notif-subject').value || '').trim();
+  const message = (notifEl('notif-message').value || '').trim();
+  if (!selectedIds.length) { showToast('Missing recipients', 'Select at least one recipient', 'red'); return; }
+  if (!subject || !message) { showToast('Missing message', 'Subject and body are required', 'red'); return; }
+  const btn = notifEl('notif-send-btn');
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+  const res = await fetch('/api/notifications/send', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': notifCsrf()},
+    body: JSON.stringify({recipient_user_ids: selectedIds, subject, message}),
+  });
+  const data = await res.json();
+  btn.textContent = 'Send';
+  notifRenderSelected();
+  if (!res.ok) {
+    showToast('Error', data.detail || 'Failed', 'red');
+    return;
+  }
+  notifRenderResults(data);
+  showToast('Sent', `${data.sent} sent, ${data.failed} failed, ${data.blocked} blocked`, data.failed || data.blocked ? 'blue' : 'green');
+}
+
+function notifRenderResults(data) {
+  const box = notifEl('notif-results');
+  if (!box) return;
+  box.innerHTML = `<div class="mb-3 text-xs text-surf-500">${data.total} total · ${data.sent} sent · ${data.failed} failed · ${data.blocked} blocked</div>` +
+    data.items.map(item => {
+      const status = item.delivery?.status || 'ERROR';
+      const err = item.error || item.delivery?.last_error || '';
+      return `<div class="border-t border-surf-100 py-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0"><div class="font-medium text-navy-900 truncate">${notifEscape(item.name)}</div><div class="text-xs text-surf-400 truncate">${notifEscape(item.email || '')}</div></div>
+          <span class="rounded px-2 py-0.5 text-[10px] font-semibold ${notifStatusClasses(status)}">${notifEscape(status)}</span>
+        </div>
+        ${err ? `<div class="text-xs text-red-700 mt-1">${notifEscape(err)}</div>` : ''}
+      </div>`;
+    }).join('');
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => { notifLoadRecipients(); notifRenderSelected(); }, {once: true});
+} else {
+  notifLoadRecipients();
+  notifRenderSelected();
+}
+</script>
+{% endblock %}

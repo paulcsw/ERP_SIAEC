@@ -20,6 +20,12 @@ from app.models.rfo import (  # noqa: E402, F401
     RfoTransferRequest,
 )
 from app.models.task import TaskItem, TaskSnapshot  # noqa: E402, F401
-from app.models.attendance import ShiftTemplate, ShiftAssignment, AttendanceEvent  # noqa: E402, F401
+from app.models.attendance import (  # noqa: E402, F401
+    AttendanceEvent,
+    ShiftAssignment,
+    ShiftSwapRequest,
+    ShiftTemplate,
+)
+from app.models.phase2 import BackgroundJobRun, NotificationDelivery  # noqa: E402, F401
 from app.models.tracking import DailyAssignment, WorklogBlock  # noqa: E402, F401
 from app.models.ledger import TimeLedgerDaily, LedgerAllocationDaily  # noqa: E402, F401

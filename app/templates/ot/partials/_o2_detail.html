@@ -76,7 +76,7 @@
 <script>
 var mobOtDetailCsrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
 var mobOtBackHref = {{ (back_href or '/ot/segment/o2') | tojson }};
-let mobOtDetailActionInFlight = false;
+var mobOtDetailActionInFlight = false;
 
 function getMobOtErrorMessage(payload, fallback) {
   if (!payload) return fallback;

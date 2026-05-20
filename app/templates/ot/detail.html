@@ -163,9 +163,9 @@
 
 {% block scripts %}
 <script>
-const csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-const otDetailRefreshHref = {{ (detail_href or back_href or '/ot') | tojson }};
-let otDetailActionInFlight = false;
+var csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+var otDetailRefreshHref = {{ (detail_href or back_href or '/ot') | tojson }};
+var otDetailActionInFlight = false;
 
 function getOtErrorMessage(payload, fallback) {
   if (!payload) return fallback;
@@ -298,4 +298,3 @@ async function approveOt(id, action, button) {
 }
 </script>
 {% endblock %}
-

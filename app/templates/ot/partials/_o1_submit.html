@@ -103,7 +103,7 @@
 
 <script>
 var mobOtCsrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-let mobOtSubmitInFlight = false;
+var mobOtSubmitInFlight = false;
 
 function getMobOtErrorMessage(payload, fallback) {
   if (!payload) return fallback;

@@ -153,8 +153,8 @@
 
 {% block scripts %}
 <script>
-const csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-let otSubmitInFlight = false;
+var csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+var otSubmitInFlight = false;
 
 function getOtErrorMessage(payload, fallback) {
   if (!payload) return fallback;
@@ -238,7 +238,7 @@ function refreshOtDesktop(path) {
 }
 
 // Roster search
-const searchInput = document.getElementById('roster-search');
+var searchInput = document.getElementById('roster-search');
 if (searchInput) {
   searchInput.addEventListener('input', function() {
     const q = this.value.toLowerCase();

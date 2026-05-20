@@ -95,19 +95,35 @@
         <svg class="w-4 h-4 text-navy-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
         Notifications
       </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="rounded-lg border {% if notification_status.teams.ready %}border-emerald-200 bg-emerald-50{% else %}border-amber-200 bg-amber-50{% endif %} p-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-navy-900">Teams Webhook</div>
+            <span class="text-[10px] font-semibold uppercase {% if notification_status.teams.ready %}text-emerald-700{% else %}text-amber-700{% endif %}">{{ 'Ready' if notification_status.teams.ready else 'Blocked' }}</span>
+          </div>
+          <div class="text-[11px] text-surf-500 mt-1">{{ notification_status.teams.blocked_reason or 'Configured webhook is available.' }}</div>
+        </div>
+        <div class="rounded-lg border {% if notification_status.outlook.ready %}border-emerald-200 bg-emerald-50{% else %}border-amber-200 bg-amber-50{% endif %} p-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-navy-900">Outlook Graph Mail</div>
+            <span class="text-[10px] font-semibold uppercase {% if notification_status.outlook.ready %}text-emerald-700{% else %}text-amber-700{% endif %}">{{ 'Ready' if notification_status.outlook.ready else 'Blocked' }}</span>
+          </div>
+          <div class="text-[11px] text-surf-500 mt-1">{{ notification_status.outlook.blocked_reason or 'Graph credentials, sender, and recipients are configured.' }}</div>
+        </div>
+      </div>
       <div class="space-y-2">
         <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-surf-50 cursor-pointer">
           <input type="checkbox" id="chk-teams" class="w-4 h-4 rounded"
                  {% if configs.get('teams_enabled', 'false') == 'true' %}checked{% endif %}/>
           <div class="flex-1">
-            <div class="text-sm text-navy-900">Teams Auto-notification <span class="text-[10px] text-surf-300 font-normal">(Phase 2)</span></div>
-            <div class="text-[11px] text-surf-400">Send meeting summary to Teams channel - settings saved only</div>
+            <div class="text-sm text-navy-900">Teams Auto-notification</div>
+            <div class="text-[11px] text-surf-400">Send operational alerts to the configured Teams webhook</div>
           </div>
         </label>
         <div class="ml-9 p-3 bg-surf-50 rounded-lg space-y-2">
           <div>
-            <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Recipients (Teams channel or users)</label>
-            <input id="teams-recipients" class="inp w-full h-8 text-xs" placeholder="e.g. #cis-sheet-metal, @supervisor.lee"
+            <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Webhook Target Label</label>
+            <input id="teams-recipients" class="inp w-full h-8 text-xs" placeholder="e.g. CIS operations webhook"
                    value="{{ configs.get('teams_recipients', '') }}"/>
           </div>
           <div>
@@ -120,8 +136,8 @@
           <input type="checkbox" id="chk-outlook" class="w-4 h-4 rounded"
                  {% if configs.get('outlook_enabled', 'false') == 'true' %}checked{% endif %}/>
           <div class="flex-1">
-            <div class="text-sm text-navy-900">Outlook Email Reminders <span class="text-[10px] text-surf-300 font-normal">(Phase 2)</span></div>
-            <div class="text-[11px] text-surf-400">Send OT approval reminders via Outlook - settings saved only</div>
+            <div class="text-sm text-navy-900">Outlook Email Reminders</div>
+            <div class="text-[11px] text-surf-400">Send operational alerts through Microsoft Graph mail</div>
           </div>
         </label>
         <div class="ml-9 p-3 bg-surf-50 rounded-lg space-y-2">
@@ -145,8 +161,8 @@
           <input type="checkbox" id="chk-critical" class="w-4 h-4 rounded"
                  {% if configs.get('critical_alert_enabled', 'false') == 'true' %}checked{% endif %}/>
           <div class="flex-1">
-            <div class="text-sm text-navy-900">Critical Issue Alerts <span class="text-[10px] text-surf-300 font-normal">(Phase 2)</span></div>
-            <div class="text-[11px] text-surf-400">Instant alert when critical issue is flagged - settings saved only</div>
+            <div class="text-sm text-navy-900">Critical Issue Alerts</div>
+            <div class="text-[11px] text-surf-400">Queue alerts when critical issues, deadline risks, or attendance exceptions are detected</div>
           </div>
         </label>
         <div class="ml-9 p-3 bg-surf-50 rounded-lg space-y-2">
@@ -156,9 +172,82 @@
                    value="{{ configs.get('critical_alert_recipients', '') }}"
                    placeholder="#cis-alerts, @supervisor.lee, supervisor.lee@siaec.com.sg"/>
           </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Exception Lookback Days</span>
+              <input id="attendance-lookback-days" type="number" min="1" max="366" class="inp w-full h-8 text-xs"
+                     value="{{ configs.get('attendance_exception_lookback_days', '7') }}"/>
+            </label>
+            <label class="block">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Exception Lag Days</span>
+              <input id="attendance-lag-days" type="number" min="0" max="30" class="inp w-full h-8 text-xs"
+                     value="{{ configs.get('attendance_exception_lag_days', '1') }}"/>
+            </label>
+          </div>
         </div>
       </div>
-      <button class="btn-primary btn-sm text-xs" type="button" onclick="saveNotifications()">Save Notifications</button>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn-primary btn-sm text-xs" type="button" onclick="saveNotifications()">Save Notifications</button>
+        <button class="btn-outline btn-sm text-xs" type="button" onclick="sendTestNotification('teams')">Test Teams</button>
+        <button class="btn-outline btn-sm text-xs" type="button" onclick="sendTestNotification('outlook')">Test Outlook</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div class="card overflow-hidden">
+        <div class="px-4 py-3 border-b border-surf-100 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-navy-900">Delivery Log</h3>
+          <a href="/api/notifications/deliveries" class="btn-outline btn-sm text-xs" style="text-decoration:none">Raw API</a>
+        </div>
+        <div class="max-w-full overflow-x-auto">
+          <table class="min-w-full text-xs">
+            <thead class="bg-surf-50 text-[10px] uppercase tracking-wider text-surf-400">
+              <tr><th class="text-left px-3 py-2">Created</th><th class="text-left px-3 py-2">Event</th><th class="text-left px-3 py-2">Channel</th><th class="text-left px-3 py-2">Status</th><th class="text-left px-3 py-2">Attempts</th><th class="text-left px-3 py-2">Last Error</th></tr>
+            </thead>
+            <tbody class="divide-y divide-surf-100">
+              {% for delivery in deliveries %}
+              <tr>
+                <td class="px-3 py-2 whitespace-nowrap">{{ delivery.created_at.strftime('%Y-%m-%d %H:%M') if delivery.created_at else '-' }}</td>
+                <td class="px-3 py-2">{{ delivery.event_type }}</td>
+                <td class="px-3 py-2">{{ delivery.channel }}</td>
+                <td class="px-3 py-2"><span class="rounded px-2 py-0.5 text-[10px] font-semibold {% if delivery.status == 'SENT' %}bg-emerald-50 text-emerald-700{% elif delivery.status == 'BLOCKED' %}bg-amber-50 text-amber-700{% elif delivery.status == 'FAILED' %}bg-red-50 text-red-700{% else %}bg-blue-50 text-blue-700{% endif %}">{{ delivery.status }}</span></td>
+                <td class="px-3 py-2">{{ delivery.attempts }}</td>
+                <td class="px-3 py-2 max-w-[240px] truncate" title="{{ delivery.last_error or '' }}">{{ delivery.last_error or '' }}</td>
+              </tr>
+              {% else %}
+              <tr><td class="px-3 py-6 text-center text-surf-400" colspan="6">No delivery records</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="px-4 py-3 border-b border-surf-100 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-navy-900">Background Job Runs</h3>
+          <a href="/api/background-jobs/runs" class="btn-outline btn-sm text-xs" style="text-decoration:none">Raw API</a>
+        </div>
+        <div class="max-w-full overflow-x-auto">
+          <table class="min-w-full text-xs">
+            <thead class="bg-surf-50 text-[10px] uppercase tracking-wider text-surf-400">
+              <tr><th class="text-left px-3 py-2">Started</th><th class="text-left px-3 py-2">Job</th><th class="text-left px-3 py-2">Status</th><th class="text-left px-3 py-2">Details</th><th class="text-left px-3 py-2">Error</th></tr>
+            </thead>
+            <tbody class="divide-y divide-surf-100">
+              {% for run in background_job_runs %}
+              <tr>
+                <td class="px-3 py-2 whitespace-nowrap">{{ run.started_at.strftime('%Y-%m-%d %H:%M') if run.started_at else '-' }}</td>
+                <td class="px-3 py-2">{{ run.job_type }}</td>
+                <td class="px-3 py-2"><span class="rounded px-2 py-0.5 text-[10px] font-semibold {% if run.status == 'SUCCEEDED' %}bg-emerald-50 text-emerald-700{% elif run.status == 'FAILED' %}bg-red-50 text-red-700{% else %}bg-blue-50 text-blue-700{% endif %}">{{ run.status }}</span></td>
+                <td class="px-3 py-2 max-w-[260px] truncate" title="{{ run.details_json or '' }}">{{ run.details_json or '' }}</td>
+                <td class="px-3 py-2 max-w-[220px] truncate" title="{{ run.error or '' }}">{{ run.error or '' }}</td>
+              </tr>
+              {% else %}
+              <tr><td class="px-3 py-6 text-center text-surf-400" colspan="5">No job runs</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <div class="card p-4 space-y-3">
@@ -348,9 +437,45 @@ function saveNotifications() {
     outlook_body_template: document.getElementById('outlook-body').value,
     critical_alert_enabled: document.getElementById('chk-critical').checked ? 'true' : 'false',
     critical_alert_recipients: document.getElementById('critical-recipients').value,
+    attendance_exception_lookback_days: document.getElementById('attendance-lookback-days').value,
+    attendance_exception_lag_days: document.getElementById('attendance-lag-days').value,
   }).then(r => {
     if (r.ok) showToast('Saved', 'Notification settings updated', 'green');
     else r.json().then(d => showToast('Error', d.detail || 'Failed', 'red'));
+  }).catch(() => showToast('Error', 'Network error', 'red'));
+}
+
+function sendTestNotification(channel) {
+  const recipient = channel === 'outlook'
+    ? document.getElementById('outlook-recipients').value.split(/[,\n;]/).map(v => v.trim()).filter(Boolean)[0]
+    : document.getElementById('teams-recipients').value || 'configured Teams channel';
+  fetch('/api/notifications/test', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken()},
+    body: JSON.stringify({
+      channel,
+      recipient,
+      subject: 'CIS ERP notification test',
+      message: 'CIS ERP notification test from Admin Settings',
+    }),
+  }).then(r => r.json().then(d => ({ok: r.ok, data: d}))).then(({ok, data}) => {
+    if (ok && data.delivery?.status === 'SENT') {
+      showToast('Sent', channel.toUpperCase() + ' test notification sent', 'green');
+      return;
+    }
+    if (ok && data.delivery?.status === 'BLOCKED') {
+      showToast('Blocked by configuration', data.delivery?.last_error || 'Notification channel is not ready', 'red');
+      return;
+    }
+    if (ok && data.delivery?.status === 'FAILED') {
+      showToast('Failed', data.delivery?.last_error || 'Test notification failed', 'red');
+      return;
+    }
+    if (ok) {
+      showToast('Queued', data.delivery?.last_error || 'Test notification queued', 'blue');
+      return;
+    }
+    showToast('Error', data.detail || 'Failed', 'red');
   }).catch(() => showToast('Error', 'Network error', 'red'));
 }
 

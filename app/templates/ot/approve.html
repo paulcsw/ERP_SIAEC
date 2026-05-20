@@ -62,8 +62,8 @@
 
 {% block scripts %}
 <script>
-const csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-let otApproveActionInFlight = false;
+var csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+var otApproveActionInFlight = false;
 
 function getOtErrorMessage(payload, fallback) {
   if (!payload) return fallback;

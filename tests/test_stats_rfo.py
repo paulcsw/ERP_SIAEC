@@ -239,11 +239,12 @@ async def test_ot_summary_avg_turnaround(async_client, db):
 
 async def test_monthly_usage_default_month(async_client, db):
     """Without ?month=, uses current month."""
-    await _seed_ot(db, user_id=1, dt="2026-03-11", minutes=120)
+    current_month = date.today().strftime("%Y-%m")
+    await _seed_ot(db, user_id=1, dt=f"{current_month}-11", minutes=120)
     resp = await async_client.get("/api/stats/ot-monthly-usage")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["month"] == "2026-03"
+    assert data["month"] == current_month
     assert data["limit_minutes"] == 4320
     assert isinstance(data["users"], list)
 
@@ -1199,7 +1200,7 @@ async def test_task_manager_page(async_client, db):
     # Progress bar
     assert "tasks" in body
     # Filters
-    assert "All Shops" in body
+    assert "All CIS Shop" in body
     assert "All Status" in body
     # Modals
     assert "modal-new-task" in body
@@ -1647,7 +1648,7 @@ async def test_ot_detail_refresh_target_preserves_list_state(async_client, db):
         f'data-detail-href="/ot/{ot_id}?status=PENDING&amp;search=Hydraulic&amp;date_from=2026-03-09&amp;date_to=2026-03-12&amp;page=3"'
         in body
     )
-    assert "const otDetailRefreshHref =" in body
+    assert "var otDetailRefreshHref =" in body
     assert "refreshOtDesktop(otDetailRefreshHref);" in body
 
 

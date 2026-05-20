@@ -438,10 +438,11 @@ async def dashboard_page(
         grand_planned_mh += planned
 
     rfo_overall_pct = round(grand_total_mh / grand_planned_mh * 100) if grand_planned_mh else 0
+    rfo_tree_shop_id = selected_shop_id if is_admin or requested_shop_id else None
     rfo_tree = await get_aircraft_rfo_tree(
         db,
         current_user,
-        shop_id=selected_shop_id,
+        shop_id=rfo_tree_shop_id,
         status="ACTIVE",
     )
     rfo_tree_count = sum(len(aircraft_node["rfos"]) for aircraft_node in rfo_tree)

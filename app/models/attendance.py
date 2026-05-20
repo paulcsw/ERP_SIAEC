@@ -1,4 +1,4 @@
-"""Phase 2 ??Attendance tables (schema only, no MVP feature code)."""
+"""Phase 2 attendance tables."""
 from datetime import date as _date, datetime, time as _time
 
 from sqlalchemy import (
@@ -95,4 +95,44 @@ class AttendanceEvent(Base):
     __table_args__ = (
         Index("idx_attendance_events_shop_date", "shop_id", "date"),
         Index("idx_attendance_events_user_date", "user_id", "date"),
+    )
+
+
+class ShiftSwapRequest(Base):
+    __tablename__ = "shift_swap_requests"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    shop_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("shops.id", ondelete="NO ACTION"), nullable=False
+    )
+    from_assignment_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("shift_assignments.id", ondelete="NO ACTION"),
+        nullable=False,
+    )
+    to_assignment_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("shift_assignments.id", ondelete="NO ACTION"),
+        nullable=False,
+    )
+    requested_by: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="NO ACTION"), nullable=False
+    )
+    approved_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="NO ACTION"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(
+        Unicode(20), nullable=False, server_default=text("'PENDING'")
+    )
+    reason: Mapped[str | None] = mapped_column(UnicodeText, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("(GETUTCDATE())")
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    __table_args__ = (
+        Index("idx_shift_swap_requests_shop_status", "shop_id", "status"),
+        Index("idx_shift_swap_requests_assignments", "from_assignment_id", "to_assignment_id"),
     )

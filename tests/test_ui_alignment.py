@@ -303,6 +303,55 @@ async def test_dashboard_admin_shop_filter_scopes_ot_widgets_by_shop_aliases(asy
 
 
 @pytest.mark.asyncio
+async def test_dashboard_accepts_blank_shop_filter_as_all_shops(async_client, db):
+    """Dashboard should treat ?shop_id= as All Shops instead of returning a 422 parser error."""
+    resp = await async_client.get("/dashboard?shop_id=")
+    assert resp.status_code == 200
+    assert "Dashboard" in resp.text
+    assert "All Shops" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_dashboard_admin_shop_filter_uses_explicit_shop_access(async_client, db):
+    """Shop-filtered OT roster should include users linked by user_shop_access, not only users.team aliases."""
+    shop = await _seed_shop(db, code="CMP", name="Composite")
+    await _grant_shop_access(db, user_id=4, shop_id=shop.id)
+    await _seed_ot(db, user_id=4, status="PENDING", minutes=180)
+
+    resp = await async_client.get(f"/dashboard?shop_id={shop.id}")
+    assert resp.status_code == 200
+    html = resp.text
+
+    assert _extract_int_metric(
+        html,
+        r'OT Pending.*?<span class="text-2xl font-bold text-gold-500">(\d+)</span>',
+    ) == 1
+    assert "Other Team Worker" in html
+
+
+@pytest.mark.asyncio
+async def test_dashboard_monthly_quota_uses_internal_scroll(async_client, db):
+    """Monthly quota roster should scroll inside its card instead of expanding the dashboard frame."""
+    resp = await async_client.get("/dashboard")
+    assert resp.status_code == 200
+    html = resp.text
+
+    assert 'id="dashboard-monthly-quota-card" class="card flex flex-col min-h-0 overflow-hidden max-h-[420px] lg:max-h-none"' in html
+    assert 'id="dashboard-monthly-quota-scroll" class="p-4 space-y-3 flex-1 min-h-0 overflow-y-auto overscroll-contain"' in html
+
+
+@pytest.mark.asyncio
+async def test_dashboard_rfo_progress_uses_internal_scroll(async_client, db):
+    """RFO progress list should scroll inside its card instead of expanding the dashboard frame."""
+    resp = await async_client.get("/dashboard")
+    assert resp.status_code == 200
+    html = resp.text
+
+    assert 'id="dashboard-rfo-card" class="card flex flex-col min-h-0 overflow-hidden max-h-[420px] lg:max-h-none"' in html
+    assert 'id="dashboard-rfo-scroll" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2.5"' in html
+
+
+@pytest.mark.asyncio
 async def test_task_manager_defaults_to_meeting_date(async_client, db):
     """Task Manager without meeting_date param should default to configured week,
     not show all historical snapshots."""
@@ -333,7 +382,7 @@ async def test_task_manager_honors_view_query(async_client, db):
     assert resp.status_code == 200
     html = resp.text
     assert 'name="view" value="kanban"' in html
-    assert 'let currentTaskView = "kanban";' in html
+    assert 'var currentTaskView = "kanban";' in html
     assert 'id="task-view-table" class="hidden flex flex-col' in html
     assert 'id="task-view-kanban" class="flex-1 flex gap-3' in html
 
@@ -406,8 +455,8 @@ async def test_task_manager_non_admin_scopes_metadata_and_lookup_datasets(sup_cl
     assert 'value="RFO-HDN"' not in rfo_filter
     assert "Scoped visible task" in html
     assert "Scoped hidden task" not in html
-    assert "const AIRCRAFT_OPTIONS = [];" in html
-    assert "const WORK_PACKAGE_OPTIONS = [];" in html
+    assert "var AIRCRAFT_OPTIONS = [];" in html
+    assert "var WORK_PACKAGE_OPTIONS = [];" in html
 
 
 @pytest.mark.asyncio
@@ -462,6 +511,32 @@ async def test_task_manager_search_matches_ac_reg_and_rfo(async_client, db):
     assert resp_rfo.status_code == 200
     assert "Findable task" in resp_rfo.text
     assert "Search task, AC reg, RFO..." in resp_rfo.text
+
+
+@pytest.mark.asyncio
+async def test_task_manager_all_shops_shows_shop_badges(async_client, db):
+    """All Shops view should make each task's shop visible in table, kanban, and RFO views."""
+    ac = await _seed_aircraft(db, ac_reg="9V-SHOP")
+    shop_one = await _seed_shop(db, code="FAB", name="Fabric")
+    shop_two = await _seed_shop(db, code="CMP", name="Composite")
+    wp_one = await _seed_wp(db, ac.id, rfo_no="RFO-FAB", title="Fabric WP")
+    wp_two = await _seed_wp(db, ac.id, rfo_no="RFO-CMP", title="Composite WP")
+    task_one = await _seed_task(db, ac_id=ac.id, shop_id=shop_one.id, wp_id=wp_one.id, text="Fabric scoped task")
+    task_two = await _seed_task(db, ac_id=ac.id, shop_id=shop_two.id, wp_id=wp_two.id, text="Composite scoped task")
+    await _seed_snapshot(db, task_id=task_one.id, meeting_date=date(2026, 3, 18), status="IN_PROGRESS", mh=3.0)
+    await _seed_snapshot(db, task_id=task_two.id, meeting_date=date(2026, 3, 18), status="WAITING", mh=4.0)
+
+    resp = await async_client.get("/tasks?meeting_date=2026-03-18")
+    assert resp.status_code == 200
+    html = resp.text
+
+    assert "AC / RFO / Shop" in html
+    assert "tm-shop-badge tm-shop-tone-" in html
+    assert 'data-shop="FAB"' in html
+    assert 'data-shop="CMP"' in html
+    assert ">FAB</span>" in html
+    assert ">CMP</span>" in html
+    assert 'id="kd-shop" class="tm-shop-badge tm-shop-tone-0"' in html
 
 
 @pytest.mark.asyncio
@@ -748,11 +823,13 @@ async def test_settings_uses_ssot_config_keys(async_client, db):
 
 
 @pytest.mark.asyncio
-async def test_settings_phase2_labels(async_client, db):
-    """Notification sections must be labeled as Phase 2."""
+async def test_settings_notifications_are_active_controls(async_client, db):
+    """Notification sections should expose live controls instead of Phase 2 placeholder text."""
     resp = await async_client.get("/admin/settings")
     html = resp.text
-    assert "Phase 2" in html, "Notification sections must indicate Phase 2"
+    assert "settings saved only" not in html
+    assert "/api/notifications/test" in html
+    assert "Delivery Log" in html
 
 
 @pytest.mark.asyncio
@@ -957,6 +1034,111 @@ async def test_worker_no_shop_access_tasks_tab_disabled(db):
         html = resp.text
         # Tasks tab should be disabled (opacity-30 or aria-disabled)
         assert "opacity-30" in html or 'aria-disabled="true"' in html
+
+
+@pytest.mark.asyncio
+async def test_mobile_task_entry_stage_allows_nested_scroll(async_client):
+    """Mobile task entry stage must be height-bounded so aircraft/task lists can scroll."""
+    resp = await async_client.get("/tasks/entry")
+    assert resp.status_code == 200
+    html = resp.text
+    assert 'id="mob-entry-stage" class="flex-1 min-h-0 overflow-hidden"' in html
+    assert "#mobile-app #mob-entry-stage" in html
+    assert "#mobile-app .flex-1.overflow-y-auto" in html
+    assert "height:100dvh" in html
+    assert "max-width:100vw" in html
+
+
+@pytest.mark.asyncio
+async def test_mobile_tabs_use_bounded_scroll_regions(async_client):
+    """Other mobile tabs should keep their scrollable pane inside a bounded flex child."""
+    ot_resp = await async_client.get("/ot")
+    assert ot_resp.status_code == 200
+    assert 'id="ot-stage"' in ot_resp.text
+    assert "flex-1 min-h-0 overflow-y-auto" in ot_resp.text
+
+    more_resp = await async_client.get("/more")
+    assert more_resp.status_code == 200
+    assert "flex flex-col h-full min-h-0" in more_resp.text
+    assert "flex-1 min-h-0 overflow-y-auto" in more_resp.text
+
+
+def test_mobile_task_update_footer_stays_above_tab_bar_and_prevents_x_scroll():
+    """Task edit screen should not sit behind bottom nav or create horizontal overflow."""
+    from pathlib import Path
+
+    base_css = Path("app/templates/base.html").read_text()
+    update_partial = Path("app/templates/tasks/partials/_m3_update.html").read_text()
+
+    assert "--mob-tab-bar-h" in base_css
+    assert ".mob-update-action-bar{position:fixed" in base_css
+    assert "bottom:var(--mob-tab-bar-h)" in base_css
+    assert ".mob-update-scroll{padding-bottom:calc(var(--mob-action-bar-h) + 16px)!important}" in base_css
+    assert '#mobile-app input[type="date"]' in base_css
+    assert "overflow-x:hidden" in base_css
+
+    assert 'id="mob-m3" class="flex flex-col h-full min-h-0 w-full max-w-full overflow-hidden bg-surf-50"' in update_partial
+    assert "mob-update-scroll" in update_partial
+    assert "mob-update-action-bar" in update_partial
+    assert 'id="mob-deadline"' not in update_partial
+    assert 'id="mob-issue-category"' in update_partial
+    assert 'id="mob-issue-detail"' in update_partial
+    assert "min-w-0 h-12" in update_partial
+
+
+def test_task_mh_inputs_allow_two_decimal_values():
+    """Task MH entry should allow quarter-hour/two-decimal values such as 8.25."""
+    from pathlib import Path
+
+    entry = Path("app/templates/tasks/entry.html").read_text()
+    mobile_update = Path("app/templates/tasks/partials/_m3_update.html").read_text()
+
+    assert 'name="mh_incurred_hours" class="inp w-full text-sm" step="0.01" min="0" inputmode="decimal"' in entry
+    assert "return n.toFixed(2).replace" in entry
+    assert 'id="mob-mh" value="{{ task.mh_incurred_hours }}" step="0.01" min="0" inputmode="decimal"' in mobile_update
+    assert "mobStepMH(-0.25)" in mobile_update
+    assert "mobStepMH(0.25)" in mobile_update
+    assert "Math.round((v + delta) * 100) / 100" in mobile_update
+
+
+def test_htmx_templates_do_not_redeclare_block_scoped_globals():
+    """HTMX can reinsert these scripts, so global guards must be redeclare-safe."""
+    from pathlib import Path
+
+    templates = [
+        Path("app/templates/tasks/entry.html"),
+        Path("app/templates/tasks/manager.html"),
+        Path("app/templates/ot/submit.html"),
+        Path("app/templates/ot/approve.html"),
+        Path("app/templates/ot/detail.html"),
+        Path("app/templates/ot/partials/_o1_submit.html"),
+        Path("app/templates/ot/partials/_o2_detail.html"),
+        Path("app/templates/ot/partials/_o3_approve.html"),
+    ]
+    blocked_snippets = [
+        "const csrf =",
+        "const CSRF =",
+        "const TASK_ENTRY_CSRF",
+        "const TASK_ENTRY_WORKERS_BY_SHOP",
+        "let taskEntryActionInFlight",
+        "let taskEntryPendingScrollState",
+        "let managerActionInFlight",
+        "let currentTaskView",
+        "let draggedCard",
+        "let isDragging",
+        "let otSubmitInFlight",
+        "let otApproveActionInFlight",
+        "let otDetailActionInFlight",
+        "let mobOtSubmitInFlight",
+        "let mobOtDetailActionInFlight",
+        "let mobOtApproveActionInFlight",
+        "const searchInput",
+    ]
+
+    for template in templates:
+        text = template.read_text()
+        for snippet in blocked_snippets:
+            assert snippet not in text, f"{snippet!r} should not appear in {template}"
 
 
 # ═══════════════════════════════════════════════════════════════════════
