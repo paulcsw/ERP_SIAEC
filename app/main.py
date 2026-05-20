@@ -88,6 +88,7 @@ def create_app() -> FastAPI:
 
     # ── Routers ───────────────────────────────────────────────────
     from app.api.auth import router as auth_router
+    from app.api.admin import router as admin_api_router
     from app.api.users import router as users_router
     from app.api.reference import router as reference_router
     from app.api.config import router as config_router
@@ -95,6 +96,8 @@ def create_app() -> FastAPI:
     from app.api.shops import router as shops_router
     from app.api.shop_access import router as shop_access_router
     from app.api.tasks import router as tasks_router
+    from app.api.daily_assignments import router as daily_assignments_router
+    from app.api.periods import router as periods_router
     from app.views.dashboard import router as dashboard_router
     from app.views.ot import router as ot_views_router
     from app.views.tasks import router as task_views_router
@@ -106,6 +109,7 @@ def create_app() -> FastAPI:
     from app.views.admin import router as admin_views_router
 
     app.include_router(auth_router)
+    app.include_router(admin_api_router)
     app.include_router(dashboard_router)
     app.include_router(users_router)
     app.include_router(reference_router)
@@ -114,6 +118,8 @@ def create_app() -> FastAPI:
     app.include_router(shops_router)
     app.include_router(shop_access_router)
     app.include_router(tasks_router)
+    app.include_router(daily_assignments_router)
+    app.include_router(periods_router)
     app.include_router(stats_router)
     app.include_router(rfo_router)
     app.include_router(ot_views_router)

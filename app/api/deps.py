@@ -17,6 +17,7 @@ async def get_current_user(request: Request) -> dict:
         "display_name": request.session.get("display_name"),
         "roles": request.session.get("roles", []),
         "team": request.session.get("team"),
+        "password_reset_required": request.session.get("password_reset_required", False),
     }
 
 

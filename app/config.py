@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     AZURE_CLIENT_SECRET: str = ""
     AZURE_TENANT_ID: str = ""
     AZURE_REDIRECT_URI: str = ""
+    AUTH_MODE: str = "azure"
 
     SESSION_MAX_AGE: int = 28800  # 8 hours
     DEBUG: bool = False
@@ -30,6 +31,14 @@ class Settings(BaseSettings):
             if normalized in {"0", "false", "no", "off", "release", "prod", "production"}:
                 return False
         return value
+
+    @field_validator("AUTH_MODE", mode="before")
+    @classmethod
+    def normalize_auth_mode(cls, value):
+        normalized = (value or "azure").strip().lower()
+        if normalized not in {"azure", "local", "hybrid"}:
+            return "azure"
+        return normalized
 
 
 settings = Settings()

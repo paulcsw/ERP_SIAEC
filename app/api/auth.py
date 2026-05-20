@@ -6,7 +6,7 @@ import urllib.parse
 
 import httpx
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -14,7 +14,9 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import get_current_user, get_db
 from app.config import settings
 from app.models.user import User
+from app.schemas.auth import ChangePasswordRequest, LocalLoginRequest, LocalLoginResponse
 from app.schemas.common import APIError
+from app.services.auth_service import authenticate_local, change_password
 
 router = APIRouter(tags=["auth"])
 
@@ -33,6 +35,24 @@ def _decode_id_token_payload(id_token: str) -> dict:
     payload = id_token.split(".")[1]
     payload += "=" * (4 - len(payload) % 4)
     return json.loads(base64.urlsafe_b64decode(payload))
+
+
+def _local_auth_enabled() -> bool:
+    return settings.AUTH_MODE in {"local", "hybrid"}
+
+
+def _set_session(request: Request, payload: dict) -> str:
+    request.session.clear()
+    request.session["user_id"] = payload["user_id"]
+    request.session["employee_no"] = payload["employee_no"]
+    request.session["display_name"] = payload["display_name"]
+    request.session["roles"] = payload["roles"]
+    request.session["team"] = payload.get("team")
+    request.session["password_reset_required"] = payload.get("password_reset_required", False)
+
+    csrf_token = secrets.token_hex(32)
+    request.session["csrf_token"] = csrf_token
+    return csrf_token
 
 
 @router.get("/login")
@@ -118,16 +138,17 @@ async def auth_callback(
         )
 
     # Build session — §8.2.4
-    request.session.clear()
-    request.session["user_id"] = user.id
-    request.session["employee_no"] = user.employee_no
-    request.session["display_name"] = user.name
-    request.session["roles"] = [r.name for r in user.roles]
-    request.session["team"] = user.team
-
-    # CSRF token — §8.1.2 step 1
-    csrf_token = secrets.token_hex(32)
-    request.session["csrf_token"] = csrf_token
+    csrf_token = _set_session(
+        request,
+        {
+            "user_id": user.id,
+            "employee_no": user.employee_no,
+            "display_name": user.name,
+            "roles": [r.name for r in user.roles],
+            "team": user.team,
+            "password_reset_required": False,
+        },
+    )
 
     response = RedirectResponse("/", status_code=302)
     response.set_cookie(
@@ -138,6 +159,55 @@ async def auth_callback(
         httponly=False,  # JS needs to read this
     )
     return response
+
+
+@router.post("/api/auth/local-login", response_model=LocalLoginResponse)
+async def local_login(
+    request: Request,
+    body: LocalLoginRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Authenticate with a local username/password identity."""
+    if not _local_auth_enabled():
+        raise APIError(404, "Local authentication is not enabled.", "LOCAL_AUTH_DISABLED")
+
+    try:
+        payload = await authenticate_local(db, body.login_id, body.password)
+    except APIError:
+        await db.commit()
+        raise
+
+    await db.commit()
+    csrf_token = _set_session(request, payload)
+    response = JSONResponse(content=payload)
+    response.set_cookie(
+        key="csrftoken",
+        value=csrf_token,
+        path="/",
+        samesite="lax",
+        httponly=False,
+    )
+    return response
+
+
+@router.post("/api/auth/change-password")
+async def local_change_password(
+    body: ChangePasswordRequest,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Change the current user's local password."""
+    if not _local_auth_enabled():
+        raise APIError(404, "Local authentication is not enabled.", "LOCAL_AUTH_DISABLED")
+
+    await change_password(
+        db,
+        current_user["user_id"],
+        body.current_password,
+        body.new_password,
+    )
+    await db.commit()
+    return {"ok": True, "password_reset_required": False}
 
 
 @router.post("/logout")

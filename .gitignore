@@ -4,6 +4,7 @@
 .env.*
 venv/
 .venv/
+.venv312/
 
 # Python caches / artifacts
 __pycache__/
