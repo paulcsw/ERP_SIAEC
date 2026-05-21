@@ -1,8 +1,17 @@
 """OT request/response schemas (§8.3)."""
 from datetime import date, datetime, time
+from typing import Literal
 
 from pydantic import BaseModel
 
+OtReasonCode = Literal[
+    "BACKLOG",
+    "AOG",
+    "SCHEDULE_PRESSURE",
+    "MANPOWER_SHORTAGE",
+    "OVERTIME",
+    "OTHER",
+]
 
 # ── Submit ──────────────────────────────────────────────────────────
 
@@ -11,7 +20,7 @@ class OtSubmit(BaseModel):
     start_time: time
     end_time: time
     requested_minutes: int | None = None
-    reason_code: str = "OTHER"
+    reason_code: OtReasonCode = "OTHER"
     reason_text: str | None = None
     work_package_id: int | None = None
     shop_stream_id: int | None = None
@@ -31,7 +40,7 @@ class OtResponse(BaseModel):
     start_time: time
     end_time: time
     requested_minutes: int
-    reason_code: str
+    reason_code: OtReasonCode
     reason_text: str | None = None
     work_package_id: int | None = None
     shop_stream_id: int | None = None

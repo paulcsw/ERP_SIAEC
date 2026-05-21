@@ -15,6 +15,7 @@ NO_SHIFT = "NO_SHIFT"
 ABSENCE = "ABSENCE"
 INACTIVE = "INACTIVE"
 NO_SHOP_ACCESS = "NO_SHOP_ACCESS"
+ABSENCE_EVENT_TYPES = {"ABSENCE", "LEAVE", "NO_SHOW", "TRAINING"}
 
 
 async def get_available_users(
@@ -54,19 +55,18 @@ async def get_available_users(
         for assignment, template in assignment_rows
     }
 
-    absence_user_ids = set(
-        (
-            await db.execute(
-                select(AttendanceEvent.user_id).where(
-                    AttendanceEvent.shop_id == shop_id,
-                    AttendanceEvent.user_id.in_(user_ids),
-                    AttendanceEvent.date == target_date,
-                    AttendanceEvent.type == "ABSENCE",
-                    AttendanceEvent.is_void == False,  # noqa: E712
-                )
+    absence_events = (
+        await db.execute(
+            select(AttendanceEvent).where(
+                AttendanceEvent.shop_id == shop_id,
+                AttendanceEvent.user_id.in_(user_ids),
+                AttendanceEvent.date == target_date,
+                AttendanceEvent.type.in_(list(ABSENCE_EVENT_TYPES)),
+                AttendanceEvent.is_void == False,  # noqa: E712
             )
-        ).scalars().all()
-    )
+        )
+    ).scalars().all()
+    absence_by_user = {event.user_id: event for event in absence_events}
 
     result = []
     for user, access in rows:
@@ -78,7 +78,8 @@ async def get_available_users(
             reasons.append(INACTIVE)
         if assignment is None:
             reasons.append(NO_SHIFT)
-        if user.id in absence_user_ids:
+        absence_event = absence_by_user.get(user.id)
+        if absence_event is not None:
             reasons.append(ABSENCE)
 
         result.append(
@@ -92,6 +93,11 @@ async def get_available_users(
                 "access": access.access,
                 "shift_assignment_id": assignment.id if assignment else None,
                 "shift_code": template.code if template else None,
+                "absence_reason": (
+                    (absence_event.absence_reason or absence_event.type)
+                    if absence_event is not None
+                    else None
+                ),
                 "is_available": not reasons,
                 "unavailable_reasons": reasons,
             }

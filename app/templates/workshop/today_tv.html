@@ -39,7 +39,7 @@
           <div class="tv-metric"><div class="tv-label">Present</div><div class="tv-value">{{ board.today.present|length }}</div></div>
           <div class="tv-metric"><div class="tv-label">Available</div><div class="tv-value">{{ board.today.available_technicians|length }}</div></div>
           <div class="tv-metric"><div class="tv-label">Unassigned RFO</div><div class="tv-value">{{ board.today.unassigned_rfos|length }}</div></div>
-          <div class="tv-metric"><div class="tv-label">Stale RFO</div><div class="tv-value">{{ board.today.stale_rfos|length }}</div></div>
+          <div class="tv-metric"><div class="tv-label">Needs update RFO</div><div class="tv-value">{{ board.today.stale_rfos|length }}</div></div>
           <div class="tv-metric"><div class="tv-label">OT Risk</div><div class="tv-value">{{ board.today.ot_risk }}</div></div>
         </div>
         <div style="margin-top:20px">
@@ -48,7 +48,7 @@
             <span>{{ rfo.aircraft }} / {{ rfo.rfo_no }}</span>
             <span>
               {% if rfo.is_waiting %}<span class="tv-chip">Waiting</span>{% endif %}
-              {% if rfo.is_stale %}<span class="tv-chip">Stale</span>{% endif %}
+              {% if rfo.is_stale %}<span class="tv-chip">Needs update</span>{% endif %}
             </span>
           </div>
           {% endfor %}

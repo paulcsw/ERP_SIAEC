@@ -11,7 +11,19 @@
   .p6-rfo-card{border:1px solid #dfe6ef;border-radius:8px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:8px}
   .p6-list{display:grid;gap:8px}
   .p6-link{min-height:36px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:650;color:#1f3b59}
+  .p6-visual-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .p6-visual{border:1px solid #d8e0ea;border-radius:8px;background:#fff;padding:12px;min-height:116px;display:flex;flex-direction:column;gap:10px}
+  .p6-bar{height:12px;border-radius:999px;background:#e6edf5;overflow:hidden}
+  .p6-fill{height:100%;border-radius:999px;background:#2e5a8a}
+  .p6-fill-gold{background:#c8850a}
+  .p6-fill-red{background:#b93a3a}
+  .p6-dist{display:flex;height:14px;border-radius:999px;overflow:hidden;background:#e6edf5}
+  .p6-segment{height:100%}
+  .p6-capacity-strip{display:grid;gap:8px}
+  .p6-strip-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px}
+  @media(max-width:1100px){.p6-visual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:800px){.p6-shell{padding:14px}.p6-link{min-height:48px;width:100%}}
+  @media(max-width:640px){.p6-visual-grid{grid-template-columns:1fr}}
 </style>
 {% endblock %}
 
@@ -35,6 +47,50 @@
       <h2 class="text-lg font-semibold text-navy-900">Today</h2>
       <span class="text-xs text-surf-500">Attendance, assignments, RFO state, transfers, and OT risk in one daily flow</span>
     </div>
+    <div class="p6-visual-grid mb-4">
+      <div class="p6-visual" data-visual="attendance-rate">
+        <div>
+          <div class="text-[11px] uppercase text-surf-500 font-semibold">Attendance rate</div>
+          <div class="text-2xl font-bold text-navy-900">{{ board.this_week.attendance_rate }}%</div>
+        </div>
+        <div class="p6-bar" aria-label="Attendance rate">
+          <div class="p6-fill" style="width:{{ board.this_week.attendance_rate_pct }}%"></div>
+        </div>
+        <div class="text-xs text-surf-500">{{ board.today.present|length }} present of {{ board.today.scheduled|length }} scheduled today</div>
+      </div>
+      <div class="p6-visual" data-visual="capacity-bar">
+        <div>
+          <div class="text-[11px] uppercase text-surf-500 font-semibold">Available vs assigned capacity</div>
+          <div class="text-base font-bold text-navy-900">{{ board.this_week.assigned_minutes }} / {{ board.this_week.capacity_minutes }} min</div>
+        </div>
+        <div class="p6-bar" aria-label="Available vs assigned capacity">
+          <div class="p6-fill p6-fill-gold" style="width:{{ board.this_week.capacity_pct }}%"></div>
+        </div>
+        <div class="text-xs text-surf-500">{{ board.today.available_technicians|length }} available technicians</div>
+      </div>
+      <div class="p6-visual" data-visual="rfo-status-distribution">
+        <div>
+          <div class="text-[11px] uppercase text-surf-500 font-semibold">RFO status distribution</div>
+          <div class="text-base font-bold text-navy-900">Active {{ board.this_week.rfo_count_by_status.active }} · Waiting {{ board.this_week.rfo_count_by_status.waiting }} · Needs update {{ board.this_week.rfo_count_by_status.needs_update }}</div>
+        </div>
+        <div class="p6-dist" aria-label="RFO status distribution">
+          {% for segment in board.this_week.rfo_status_segments %}
+          <div class="p6-segment {% if segment.key == 'waiting' %}p6-fill-red{% elif segment.key == 'needs_update' %}p6-fill-gold{% else %}p6-fill{% endif %}"
+               style="width:{{ segment.pct }}%"
+               title="{{ segment.label }} {{ segment.count }}"></div>
+          {% endfor %}
+        </div>
+        <div class="text-xs text-surf-500">Distribution highlights RFOs that need action today.</div>
+      </div>
+      <div class="p6-visual" data-visual="issue-waiting-highlight">
+        <div>
+          <div class="text-[11px] uppercase text-surf-500 font-semibold">Issue / waiting highlight</div>
+          <div class="text-2xl font-bold text-navy-900">{{ board.today.issue_waiting_rfos|length }}</div>
+        </div>
+        <div class="text-xs text-surf-500">Material, manpower, engineering, or waiting states that can block handover.</div>
+        <a class="p6-link" href="/floor/check-in">Open Check-in</a>
+      </div>
+    </div>
     <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Scheduled</div><div class="text-2xl font-bold">{{ board.today.scheduled|length }}</div></div>
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Present</div><div class="text-2xl font-bold">{{ board.today.present|length }}</div></div>
@@ -44,7 +100,7 @@
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Leave / no-show / training</div><div class="text-2xl font-bold">{{ board.today.leave_no_show_training|length }}</div></div>
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">RFOs scheduled or active today</div><div class="text-2xl font-bold">{{ board.today.rfos|length }}</div></div>
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Unassigned RFOs</div><div class="text-2xl font-bold">{{ board.today.unassigned_rfos|length }}</div></div>
-      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Stale RFOs</div><div class="text-2xl font-bold">{{ board.today.stale_rfos|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Needs update RFOs</div><div class="text-2xl font-bold">{{ board.today.stale_rfos|length }}</div></div>
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Issue / waiting RFOs</div><div class="text-2xl font-bold">{{ board.today.issue_waiting_rfos|length }}</div></div>
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Incoming transfers</div><div class="text-2xl font-bold">{{ board.today.incoming_transfers|length }}</div></div>
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">OT risk</div><div class="text-2xl font-bold">{{ board.today.ot_risk }}</div></div>
@@ -93,7 +149,7 @@
               <div class="text-sm text-surf-500">{{ rfo.monument }} · {{ rfo.current_shop }}</div>
             </div>
             <div class="flex flex-wrap justify-end gap-1">
-              {% if rfo.is_stale %}<span class="p6-chip">Stale</span>{% endif %}
+              {% if rfo.is_stale %}<span class="p6-chip">Needs update</span>{% endif %}
               {% if rfo.is_waiting %}<span class="p6-chip">Issue / waiting</span>{% endif %}
               {% if rfo.pending_transfer %}<span class="p6-chip">Incoming transfer</span>{% endif %}
             </div>
@@ -118,9 +174,22 @@
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Leave plan</div><div class="text-2xl font-bold">{{ board.this_week.leave_plan }}</div></div>
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Shift pattern</div><div class="text-base font-bold mt-2">{{ board.this_week.shift_pattern }}</div></div>
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Capacity vs assigned workload</div><div class="text-base font-bold mt-2">{{ board.this_week.capacity_minutes }} / {{ board.this_week.assigned_minutes }} min</div></div>
-      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">RFO count by status</div><div class="text-base font-bold mt-2">Active {{ board.this_week.rfo_count_by_status.active }} · Waiting {{ board.this_week.rfo_count_by_status.waiting }} · Stale {{ board.this_week.rfo_count_by_status.stale }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">RFO count by status</div><div class="text-base font-bold mt-2">Active {{ board.this_week.rfo_count_by_status.active }} · Waiting {{ board.this_week.rfo_count_by_status.waiting }} · Needs update {{ board.this_week.rfo_count_by_status.needs_update }}</div></div>
       <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Planned vs actual MH</div><div class="text-base font-bold mt-2">{{ board.this_week.planned_mh }} / {{ board.this_week.actual_mh }}</div></div>
     </div>
+    {% if board.this_week.team_capacity_strip %}
+    <div class="mt-4 p6-capacity-strip" data-visual="team-capacity-strip">
+      {% for strip in board.this_week.team_capacity_strip %}
+      <div class="p6-strip-row">
+        <div class="font-semibold text-navy-900">{{ strip.shop_code }}</div>
+        <div class="p6-bar">
+          <div class="p6-fill" style="width:{{ strip.available_pct }}%"></div>
+        </div>
+        <div class="text-surf-500">{{ strip.available }} available / {{ strip.scheduled }} scheduled</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
   </section>
 </div>
 {% endblock %}

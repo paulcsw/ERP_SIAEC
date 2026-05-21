@@ -23,8 +23,8 @@ def _upgrade_body(path: Path) -> str:
 
 def test_p8_fresh_upgrade_has_single_alembic_head():
     script = ScriptDirectory.from_config(Config(str(ALEMBIC_CFG)))
-    assert script.get_heads() == ["011"]
-    assert script.get_current_head() == "011"
+    assert script.get_heads() == ["012"]
+    assert script.get_current_head() == "012"
 
 
 def test_p8_existing_db_upgrade_migrations_are_additive():
@@ -32,6 +32,7 @@ def test_p8_existing_db_upgrade_migrations_are_additive():
         VERSIONS / "009_rfo_current_state_foundation.py",
         VERSIONS / "010_meeting_console.py",
         VERSIONS / "011_workshop_floor_integration.py",
+        VERSIONS / "012_ot_overtime_reason.py",
     ]
     for path in migration_paths:
         body = _upgrade_body(path).upper()
@@ -54,3 +55,7 @@ def test_p8_existing_db_upgrade_migrations_are_additive():
     p11 = _upgrade_body(migration_paths[2])
     assert "IF COL_LENGTH('daily_assignments', 'work_package_id') IS NULL" in p11
     assert "IF COL_LENGTH('daily_assignments', 'assignment_status') IS NULL" in p11
+
+    p12 = _upgrade_body(migration_paths[3])
+    assert "OVERTIME" in p12
+    assert "ck_ot_requests_reason_code" in p12
