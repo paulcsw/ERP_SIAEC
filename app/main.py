@@ -1,7 +1,11 @@
 import asyncio
+import logging
 import secrets
 from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import text
@@ -12,12 +16,27 @@ from app.database import get_engine
 from app.schemas.common import APIError, api_error_handler
 from app.services.background_job_service import run_background_job_loop
 
+logger = logging.getLogger(__name__)
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _run_startup_migrations_sync() -> None:
+    cfg = Config(str(ROOT / "alembic" / "alembic.ini"))
+    command.upgrade(cfg, "head")
+
 
 def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         background_stop_event = None
         background_task = None
+        should_auto_migrate = bool(settings.DATABASE_URL.strip()) and (
+            settings.AUTO_MIGRATE_ON_STARTUP or settings.DEBUG
+        ) and not getattr(app.state, "disable_startup_migrations", False)
+        if should_auto_migrate:
+            logger.info("Running startup Alembic migration check")
+            await asyncio.to_thread(_run_startup_migrations_sync)
+
         should_start_background = bool(settings.DATABASE_URL.strip()) and not getattr(
             app.state,
             "disable_auto_week_scheduler",
@@ -115,6 +134,8 @@ def create_app() -> FastAPI:
     from app.api.daily_assignments import router as daily_assignments_router
     from app.api.periods import router as periods_router
     from app.api.workshop_checkin import router as workshop_checkin_router
+    from app.api.workshop_floor import router as workshop_floor_router
+    from app.api.meeting import router as meeting_router
     from app.api.notifications import router as notifications_router
     from app.api.background_jobs import router as background_jobs_router
     from app.views.dashboard import router as dashboard_router
@@ -122,6 +143,7 @@ def create_app() -> FastAPI:
     from app.views.tasks import router as task_views_router
     from app.views.more import router as more_views_router
     from app.api.stats import router as stats_router
+    from app.api.rfo import control_router as rfo_control_router
     from app.api.rfo import router as rfo_router
     from app.views.stats import router as stats_views_router
     from app.views.rfo import router as rfo_views_router
@@ -129,6 +151,9 @@ def create_app() -> FastAPI:
     from app.views.attendance import router as attendance_views_router
     from app.views.notifications import router as notification_views_router
     from app.views.product_shell import router as product_shell_router
+    from app.views.meeting import router as meeting_views_router
+    from app.views.workshop_floor import router as workshop_floor_views_router
+    from app.views.system_control import router as system_control_views_router
 
     app.include_router(auth_router)
     app.include_router(admin_api_router)
@@ -144,17 +169,23 @@ def create_app() -> FastAPI:
     app.include_router(daily_assignments_router)
     app.include_router(periods_router)
     app.include_router(workshop_checkin_router)
+    app.include_router(workshop_floor_router)
+    app.include_router(meeting_router)
     app.include_router(notifications_router)
     app.include_router(background_jobs_router)
     app.include_router(stats_router)
     app.include_router(rfo_router)
+    app.include_router(rfo_control_router)
     app.include_router(ot_views_router)
     app.include_router(task_views_router)
+    app.include_router(meeting_views_router)
+    app.include_router(workshop_floor_views_router)
     app.include_router(more_views_router)
     app.include_router(stats_views_router)
     app.include_router(rfo_views_router)
     app.include_router(admin_views_router)
     app.include_router(attendance_views_router)
+    app.include_router(system_control_views_router)
     app.include_router(notification_views_router)
     app.include_router(product_shell_router)
 

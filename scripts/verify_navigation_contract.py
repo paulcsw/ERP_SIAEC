@@ -45,6 +45,16 @@ def _extract_between(text: str, start_marker: str, end_marker: str) -> str:
     return text[start:end + len(end_marker)]
 
 
+def _extract_tag_block_by_id(text: str, tag: str, element_id: str) -> str:
+    """Return a simple non-nested tag block whose opening tag carries id=element_id."""
+    pattern = re.compile(
+        rf"<{tag}\b(?=[^>]*\bid=[\"']{re.escape(element_id)}[\"'])[^>]*>.*?</{tag}>",
+        flags=re.I | re.S,
+    )
+    match = pattern.search(text)
+    return match.group(0) if match else ""
+
+
 def _nav_section_labels(sidebar_text: str) -> List[str]:
     labels = re.findall(r'class="nav-section[^"]*">\s*([^<]+?)\s*</div>', sidebar_text)
     return [re.sub(r"\s+", " ", label).strip() for label in labels]
@@ -61,7 +71,7 @@ def verify_navigation_contract(phase: str = "P0", manifest_path: Path = DEFAULT_
     else:
         base_text = BASE_TEMPLATE.read_text(encoding="utf-8-sig", errors="replace")
 
-    sidebar_text = _extract_between(base_text, '<nav\n    id="sidebar-nav"', "</nav>")
+    sidebar_text = _extract_tag_block_by_id(base_text, "nav", "sidebar-nav")
     mobile_text = _extract_between(base_text, '<div class="mob-tab-bar">', '<div id="toast-container"')
     plain_base = _strip_html(base_text)
     section_labels = _nav_section_labels(sidebar_text)

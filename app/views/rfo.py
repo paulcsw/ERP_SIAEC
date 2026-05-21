@@ -17,6 +17,7 @@ from app.services.rfo_service import (
 from app.services.rfo_workflow_service import get_rfo_timeline
 from app.views import templates
 from app.views.context import build_task_access_context
+from app.views.dashboard import render_aircraft_control_page
 
 router = APIRouter(tags=["rfo-views"])
 
@@ -113,8 +114,14 @@ async def rfo_by_path(
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """SSOT §11 route: /rfo/{id}."""
-    return await _rfo_page(request, work_package_id, current_user, db)
+    """Compatibility alias: open the Aircraft Control workbench for this RFO."""
+    return await render_aircraft_control_page(
+        request,
+        current_user,
+        db,
+        selected_rfo_id=work_package_id,
+        legacy_rfo_path=True,
+    )
 
 
 @router.get("/rfo")
@@ -127,7 +134,13 @@ async def rfo_index(
     """Backward-compatible /rfo?id= entry point."""
     if id is not None:
         return RedirectResponse(f"/rfo/{id}", status_code=302)
-    return await _rfo_page(request, None, current_user, db)
+    return await render_aircraft_control_page(
+        request,
+        current_user,
+        db,
+        selected_rfo_id=None,
+        legacy_rfo_path=True,
+    )
 
 
 async def _rfo_page(

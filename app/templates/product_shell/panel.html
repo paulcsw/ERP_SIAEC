@@ -29,7 +29,7 @@
         <h2 class="text-sm font-semibold text-navy-900">Current RFO State</h2>
         <p class="text-xs text-surf-400 mt-0.5">Aircraft Control read model shared with Workshop Check-in</p>
       </div>
-      <button type="button" class="btn-outline btn-sm text-xs">No Change for All</button>
+      <a href="/floor/check-in" class="btn-outline btn-sm text-xs" style="text-decoration:none">No Change for All</a>
     </div>
     <div class="overflow-x-auto">
       <table class="tbl">
@@ -93,7 +93,7 @@
   <div class="bg-white border border-surf-100 rounded-lg overflow-hidden">
     <div class="px-4 py-3 border-b border-surf-100">
       <div class="text-base font-semibold text-navy-900">Current RFO State</div>
-      <button type="button" class="btn-outline btn-sm text-xs mt-2">No Change for All</button>
+      <a href="/floor/check-in" class="btn-outline btn-sm text-xs mt-2 inline-flex" style="text-decoration:none">No Change for All</a>
     </div>
     {% for state in current_states %}
     <div class="px-4 py-3 border-b border-surf-100 last:border-b-0">

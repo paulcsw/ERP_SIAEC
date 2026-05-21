@@ -396,6 +396,7 @@ async def raise_issue(
     category: str,
     detail: str,
     severity: str = "MEDIUM",
+    source: str = "WORKSHOP_CHECKIN",
     correction_reason: str | None = None,
 ) -> RfoIssue:
     work_package = await get_work_package_or_404(db, work_package_id)
@@ -436,7 +437,7 @@ async def raise_issue(
         work_package_id=work_package_id,
         event_type="ISSUE",
         shop_id=shop_id,
-        source="WORKSHOP_CHECKIN",
+        source=source,
         title=f"Issue raised: {issue.category}",
         detail=rfo_issue_to_dict(issue),
         event_at=event_time,
@@ -452,6 +453,7 @@ async def resolve_issue(
     *,
     issue_id: int,
     resolution_note: str,
+    source: str = "WORKSHOP_CHECKIN",
     correction_reason: str | None = None,
 ) -> RfoIssue:
     issue = await db.get(RfoIssue, issue_id)
@@ -499,7 +501,7 @@ async def resolve_issue(
         work_package_id=issue.work_package_id,
         event_type="ISSUE_RESOLVED",
         shop_id=shop_id,
-        source="WORKSHOP_CHECKIN",
+        source=source,
         title=f"Issue resolved: {issue.category}",
         detail=rfo_issue_to_dict(issue),
         event_at=event_time,

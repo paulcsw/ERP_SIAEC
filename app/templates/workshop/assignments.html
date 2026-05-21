@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Assignment Exceptions | CIS ERP{% endblock %}
+{% block breadcrumb %}Workshop Floor &rsaquo; Assignment Exceptions{% endblock %}
+
+{% block head %}
+<style>
+  .p6-shell{display:flex;flex-direction:column;gap:16px;padding:20px;min-height:100%;background:#f7f9fc}
+  .p6-band{background:#fff;border:1px solid #dfe6ef;border-radius:8px;padding:16px}
+  .p6-row{border:1px solid #dfe6ef;border-radius:8px;background:#fff;padding:14px;display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:12px;align-items:center}
+  .p6-chip{display:inline-flex;align-items:center;min-height:28px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:3px 8px;font-size:11px;font-weight:650;color:#1f3b59}
+  .p6-chip-warn{background:#fff4e5;border-color:#f2c36b;color:#7a4f00}
+  .p6-action{min-height:36px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:0 10px;font-size:12px;font-weight:650;color:#1f3b59}
+  @media(max-width:900px){.p6-row{display:flex;flex-direction:column;align-items:stretch}.p6-action{min-height:48px}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p6-shell" id="p6-assignment-exceptions">
+  <header class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-3">
+    <div>
+      <div class="text-xs uppercase tracking-wider text-surf-500 font-semibold">Workshop Floor</div>
+      <h1 class="text-2xl font-semibold text-navy-900 mt-1">Assignment Exceptions</h1>
+      <div class="text-sm text-surf-500 mt-1">{{ assignments.shop_label }} · {{ assignments.target_date }}</div>
+    </div>
+    <a class="p6-action inline-flex items-center justify-center" href="/floor/today">Today Board</a>
+  </header>
+
+  {% if error_title %}
+  <section class="p6-band">
+    <h2 class="text-lg font-semibold text-navy-900">{{ error_title }}</h2>
+    <p class="text-sm text-surf-500 mt-2">{{ error_message }}</p>
+  </section>
+  {% else %}
+  <section class="p6-band">
+    <div class="flex items-center justify-between gap-3 mb-3">
+      <h2 class="text-sm font-semibold text-navy-900">Exception-based assignment</h2>
+      <span class="p6-chip">{{ assignments.exception_count }} need action</span>
+    </div>
+    <div class="space-y-3">
+      {% for row in assignments.rows %}
+      <article class="p6-row" data-assignment-row="{{ row.work_package_id }}">
+        <div>
+          <div class="font-mono font-bold text-navy-900">{{ row.aircraft }} / {{ row.rfo_no }}</div>
+          <div class="text-sm text-surf-500">{{ row.monument }} · {{ row.current_shop }}</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase text-surf-500 font-semibold">Assigned technician</div>
+          <div class="font-semibold text-navy-900">{{ row.assigned_user_name }}</div>
+          {% if row.carried_forward %}<span class="p6-chip">Carried forward from yesterday</span>{% endif %}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          {% if row.has_conflict %}
+          <span class="p6-chip p6-chip-warn">Conflict: {{ row.conflict_reason }}</span>
+          {% endif %}
+          {% if row.assignment_status == 'UNASSIGNED' %}
+          <span class="p6-chip p6-chip-warn">Unassigned</span>
+          {% else %}
+          <span class="p6-chip">{{ row.assignment_status|replace('_',' ')|title }}</span>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button class="p6-action" type="button" data-reassign="{{ row.work_package_id }}">Reassign</button>
+          {% if row.has_conflict and row.assignment_id %}
+          <button class="p6-action" type="button" data-keep-warning="{{ row.assignment_id }}">Keep with warning</button>
+          {% endif %}
+        </div>
+      </article>
+      {% else %}
+      <div class="text-sm text-surf-500">No assignment exceptions in this scope.</div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function p6Csrf(){return (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||'';}
+async function p6AssignmentPost(url, payload){
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {'Content-Type':'application/json','X-CSRFToken':p6Csrf()},
+    body: JSON.stringify(payload || {})
+  });
+  if (!response.ok) {
+    let message = 'Assignment update failed';
+    try { const body = await response.json(); message = body.detail || message; } catch (_) {}
+    throw new Error(message);
+  }
+  return response.json();
+}
+document.addEventListener('click', async function(event){
+  const button = event.target.closest('button[data-reassign], button[data-keep-warning]');
+  if (!button) return;
+  try {
+    if (button.dataset.reassign) {
+      const userId = window.prompt('Technician user ID');
+      if (!userId) return;
+      await p6AssignmentPost(`/api/floor/assignments/${button.dataset.reassign}/reassign`, {
+        user_id: Number(userId),
+        note: 'Reassigned from Assignment Exceptions'
+      });
+    } else if (button.dataset.keepWarning) {
+      const reason = window.prompt('Reason to keep assignment with warning');
+      if (!reason) return;
+      await p6AssignmentPost(`/api/floor/assignments/${button.dataset.keepWarning}/keep-warning`, {reason});
+    }
+    window.location.reload();
+  } catch (err) {
+    showToast('Assignment not updated', err.message, 'red');
+  }
+});
+</script>
+{% endblock %}

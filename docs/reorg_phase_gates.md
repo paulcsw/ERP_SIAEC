@@ -72,11 +72,25 @@ All gates are mandatory. A phase is complete only when every global gate and eve
 - Period lock matrix covers all three operational axes.
 - Audit log and RFO event evidence exists for all applicable write surfaces.
 
-## P8: Legacy Closure and Archive Readiness
+## P8: Hardening, Documentation and Deployment
 
-- Legacy routes are redirects or documented compatibility aliases only.
-- Forbidden labels are absent from enforced scopes.
-- Final evidence report confirms all global and phase gates pass.
+- P8-G01: Full pytest suite passes.
+- P8-G02: All acceptance tests P0-P8 pass.
+- P8-G03: Fresh DB migration upgrade passes or is captured by the configured migration smoke gate.
+- P8-G04: Existing DB additive upgrade simulation passes.
+- P8-G05: Route contract passes.
+- P8-G06: RBAC matrix passes.
+- P8-G07: Shop access matrix passes.
+- P8-G08: Period lock matrix passes.
+- P8-G09: Forbidden label checker passes for current primary and supervisor-facing surfaces.
+- P8-G10: Supervisor quick-flow scenario passes.
+- P8-G11: Aircraft troubleshooting scenario passes.
+- P8-G12: Meeting memo intake scenario passes.
+- P8-G13: Month close scenario passes.
+- P8-G14: Operator, system control, supervisor, meeting and month-close docs are updated to the new structure.
+- P8-G15: Deployment runbook is complete.
+- P8-G16: Final acceptance report and summary outputs are generated.
+- P8-G17: No existing tests are deleted, skipped or weakened.
 
 ## Non-Negotiable Product Principles
 

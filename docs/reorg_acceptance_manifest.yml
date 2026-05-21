@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "SIAEC ERP reorganization",
-  "current_contract_phase": "P3",
+  "current_contract_phase": "P8",
   "phase_sequence": ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8"],
   "operational_axes": {
     "aircraft_control": {
@@ -197,48 +197,138 @@
       ]
     },
     "P4": {
-      "name": "Workshop Floor Foundation",
-      "objective": "Replace supervisor Data Entry mental model with Today Board, Workshop Check-in and exception-only update flow.",
+      "name": "Aircraft Control Board and RFO Workbench",
+      "objective": "Build the admin and meeting control tower where users troubleshoot Aircraft by drilling down into RFOs inside Aircraft Control.",
+      "business_scenario_tests": [
+        "tests/acceptance/test_p4_aircraft_board.py",
+        "tests/acceptance/test_p4_rfo_workbench.py",
+        "tests/acceptance/test_p4_rfo_transfer_permissions.py",
+        "tests/acceptance/test_p4_deadline_permissions.py"
+      ],
       "gates": [
-        {"id": "P4-G01", "description": "Workshop Floor Today Board is the primary supervisor entry point."},
-        {"id": "P4-G02", "description": "Workshop Check-in supports minimal input and No Change updates."},
-        {"id": "P4-G03", "description": "Supervisor-facing Data Entry and Task Manager labels are removed from primary workflow."}
+        {"id": "P4-G01", "description": "Aircraft Board renders Aircraft as the top-level operational unit."},
+        {"id": "P4-G02", "description": "RFO rows are shown under Aircraft."},
+        {"id": "P4-G03", "description": "RFO Workbench opens as drawer/panel inside Aircraft Control."},
+        {"id": "P4-G04", "description": "RFO Detail is not restored as top-level navigation."},
+        {"id": "P4-G05", "description": "Aircraft summary includes open/waiting/transfer/stale/issue/OT/manpower risk counts."},
+        {"id": "P4-G06", "description": "RFO row includes current shop, owner, assigned technician, effective deadline, issue, transfer and last confirmed."},
+        {"id": "P4-G07", "description": "Workbench timeline uses rfo_events."},
+        {"id": "P4-G08", "description": "Issue raise/resolve updates rfo_issues, rfo_events, audit_logs and current state."},
+        {"id": "P4-G09", "description": "Transfer request/accept/reject follows shop access and movement rules."},
+        {"id": "P4-G10", "description": "Supervisor cannot revise deadline through UI or API."},
+        {"id": "P4-G11", "description": "Admin or meeting manager can revise deadline with audit and event."},
+        {"id": "P4-G12", "description": "/rfo/{id} opens Aircraft Control with RFO drawer active."},
+        {"id": "P4-G13", "description": "Aircraft Control and Workshop Check-in show the same stale/current state calculation."},
+        {"id": "P4-G14", "description": "Full pytest suite passes."},
+        {"id": "P4-G15", "description": "outputs/phase_P4_verification.md is generated."}
       ]
     },
     "P5": {
-      "name": "Workshop Floor Exceptions and OT",
-      "objective": "Complete assignment exceptions, exception-only update paths and RFO-context OT.",
+      "name": "Meeting Console and Supervisor Memo Inbox",
+      "objective": "Build the Aircraft Control meeting workflow and absorb short supervisor memo behavior without returning to long daily data entry.",
+      "business_scenario_tests": [
+        "tests/acceptance/test_p5_meeting_console.py",
+        "tests/acceptance/test_p5_memo_intake.py",
+        "tests/acceptance/test_p5_meeting_decisions.py",
+        "tests/acceptance/test_p5_meeting_summary.py"
+      ],
       "gates": [
-        {"id": "P5-G01", "description": "Assignment exceptions are visible and actionable on Workshop Floor."},
-        {"id": "P5-G02", "description": "RFO-context OT can be created and reviewed without leaving Workshop Floor context."},
-        {"id": "P5-G03", "description": "Workshop Floor writes enforce RBAC, shop access, period lock, audit log and RFO events where applicable."}
+        {"id": "P5-G01", "description": "/control/meeting renders Aircraft/RFO risk agenda."},
+        {"id": "P5-G02", "description": "Pre-meeting readiness includes confirmed, stale, memo, issue, transfer, OT risk and manpower risk counts."},
+        {"id": "P5-G03", "description": "Memo Inbox stores raw memo text."},
+        {"id": "P5-G04", "description": "Memo parser generates suggestions for aircraft, RFO, status, issue category, transfer target and note where possible."},
+        {"id": "P5-G05", "description": "Suggestion supports apply, edit and ignore."},
+        {"id": "P5-G06", "description": "Applied memo creates rfo_checkin or equivalent operational update."},
+        {"id": "P5-G07", "description": "Applied memo creates rfo_event with source = memo."},
+        {"id": "P5-G08", "description": "Applied memo creates audit_log."},
+        {"id": "P5-G09", "description": "Meeting decision creates meeting_decision and rfo_event where relevant."},
+        {"id": "P5-G10", "description": "Deadline/revised date decision is limited to ADMIN or MEETING_MANAGER."},
+        {"id": "P5-G11", "description": "Meeting close generates summary with changed RFO, blockers, pending transfers, OT risk and action items."},
+        {"id": "P5-G12", "description": "Meeting Console is not a generic Task Manager table."},
+        {"id": "P5-G13", "description": "Full pytest suite passes."},
+        {"id": "P5-G14", "description": "outputs/phase_P5_verification.md is generated."}
       ]
     },
     "P6": {
-      "name": "System Control",
-      "objective": "Move users, roles, shops, access, reference data, period close, archive, settings, notifications, audit and maintenance into System Control.",
+      "name": "Workshop Floor Integration",
+      "objective": "Connect Attendance, assignment and OT into the supervisor daily Workshop Floor flow.",
+      "business_scenario_tests": [
+        "tests/acceptance/test_p6_today_board.py",
+        "tests/acceptance/test_p6_assignment_exceptions.py",
+        "tests/acceptance/test_p6_rfo_context_ot.py",
+        "tests/acceptance/test_p6_tv_mode.py"
+      ],
       "gates": [
-        {"id": "P6-G01", "description": "System Control is admin and system-only."},
-        {"id": "P6-G02", "description": "Admin top-level routes are compatibility aliases, not primary product structure."},
-        {"id": "P6-G03", "description": "System Control writes enforce RBAC, shop access where applicable, period lock, audit log and notifications where applicable."}
+        {"id": "P6-G01", "description": "/floor/today renders Today and This Week sections."},
+        {"id": "P6-G02", "description": "TV mode renders without sidebar and with large monitor-friendly layout."},
+        {"id": "P6-G03", "description": "Today Board shows scheduled, present, available, assigned, unassigned, leave/no-show."},
+        {"id": "P6-G04", "description": "Present worker shows assigned RFO."},
+        {"id": "P6-G05", "description": "Leave worker shows leave reason."},
+        {"id": "P6-G06", "description": "Available technician calculation follows active + shop access + schedule + no absence."},
+        {"id": "P6-G07", "description": "Assignments carry forward by default."},
+        {"id": "P6-G08", "description": "Leave/no-show assignment conflict shows badge and action."},
+        {"id": "P6-G09", "description": "RFO card provides Need OT shortcut."},
+        {"id": "P6-G10", "description": "OT draft contains aircraft, RFO and current shop context."},
+        {"id": "P6-G11", "description": "OT warnings follow 50.4h orange, 68h red and 72h block."},
+        {"id": "P6-G12", "description": "OT roster has fixed height with internal scroll."},
+        {"id": "P6-G13", "description": "Attendance, assignment and OT writes enforce period lock."},
+        {"id": "P6-G14", "description": "Workshop Check-in assigned worker state matches Today Board."},
+        {"id": "P6-G15", "description": "Full pytest suite passes."},
+        {"id": "P6-G16", "description": "outputs/phase_P6_verification.md is generated."}
       ]
     },
     "P7": {
-      "name": "Cross-Axis Enforcement",
-      "objective": "Prove all write surfaces consistently enforce RBAC, shop access, period lock, audit log and RFO events where applicable.",
+      "name": "System Control",
+      "objective": "Reorganize Admin into System Control without daily operational RFO tracking or supervisor check-in as primary pages.",
+      "business_scenario_tests": [
+        "tests/acceptance/test_p7_system_control_navigation.py",
+        "tests/acceptance/test_p7_period_close_ui.py",
+        "tests/acceptance/test_p7_period_lock_enforcement.py",
+        "tests/acceptance/test_p7_admin_correction.py"
+      ],
       "gates": [
-        {"id": "P7-G01", "description": "RBAC matrix covers Aircraft Control, Workshop Floor and System Control writes."},
-        {"id": "P7-G02", "description": "Shop access matrix covers shop-scoped reads and writes."},
-        {"id": "P7-G03", "description": "Period lock matrix covers all three operational axes."}
+        {"id": "P7-G01", "description": "/system/* routes exist for people, shops, reference, periods, settings, notifications and audit."},
+        {"id": "P7-G02", "description": "/admin/* legacy routes redirect or alias to /system/*."},
+        {"id": "P7-G03", "description": "RFO tracking and Workshop Check-in are not under System Control."},
+        {"id": "P7-G04", "description": "Period Close UI supports preview, blockers/warnings, confirm and archive summary."},
+        {"id": "P7-G05", "description": "Pending/endorsed OT appears as close blocker or warning according to policy."},
+        {"id": "P7-G06", "description": "Missing attendance, pending transfer, unresolved issue and stale RFO appear in preview where data exists."},
+        {"id": "P7-G07", "description": "LOCKED period blocks normal writes."},
+        {"id": "P7-G08", "description": "Admin correction into locked period requires non-empty correction reason."},
+        {"id": "P7-G09", "description": "Correction writes create audit log."},
+        {"id": "P7-G10", "description": "Reference data manages RFO fields including monument, revised date, target OPS return, current shop/current owner and effective deadline inputs."},
+        {"id": "P7-G11", "description": "Settings can manage safe UI/system options."},
+        {"id": "P7-G12", "description": "Permission/state-machine/schema changes are not exposed as editable UI options."},
+        {"id": "P7-G13", "description": "Full pytest suite passes."},
+        {"id": "P7-G14", "description": "outputs/phase_P7_verification.md is generated."}
       ]
     },
     "P8": {
-      "name": "Legacy Closure and Archive Readiness",
-      "objective": "Finalize redirects, compatibility aliases, route contracts, archive/period-close evidence and release readiness.",
+      "name": "Hardening, Documentation and Deployment",
+      "objective": "Finalize regression hardening, documentation, deployment readiness and final acceptance without feature expansion.",
+      "business_scenario_tests": [
+        "tests/acceptance/test_p8_business_scenarios.py",
+        "tests/acceptance/test_p8_migration_readiness.py",
+        "tests/acceptance/test_p8_documentation_and_outputs.py"
+      ],
       "gates": [
-        {"id": "P8-G01", "description": "Legacy routes are redirects or documented compatibility aliases only."},
-        {"id": "P8-G02", "description": "Forbidden labels are absent from enforced scopes."},
-        {"id": "P8-G03", "description": "Final evidence report confirms all global and phase gates pass."}
+        {"id": "P8-G01", "description": "Full pytest suite passes."},
+        {"id": "P8-G02", "description": "All acceptance tests P0-P8 pass."},
+        {"id": "P8-G03", "description": "Fresh DB migration upgrade passes or is captured by the configured migration smoke gate."},
+        {"id": "P8-G04", "description": "Existing DB additive upgrade simulation passes."},
+        {"id": "P8-G05", "description": "Route contract passes."},
+        {"id": "P8-G06", "description": "RBAC matrix passes."},
+        {"id": "P8-G07", "description": "Shop access matrix passes."},
+        {"id": "P8-G08", "description": "Period lock matrix passes."},
+        {"id": "P8-G09", "description": "Forbidden label checker passes for current primary and supervisor-facing surfaces."},
+        {"id": "P8-G10", "description": "Supervisor quick-flow scenario passes."},
+        {"id": "P8-G11", "description": "Aircraft troubleshooting scenario passes."},
+        {"id": "P8-G12", "description": "Meeting memo intake scenario passes."},
+        {"id": "P8-G13", "description": "Month close scenario passes."},
+        {"id": "P8-G14", "description": "Operator, system control, supervisor, meeting and month-close documentation are updated to the new structure."},
+        {"id": "P8-G15", "description": "Deployment runbook is complete."},
+        {"id": "P8-G16", "description": "Final acceptance report and summary outputs are generated."},
+        {"id": "P8-G17", "description": "No existing tests are deleted, skipped or weakened."}
       ]
     }
   },
@@ -283,6 +373,8 @@
     {"label": "Data Entry", "reason": "Supervisor workflow must be minimal and exception-only.", "enforced_from": "P1"},
     {"label": "Task Manager", "reason": "Supervisor workflow must be Workshop Floor centered.", "enforced_from": "P1"},
     {"label": "My Assigned Tasks", "reason": "Supervisor workflow should present Today Board and RFO context first.", "enforced_from": "P1"},
+    {"label": "Issue Mode", "reason": "Issues are exception states from Waiting or Raise Issue, not a separate supervisor mode.", "enforced_from": "P8"},
+    {"label": "editable Deadline", "reason": "Supervisor-facing surfaces may show effective deadline read-only but must not expose editable deadline controls.", "enforced_from": "P8"},
     {"label": "Update Task", "reason": "Supervisor update language must be exception and No Change oriented.", "enforced_from": "P4"}
   ],
   "evidence_report": {

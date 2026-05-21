@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Reference Data - CIS ERP{% endblock %}
-{% block breadcrumb %}Admin &rsaquo; Reference Data{% endblock %}
+{% block title %}Aircraft & RFO Master Data - CIS ERP{% endblock %}
+{% block breadcrumb %}System Control &rsaquo; Aircraft &amp; RFO Master Data{% endblock %}
 
 {% block content %}
 <div id="admin-content" class="p-4 lg:p-5 flex flex-col h-full w-full">
@@ -8,10 +8,16 @@
   {# ?? Header ???????????????????????????????????????????????????????? #}
   <div class="flex items-center justify-between mb-3 shrink-0">
     <div>
-      <h1 class="text-lg font-semibold text-navy-900">Reference Data</h1>
-      <p class="text-xs text-surf-400">Aircraft, Work Packages (RFO), Shop Streams</p>
+      <div class="text-[10px] uppercase tracking-wider text-surf-400 font-semibold">System Control</div>
+      <h1 class="text-lg font-semibold text-navy-900">Aircraft &amp; RFO Master Data</h1>
+      <p class="text-xs text-surf-400">Reference Data for aircraft, RFO/work package, Monument, start date, end date, Revised date, Target OPS return date, Effective deadline inputs, current shop/current owner controlled reference correction, and import row-level errors.</p>
     </div>
     <button class="btn-outline btn-sm text-xs" onclick="showModal('modal-csv')">CSV Import</button>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3 shrink-0">
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Controlled reference correction</span><br><span class="text-surf-400">Current shop/current owner edits are master-data corrections, not movement shortcuts.</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Effective deadline</span><br><span class="text-surf-400">Revised date, target OPS return, then end date.</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Row-level errors</span><br><span class="text-surf-400">Imports return per-row validation messages without hiding successful rows.</span></div>
   </div>
 
   {# ?? Tabs ?????????????????????????????????????????????????????????? #}
@@ -70,9 +76,9 @@
             <td class="text-sm">{{ wp.title }}</td>
             <td class="text-xs">
               <div>Start {{ wp.start_date or '-' }} / End {{ wp.end_date or '-' }}</div>
-              <div class="text-surf-400">Revised {{ wp.revised_date or '-' }}</div>
-              <div class="text-surf-400">Target OPS {{ wp.target_ops_return_date or '-' }}</div>
-              <div class="font-medium text-navy-700">Effective {{ wp.effective_deadline or '-' }}</div>
+              <div class="text-surf-400">Revised date {{ wp.revised_date or '-' }}</div>
+              <div class="text-surf-400">Target OPS return {{ wp.target_ops_return_date or '-' }}</div>
+              <div class="font-medium text-navy-700">Effective {{ wp.effective_deadline or '-' }} <span class="text-surf-400">· Effective deadline</span></div>
             </td>
             <td class="text-xs">{{ wp.current_shop or '-' }}</td>
             <td class="text-xs">{{ wp.current_owner or '-' }}</td>

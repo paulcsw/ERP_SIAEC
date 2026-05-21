@@ -15,8 +15,16 @@ from app.models.shop import Shop
 from app.models.task import TaskItem, TaskSnapshot
 from app.models.user import User
 from app.models.user_shop_access import UserShopAccess
+from app.schemas.common import APIError
+from app.services.aircraft_control_service import get_aircraft_control_board
 from app.services.dashboard_service import get_aircraft_rfo_tree
 from app.services.ot_service import MONTHLY_LIMIT_MINUTES
+from app.services.rfo_service import (
+    build_rfo_analytics,
+    can_view_rfo,
+    get_rfo_selector_options,
+    get_work_package,
+)
 from app.views import templates
 from app.views.context import build_task_access_context
 
@@ -64,6 +72,19 @@ def _parse_optional_shop_id(raw: str | None) -> int | None:
     if shop_id < 1:
         raise HTTPException(status_code=422, detail="Invalid shop_id")
     return shop_id
+
+
+def _parse_optional_int(raw: str | None, field: str) -> int | None:
+    value = (raw or "").strip()
+    if not value:
+        return None
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid {field}") from exc
+    if parsed < 1:
+        raise HTTPException(status_code=422, detail=f"Invalid {field}")
+    return parsed
 
 
 async def _active_user_ids_for_scope(
@@ -139,6 +160,144 @@ async def root_redirect():
 
 
 @router.get("/control/aircraft")
+async def aircraft_control_page(
+    request: Request,
+    parent_shop_id: str | None = Query(None),
+    workshop_id: str | None = Query(None),
+    aircraft_registration: str | None = Query(None),
+    current_shop_id: str | None = Query(None),
+    issue_category: str | None = Query(None),
+    transfer_status: str | None = Query(None),
+    deadline_risk: str | None = Query(None),
+    owner_id: str | None = Query(None),
+    stale_status: str | None = Query(None),
+    rfo_id: int | None = Query(None),
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    filters = {
+        "parent_shop_id": _parse_optional_int(parent_shop_id, "parent_shop_id"),
+        "workshop_id": _parse_optional_int(workshop_id, "workshop_id"),
+        "aircraft_registration": aircraft_registration,
+        "current_shop_id": _parse_optional_int(current_shop_id, "current_shop_id"),
+        "issue_category": (issue_category or "").strip().upper() or None,
+        "transfer_status": (transfer_status or "").strip().upper() or None,
+        "deadline_risk": (deadline_risk or "").strip().upper() or None,
+        "owner_id": _parse_optional_int(owner_id, "owner_id"),
+        "stale_status": (stale_status or "").strip().upper() or None,
+    }
+    return await render_aircraft_control_page(
+        request,
+        current_user,
+        db,
+        filters=filters,
+        selected_rfo_id=rfo_id,
+    )
+
+
+async def render_aircraft_control_page(
+    request: Request,
+    current_user: dict,
+    db: AsyncSession,
+    *,
+    filters: dict | None = None,
+    selected_rfo_id: int | None = None,
+    legacy_rfo_path: bool = False,
+):
+    task_access_ctx = await build_task_access_context(db, current_user)
+    roles = set(current_user.get("roles", []))
+    if not (roles & {"ADMIN", "SUPERVISOR", "MEETING_MANAGER"}):
+        return templates.TemplateResponse(
+            request,
+            "aircraft_control/board.html",
+            _ctx(
+                request,
+                current_user,
+                **task_access_ctx,
+                page="aircraft_board",
+                error_title="Access denied",
+                error_message="You do not have permission to view Aircraft Control.",
+                board={"kpis": [], "aircraft": [], "filter_options": {}, "filters": {}},
+            ),
+            status_code=403,
+        )
+    if legacy_rfo_path and not can_view_rfo(current_user):
+        return templates.TemplateResponse(
+            request,
+            "aircraft_control/board.html",
+            _ctx(
+                request,
+                current_user,
+                **task_access_ctx,
+                page="aircraft_board",
+                error_title="Access denied",
+                error_message="You do not have permission to view Aircraft Control.",
+                board={"kpis": [], "aircraft": [], "filter_options": {}, "filters": {}},
+            ),
+            status_code=403,
+        )
+
+    selected_wp = await get_work_package(db, selected_rfo_id) if selected_rfo_id else None
+    if selected_rfo_id is not None and selected_wp is None:
+        return templates.TemplateResponse(
+            request,
+            "aircraft_control/board.html",
+            _ctx(
+                request,
+                current_user,
+                **task_access_ctx,
+                page="aircraft_board",
+                error_title="RFO not found",
+                error_message="The requested work package does not exist.",
+                board={"kpis": [], "aircraft": [], "filter_options": {}, "filters": {}},
+            ),
+            status_code=404,
+        )
+
+    try:
+        board = await get_aircraft_control_board(
+            db,
+            actor=current_user,
+            filters=filters or {},
+            selected_rfo_id=selected_rfo_id,
+        )
+    except APIError as exc:
+        return templates.TemplateResponse(
+            request,
+            "aircraft_control/board.html",
+            _ctx(
+                request,
+                current_user,
+                **task_access_ctx,
+                page="aircraft_board",
+                error_title="Access denied" if exc.status_code == 403 else "Aircraft Control unavailable",
+                error_message=exc.message,
+                board={"kpis": [], "aircraft": [], "filter_options": {}, "filters": {}},
+            ),
+            status_code=exc.status_code,
+        )
+
+    rfo_options = await get_rfo_selector_options(db, selected_wp=selected_wp)
+    legacy_burndown = {}
+    if selected_wp is not None:
+        legacy_burndown = (await build_rfo_analytics(db, selected_wp)).get("burndown_data") or {}
+    return templates.TemplateResponse(
+        request,
+        "aircraft_control/board.html",
+        _ctx(
+            request,
+            current_user,
+            **task_access_ctx,
+            page="aircraft_board",
+            board=board,
+            rfo_options=rfo_options,
+            selected_rfo_id=selected_rfo_id,
+            legacy_rfo_path=legacy_rfo_path,
+            legacy_burndown=legacy_burndown,
+        ),
+    )
+
+
 @router.get("/dashboard")
 async def dashboard_page(
     request: Request,

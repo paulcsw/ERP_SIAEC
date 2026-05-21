@@ -138,7 +138,7 @@
                 data-open-transfer
                 aria-label="Transfer for {{ rfo.rfo_no }}">Transfer</button>
         <a class="p3-action-chip"
-           href="/ot/new?work_package_id={{ rfo.work_package_id }}&amp;shop_id={{ rfo.current_shop_id }}"
+           href="/floor/ot?work_package_id={{ rfo.work_package_id }}&amp;shop_id={{ rfo.current_shop_id }}"
            aria-label="Need OT for {{ rfo.rfo_no }}">Need OT</a>
       </div>
 
@@ -207,7 +207,7 @@
       <button type="button" class="p3-action-chip p3-action-waiting" data-open-waiting aria-label="Waiting for {{ rfo.rfo_no }}">Waiting</button>
       <button type="button" class="p3-action-chip" data-checkin-action="done" aria-label="Done for {{ rfo.rfo_no }}">Done</button>
       <button type="button" class="p3-action-chip" data-open-transfer aria-label="Transfer for {{ rfo.rfo_no }}">Transfer</button>
-      <a class="p3-action-chip" href="/ot/new?work_package_id={{ rfo.work_package_id }}&amp;shop_id={{ rfo.current_shop_id }}" aria-label="Need OT for {{ rfo.rfo_no }}">Need OT</a>
+      <a class="p3-action-chip" href="/floor/ot?work_package_id={{ rfo.work_package_id }}&amp;shop_id={{ rfo.current_shop_id }}" aria-label="Need OT for {{ rfo.rfo_no }}">Need OT</a>
     </div>
   </article>
   {% endfor %}

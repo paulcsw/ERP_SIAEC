@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Today Board | CIS ERP{% endblock %}
+{% block breadcrumb %}Workshop Floor &rsaquo; Today Board{% endblock %}
+
+{% block head %}
+<style>
+  .p6-shell{display:flex;flex-direction:column;gap:16px;padding:20px;min-height:100%;background:#f7f9fc}
+  .p6-band{background:#fff;border:1px solid #dfe6ef;border-radius:8px;padding:16px}
+  .p6-metric{border:1px solid #d8e0ea;border-radius:8px;background:#f8fafc;padding:10px;min-height:72px}
+  .p6-chip{display:inline-flex;align-items:center;min-height:28px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:3px 8px;font-size:11px;font-weight:650;color:#1f3b59}
+  .p6-rfo-card{border:1px solid #dfe6ef;border-radius:8px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .p6-list{display:grid;gap:8px}
+  .p6-link{min-height:36px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:650;color:#1f3b59}
+  @media(max-width:800px){.p6-shell{padding:14px}.p6-link{min-height:48px;width:100%}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p6-shell" id="p6-today-board">
+  <header class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-3">
+    <div>
+      <div class="text-xs uppercase tracking-wider text-surf-500 font-semibold">Workshop Floor</div>
+      <h1 class="text-2xl font-semibold text-navy-900 mt-1">Today Board</h1>
+      <div class="text-sm text-surf-500 mt-1">{{ board.shop_label }} · {{ board.target_date }}</div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a class="p6-link" href="/floor/check-in">Workshop Check-in</a>
+      <a class="p6-link" href="/floor/assignments">Assignment Exceptions</a>
+      <a class="p6-link" href="/floor/today?display=tv">TV mode</a>
+    </div>
+  </header>
+
+  <section class="p6-band" aria-label="Today">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 mb-3">
+      <h2 class="text-lg font-semibold text-navy-900">Today</h2>
+      <span class="text-xs text-surf-500">Attendance, assignments, RFO state, transfers, and OT risk in one daily flow</span>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Scheduled</div><div class="text-2xl font-bold">{{ board.today.scheduled|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Present</div><div class="text-2xl font-bold">{{ board.today.present|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Available technicians</div><div class="text-2xl font-bold">{{ board.today.available_technicians|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Assigned technicians</div><div class="text-2xl font-bold">{{ board.today.assigned_technicians|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Unassigned available technicians</div><div class="text-2xl font-bold">{{ board.today.unassigned_available_technicians|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Leave / no-show / training</div><div class="text-2xl font-bold">{{ board.today.leave_no_show_training|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">RFOs scheduled or active today</div><div class="text-2xl font-bold">{{ board.today.rfos|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Unassigned RFOs</div><div class="text-2xl font-bold">{{ board.today.unassigned_rfos|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Stale RFOs</div><div class="text-2xl font-bold">{{ board.today.stale_rfos|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Issue / waiting RFOs</div><div class="text-2xl font-bold">{{ board.today.issue_waiting_rfos|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Incoming transfers</div><div class="text-2xl font-bold">{{ board.today.incoming_transfers|length }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">OT risk</div><div class="text-2xl font-bold">{{ board.today.ot_risk }}</div></div>
+    </div>
+  </section>
+
+  <section class="grid xl:grid-cols-2 gap-4">
+    <div class="p6-band">
+      <h2 class="text-sm font-semibold text-navy-900 mb-3">Technicians</h2>
+      <div class="p6-list">
+        {% for worker in board.today.scheduled %}
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3 text-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <div class="font-semibold text-navy-900">{{ worker.name }} <span class="text-xs text-surf-500">{{ worker.employee_no }}</span></div>
+              <div class="text-xs text-surf-500">{{ worker.shop }} · {{ worker.shift_code }}</div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              {% if worker.assigned_rfo %}
+              <span class="p6-chip">Assigned RFO {{ worker.assigned_rfo.rfo_no }}</span>
+              {% else %}
+              <span class="p6-chip">No assigned RFO</span>
+              {% endif %}
+              {% if worker.leave_reason %}
+              <span class="p6-chip">{{ worker.leave_reason }}</span>
+              {% elif worker in board.today.present %}
+              <span class="p6-chip">Present</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="text-sm text-surf-500">No scheduled technicians in this scope.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="p6-band">
+      <h2 class="text-sm font-semibold text-navy-900 mb-3">RFO Flow</h2>
+      <div class="grid md:grid-cols-2 gap-3">
+        {% for rfo in board.today.rfos %}
+        <article class="p6-rfo-card">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-mono font-bold text-navy-900">{{ rfo.aircraft }} / {{ rfo.rfo_no }}</div>
+              <div class="text-sm text-surf-500">{{ rfo.monument }} · {{ rfo.current_shop }}</div>
+            </div>
+            <div class="flex flex-wrap justify-end gap-1">
+              {% if rfo.is_stale %}<span class="p6-chip">Stale</span>{% endif %}
+              {% if rfo.is_waiting %}<span class="p6-chip">Issue / waiting</span>{% endif %}
+              {% if rfo.pending_transfer %}<span class="p6-chip">Incoming transfer</span>{% endif %}
+            </div>
+          </div>
+          <div class="text-sm text-surf-600">{{ rfo.assigned_worker_summary }}</div>
+          <div class="flex flex-wrap gap-2">
+            <a class="p6-link" href="/floor/check-in">Check-in</a>
+            <a class="p6-link" href="/floor/ot?work_package_id={{ rfo.work_package_id }}&amp;shop_id={{ rfo.current_shop_id }}">Need OT</a>
+          </div>
+        </article>
+        {% else %}
+        <div class="text-sm text-surf-500">No active RFOs in this scope.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="p6-band" aria-label="This Week">
+    <h2 class="text-lg font-semibold text-navy-900 mb-3">This Week</h2>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Team attendance rate</div><div class="text-2xl font-bold">{{ board.this_week.attendance_rate }}%</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Leave plan</div><div class="text-2xl font-bold">{{ board.this_week.leave_plan }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Shift pattern</div><div class="text-base font-bold mt-2">{{ board.this_week.shift_pattern }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Capacity vs assigned workload</div><div class="text-base font-bold mt-2">{{ board.this_week.capacity_minutes }} / {{ board.this_week.assigned_minutes }} min</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">RFO count by status</div><div class="text-base font-bold mt-2">Active {{ board.this_week.rfo_count_by_status.active }} · Waiting {{ board.this_week.rfo_count_by_status.waiting }} · Stale {{ board.this_week.rfo_count_by_status.stale }}</div></div>
+      <div class="p6-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Planned vs actual MH</div><div class="text-base font-bold mt-2">{{ board.this_week.planned_mh }} / {{ board.this_week.actual_mh }}</div></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

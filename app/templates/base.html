@@ -234,6 +234,9 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
 <template id="page-head-template">{% block head %}{% endblock %}</template>
 </head>
 <body hx-headers='js:{"X-CSRFToken": document.cookie.match(/csrftoken=([^;]+)/)?.[1] || ""}'>
+{% set _roles = current_user.roles or [] %}
+{% set _display_name = current_user.display_name or current_user.employee_no or 'User' %}
+{% set _team_label = current_user.team or 'No Team' %}
 
 {# ===== DESKTOP SIDEBAR ===== #}
 <aside class="sidebar" id="sidebar" hx-preserve="true">
@@ -250,106 +253,99 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
     </button>
   </div>
   <div style="height:1px;background:#dee4ed"></div>
-  <nav
-    id="sidebar-nav"
-    class="flex-1 overflow-y-auto py-1"
-    hx-boost="true"
-    hx-target="#main-wrap"
-    hx-select="#main-wrap > *"
-    hx-swap="innerHTML"
-    hx-push-url="true"
-  >
+  <nav id="sidebar-nav" class="flex-1 overflow-y-auto py-1">
+    {% set _path = request.url.path if request is defined else '' %}
     {% set _task_nav_disabled = has_task_access is defined and not has_task_access %}
     {% if not _task_nav_disabled %}
     <a href="/tasks/entry" aria-hidden="true" tabindex="-1" data-compat-route="true" class="sr-only"></a>
     {% endif %}
-    {% if 'ADMIN' in current_user.roles %}
+    {% if 'ADMIN' in _roles %}
     <a href="/stats/ot" aria-hidden="true" tabindex="-1" data-compat-route="true" class="sr-only"></a>
     {% endif %}
-    {% if 'SUPERVISOR' in current_user.roles or 'ADMIN' in current_user.roles %}
+    {% if 'SUPERVISOR' in _roles or 'ADMIN' in _roles %}
     <a href="/rfo" aria-hidden="true" tabindex="-1" data-compat-route="true" class="sr-only"></a>
     {% endif %}
-    {% if 'SUPERVISOR' in current_user.roles or 'ADMIN' in current_user.roles %}
+    {% if 'SUPERVISOR' in _roles or 'ADMIN' in _roles %}
     <div class="nav-section hide-col">Aircraft Control</div>
-    <a href="/control/aircraft" class="nav-item {% if page == 'dashboard' or page == 'aircraft_board' %}active{% endif %}">
+    <a href="/control/aircraft" class="nav-item {% if _path in ['/', '/dashboard', '/control/aircraft', '/rfo'] or _path.startswith('/rfo/') %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zM14 13a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1h-4a1 1 0 01-1-1v-5z"/></svg>
       <span class="hide-col">Aircraft Board</span>
     </a>
-    <a href="{% if not _task_nav_disabled %}/control/meeting{% else %}#{% endif %}"
-       class="nav-item {% if page == 'tasks' or page == 'meeting_console' %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
-       {% if _task_nav_disabled %}aria-disabled="true" onclick="return false;" style="pointer-events:none"{% endif %}>
+    <a href="/control/meeting"
+       class="nav-item {% if _path == '/control/meeting' or _path == '/tasks' %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
+       {% if _task_nav_disabled %}aria-disabled="true"{% endif %}>
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
       <span class="hide-col">Meeting Console</span>
     </a>
-    <a href="/control/queues" class="nav-item {% if page == 'control_queues' %}active{% endif %}">
+    <a href="/control/queues" class="nav-item {% if _path == '/control/queues' %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
       <span class="hide-col">Issue &amp; Transfer Queue</span>
     </a>
-    <a href="/control/manpower" class="nav-item {% if page == 'ot_stats' or page == 'control_manpower' %}active{% endif %}">
+    <a href="/control/manpower" class="nav-item {% if _path in ['/control/manpower', '/stats/ot'] %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
       <span class="hide-col">Manpower / OT Risk</span>
     </a>
-    <a href="/control/archive" class="nav-item {% if page == 'control_archive' %}active{% endif %}">
+    <a href="/control/archive" class="nav-item {% if _path == '/control/archive' %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zm0 5h16"/></svg>
       <span class="hide-col">Archive / History</span>
     </a>
     {% endif %}
 
     <div class="nav-section hide-col">Workshop Floor</div>
-    <a href="{% if not _task_nav_disabled %}/floor/today{% else %}#{% endif %}"
-       class="nav-item {% if page == 'floor_today' %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
-       {% if _task_nav_disabled %}aria-disabled="true" onclick="return false;" style="pointer-events:none"{% endif %}>
+    <a href="/floor/today"
+       class="nav-item {% if _path == '/floor/today' %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
+       {% if _task_nav_disabled %}aria-disabled="true"{% endif %}>
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
       <span class="hide-col">Today Board</span>
     </a>
-    <a href="{% if not _task_nav_disabled %}/floor/check-in{% else %}#{% endif %}"
-       class="nav-item {% if page == 'floor_check_in' %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
-       {% if _task_nav_disabled %}aria-disabled="true" onclick="return false;" style="pointer-events:none"{% endif %}>
+    <a href="/floor/check-in"
+       class="nav-item {% if _path in ['/floor/check-in', '/tasks/entry'] %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
+       {% if _task_nav_disabled %}aria-disabled="true"{% endif %}>
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       <span class="hide-col">Workshop Check-in</span>
     </a>
-    <a href="/floor/assignments" class="nav-item {% if page == 'floor_assignments' %}active{% endif %}">
+    <a href="/floor/assignments" class="nav-item {% if _path == '/floor/assignments' %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
       <span class="hide-col">Assignment Exceptions</span>
     </a>
-    <a href="/floor/ot" class="nav-item {% if page == 'ot_new' or page == 'ot_list' %}active{% endif %}">
+    <a href="/floor/ot" class="nav-item {% if _path in ['/floor/ot', '/ot', '/ot/new'] or _path.startswith('/ot/') %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       <span class="hide-col">OT Request</span>
     </a>
-    <a href="{% if not _task_nav_disabled %}/floor/attendance{% else %}#{% endif %}"
-       class="nav-item {% if page == 'attendance' %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
-       {% if _task_nav_disabled %}aria-disabled="true" onclick="return false;" style="pointer-events:none"{% endif %}>
+    <a href="/floor/attendance"
+       class="nav-item {% if _path in ['/floor/attendance', '/attendance', '/attendance/admin'] %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
+       {% if _task_nav_disabled %}aria-disabled="true"{% endif %}>
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3M5 11h14M7 21h10a2 2 0 002-2V7H5v12a2 2 0 002 2z"/></svg>
       <span class="hide-col">Attendance</span>
     </a>
 
-    {% if 'ADMIN' in current_user.roles %}
+    {% if 'ADMIN' in _roles %}
     <div class="nav-section hide-col">System Control</div>
-    <a href="/system/people" class="nav-item {% if page == 'users' %}active{% endif %}">
+    <a href="/system/people" class="nav-item {% if _path in ['/system/people', '/admin/users'] %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
       <span class="hide-col">People &amp; Roles</span>
     </a>
-    <a href="/system/shops" class="nav-item {% if page == 'shops' or page == 'shop_access' %}active{% endif %}">
+    <a href="/system/shops" class="nav-item {% if _path in ['/system/shops', '/admin/shops', '/admin/shop-access'] %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h18v4H3V3zm0 4v14h18V7M8 11h8"/></svg>
       <span class="hide-col">Shops / Teams / Access</span>
     </a>
-    <a href="/system/reference" class="nav-item {% if page == 'reference' %}active{% endif %}">
+    <a href="/system/reference" class="nav-item {% if _path in ['/system/reference', '/admin/reference'] %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zm0 5h16"/></svg>
       <span class="hide-col">Aircraft &amp; RFO Master Data</span>
     </a>
-    <a href="/system/periods" class="nav-item {% if page == 'system_periods' %}active{% endif %}">
+    <a href="/system/periods" class="nav-item {% if _path in ['/system/periods', '/admin/periods'] %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3M5 11h14M7 21h10a2 2 0 002-2V7H5v12a2 2 0 002 2z"/></svg>
       <span class="hide-col">Period Close / Archive</span>
     </a>
-    <a href="/system/settings" class="nav-item {% if page == 'settings' %}active{% endif %}">
+    <a href="/system/settings" class="nav-item {% if _path in ['/system/settings', '/admin/settings'] %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
       <span class="hide-col">Settings / UI Options</span>
     </a>
-    <a href="/system/notifications" class="nav-item {% if page == 'notifications' %}active{% endif %}">
+    <a href="/system/notifications" class="nav-item {% if _path in ['/system/notifications', '/admin/notifications', '/notifications'] %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
       <span class="hide-col">Notifications</span>
     </a>
-    <a href="/system/audit" class="nav-item {% if page == 'system_audit' %}active{% endif %}">
+    <a href="/system/audit" class="nav-item {% if _path in ['/system/audit', '/admin/audit'] %}active{% endif %}">
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-5.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.031 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
       <span class="hide-col">Audit / Maintenance</span>
     </a>
@@ -357,10 +353,10 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
   </nav>
   <div class="p-3 border-t border-white/10 hide-col">
     <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-full bg-navy-600 flex items-center justify-center text-xs font-semibold text-white">{{ current_user.display_name[:2] | upper }}</div>
+      <div class="w-8 h-8 rounded-full bg-navy-600 flex items-center justify-center text-xs font-semibold text-white">{{ _display_name[:2] | upper }}</div>
       <div class="flex-1 min-w-0">
-        <div class="text-sm text-white font-medium truncate">{{ current_user.display_name }}</div>
-        <div class="text-[10px] text-navy-400">{{ current_user.team or 'No Team' }}</div>
+        <div class="text-sm text-white font-medium truncate">{{ _display_name }}</div>
+        <div class="text-[10px] text-navy-400">{{ _team_label }}</div>
       </div>
     </div>
   </div>
@@ -394,8 +390,8 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
       <svg class="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-surf-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
     </form>
     <div class="flex items-center gap-2 text-xs text-surf-400">
-      <span>{{ current_user.display_name }}</span>
-      <span class="badge badge-pending text-[10px]">{{ current_user.roles | join(', ') }}</span>
+      <span>{{ _display_name }}</span>
+      <span class="badge badge-pending text-[10px]">{{ _roles | join(', ') }}</span>
     </div>
   </header>
   <div class="flex-1 flex flex-col min-h-0 overflow-auto">
@@ -415,10 +411,10 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
     {% if not _task_tab_disabled %}
     <a href="/tasks/entry" aria-hidden="true" tabindex="-1" data-compat-route="true" class="sr-only"></a>
     {% endif %}
-    <a href="{% if not _task_tab_disabled %}/floor/today{% else %}#{% endif %}"
-       class="tab-item {% if active_tab == 'tasks' or active_tab == 'work' or active_tab == 'floor' %}active{% endif %}{% if _task_tab_disabled %} opacity-30{% endif %}"
+    <a href="/floor/today"
+       class="tab-item {% if _path.startswith('/floor') or _path.startswith('/tasks') %}active{% endif %}{% if _task_tab_disabled %} opacity-30{% endif %}"
        data-tab="work"
-       {% if _task_tab_disabled %}aria-disabled="true" onclick="return false;" style="pointer-events:none"{% endif %}>
+       {% if _task_tab_disabled %}aria-disabled="true"{% endif %}>
       <span class="tab-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24">
           <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"></path>
@@ -432,7 +428,7 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
       <span class="tab-badge">{{ mob_badge_tasks }}</span>
       {% endif %}
     </a>
-    <a href="/ot" class="tab-item {% if active_tab == 'ot' %}active{% endif %}" data-tab="ot">
+    <a href="/ot" class="tab-item {% if _path == '/floor/ot' or _path.startswith('/ot') %}active{% endif %}" data-tab="ot">
       <span class="tab-icon tab-icon-ot" aria-hidden="true">
         <svg viewBox="0 0 24 24">
           <path d="M12 8v4l3 3"></path>
@@ -444,7 +440,7 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
       <span class="tab-badge">{{ mob_badge_ot }}</span>
       {% endif %}
     </a>
-    <a href="/more" class="tab-item {% if active_tab == 'more' %}active{% endif %}" data-tab="more">
+    <a href="/more" class="tab-item {% if _path.startswith('/more') or _path == '/search' %}active{% endif %}" data-tab="more">
       <span class="tab-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24">
           <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>

@@ -28,7 +28,7 @@ System Control owns users, roles, shops, access, reference data, period close/ar
 | P5 | Workshop Floor Exceptions and OT | Complete assignment exceptions, exception-only update flow, and RFO-context OT. |
 | P6 | System Control | Move admin/system surfaces into System Control and keep it admin-only. |
 | P7 | Cross-Axis Enforcement | Prove RBAC, shop access, period lock, audit log, and RFO event enforcement across all write surfaces. |
-| P8 | Legacy Closure and Archive Readiness | Finalize redirects, compatibility aliases, archive readiness, forbidden-label cleanup, and release evidence. |
+| P8 | Hardening, Documentation and Deployment | Run final regression, P0-P8 acceptance, migration smoke, route/security/UI contracts, business scenarios, documentation, deployment readiness, and release evidence. |
 
 ## Gate Rule
 

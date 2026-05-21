@@ -26,7 +26,7 @@ def _ctx(request, user, **kw):
             "team": user.get("team"),
             "employee_no": user.get("employee_no", ""),
         },
-        "active_tab": "admin",
+        "active_tab": "system",
         "page": page,
         **kw,
     }
@@ -69,6 +69,7 @@ async def admin_users_page(
     # Distinct teams for filter/select
     teams = sorted(set(u["team"] for u in user_list if u["team"]))
 
+    auth_modes = ["LOCAL", "AZURE", "HYBRID"]
     return templates.TemplateResponse(
         request,
         "admin/users.html",
@@ -79,6 +80,7 @@ async def admin_users_page(
             page="users",
             users=user_list,
             teams=teams,
+            auth_modes=auth_modes,
         ),
     )
 
@@ -166,8 +168,49 @@ async def admin_shops_page(
 ):
     rows = (await db.execute(select(Shop).order_by(Shop.id))).scalars().all()
     shops = [{
-        "id": s.id, "code": s.code, "name": s.name,
+        "id": s.id,
+        "code": s.code,
+        "name": s.name,
+        "parent_shop_id": s.parent_shop_id,
+        "shop_level": s.shop_level,
+        "is_lobby_visible": s.is_lobby_visible,
     } for s in rows]
+    parent_shops = [s for s in shops if s["shop_level"] == "PARENT"]
+    child_workshops = [s for s in shops if s["shop_level"] == "WORKSHOP"]
+
+    users = (await db.execute(
+        select(User).options(selectinload(User.roles)).order_by(User.name)
+    )).scalars().all()
+    users_by_id = {u.id: u for u in users}
+    access_rows = (await db.execute(
+        select(UserShopAccess, Shop)
+        .join(Shop, UserShopAccess.shop_id == Shop.id)
+        .order_by(UserShopAccess.id)
+    )).all()
+    access_list = []
+    for access_row, shop in access_rows:
+        user = users_by_id.get(access_row.user_id)
+        if user is None:
+            continue
+        role_names = sorted(role.name for role in user.roles)
+        is_admin_target = "ADMIN" in role_names
+        warning_label = "ADMIN BYPASS" if is_admin_target else ""
+        warning_reason = "ADMIN bypass remains global; shop access scopes supervisor and technician work." if is_admin_target else ""
+        access_list.append({
+            "id": access_row.id,
+            "user_name": user.name,
+            "employee_no": user.employee_no,
+            "shop_code": shop.code,
+            "shop_name": shop.name,
+            "access": access_row.access,
+            "attendance_team_code": access_row.attendance_team_code or "",
+            "warning_label": warning_label,
+            "warning_reason": warning_reason,
+        })
+    grantable_users = [
+        u for u in users
+        if u.is_active and all(role.name != "ADMIN" for role in u.roles)
+    ]
 
     return templates.TemplateResponse(
         request,
@@ -178,6 +221,12 @@ async def admin_shops_page(
             db,
             page="shops",
             shops=shops,
+            parent_shops=parent_shops,
+            child_workshops=child_workshops,
+            access_list=access_list,
+            users=[{"id": u.id, "name": u.name, "employee_no": u.employee_no} for u in grantable_users],
+            access_levels=["VIEW", "EDIT", "MANAGE"],
+            attendance_team_codes=["A", "B", "C", "N"],
         ),
     )
 

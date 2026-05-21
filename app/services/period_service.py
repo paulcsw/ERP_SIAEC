@@ -10,11 +10,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.attendance import AttendanceEvent, ShiftAssignment, ShiftSwapRequest
 from app.models.ot import OtRequest
+from app.models.phase2 import NotificationDelivery
 from app.models.reference import WorkPackage
-from app.models.rfo import OperationalPeriod
+from app.models.rfo import OperationalPeriod, RfoTransferRequest
+from app.models.rfo_state import RfoCurrentState, RfoIssue
 from app.models.task import TaskSnapshot
 from app.schemas.common import APIError
 from app.services.audit_service import write_audit
+from app.services.notification_service import get_config_map, notification_status_from_config
+from app.services.rfo_state_service import rebuild_rfo_current_state
 
 EDITABLE_PERIOD_STATUSES = {"OPEN", "CLOSING"}
 LOCKED_PERIOD_STATUSES = {"LOCKED", "ARCHIVED"}
@@ -185,9 +189,18 @@ async def build_month_close_preview(
         select(func.count()).select_from(OtRequest).where(
             OtRequest.date >= start_date,
             OtRequest.date <= end_date,
-            OtRequest.status.in_(UNAPPROVED_OT_STATUSES),
+            OtRequest.status == "PENDING",
         ),
     )
+    endorsed_ot = await _count(
+        db,
+        select(func.count()).select_from(OtRequest).where(
+            OtRequest.date >= start_date,
+            OtRequest.date <= end_date,
+            OtRequest.status == "ENDORSED",
+        ),
+    )
+    unapproved_ot = pending_ot + endorsed_ot
     shift_assignments = await _count(
         db,
         select(func.count()).select_from(ShiftAssignment).where(
@@ -256,6 +269,43 @@ async def build_month_close_preview(
             ),
         ),
     )
+    open_rfo_issues = await _count(
+        db,
+        select(func.count()).select_from(RfoIssue).where(
+            RfoIssue.status == "OPEN",
+            RfoIssue.raised_at >= start_dt,
+            RfoIssue.raised_at < end_dt,
+            RfoIssue.category.in_(["MATERIAL", "PAPER_WORKS"]),
+        ),
+    )
+    critical_rfo_issues = await _count(
+        db,
+        select(func.count()).select_from(RfoIssue).where(
+            RfoIssue.status == "OPEN",
+            RfoIssue.raised_at >= start_dt,
+            RfoIssue.raised_at < end_dt,
+            RfoIssue.severity == "CRITICAL",
+        ),
+    )
+    pending_transfers = await _count(
+        db,
+        select(func.count()).select_from(RfoTransferRequest).where(
+            RfoTransferRequest.status == "PENDING",
+            RfoTransferRequest.requested_at >= start_dt,
+            RfoTransferRequest.requested_at < end_dt,
+        ),
+    )
+    await rebuild_rfo_current_state(db)
+    stale_rfo_updates = await _count(
+        db,
+        select(func.count())
+        .select_from(RfoCurrentState)
+        .join(WorkPackage, WorkPackage.id == RfoCurrentState.work_package_id)
+        .where(
+            WorkPackage.status.in_(OPEN_WORK_PACKAGE_STATUSES),
+            RfoCurrentState.update_staleness.in_(["STALE", "NO_CHECKIN"]),
+        ),
+    )
     open_rfos = await _count(
         db,
         select(func.count()).select_from(WorkPackage).where(
@@ -281,16 +331,28 @@ async def build_month_close_preview(
             ),
         ),
     )
+    blocked_notifications = await _count(
+        db,
+        select(func.count()).select_from(NotificationDelivery).where(
+            NotificationDelivery.created_at >= start_dt,
+            NotificationDelivery.created_at < end_dt,
+            NotificationDelivery.status.in_(["BLOCKED", "FAILED"]),
+        ),
+    )
+    notification_config = notification_status_from_config(await get_config_map(db))
+    notification_readiness_warnings = int(
+        not notification_config["teams"]["ready"]
+    ) + int(not notification_config["outlook"]["ready"])
 
     blockers: list[dict] = []
     warnings: list[dict] = []
-    if pending_ot:
+    if unapproved_ot:
         blockers.append(
             _issue(
                 "UNAPPROVED_OT",
                 "BLOCKER",
-                pending_ot,
-                "Pending or endorsed OT requests must be approved, rejected, or overridden before month close.",
+                unapproved_ot,
+                "Pending OT and endorsed OT requests must be approved, rejected, or overridden before month close.",
             )
         )
     if pending_swaps:
@@ -318,6 +380,42 @@ async def build_month_close_preview(
                 "WARNING",
                 unresolved_issues,
                 "Task snapshots still carry unresolved issue indicators.",
+            )
+        )
+    if open_rfo_issues or critical_rfo_issues:
+        warnings.append(
+            _issue(
+                "UNRESOLVED_RFO_ISSUES",
+                "WARNING",
+                open_rfo_issues + critical_rfo_issues,
+                "Open material, paper works, or critical RFO issues remain in Aircraft Control.",
+            )
+        )
+    if pending_transfers:
+        warnings.append(
+            _issue(
+                "PENDING_TRANSFERS",
+                "WARNING",
+                pending_transfers,
+                "Pending RFO transfers remain unresolved.",
+            )
+        )
+    if stale_rfo_updates:
+        warnings.append(
+            _issue(
+                "STALE_RFO_UPDATES",
+                "WARNING",
+                stale_rfo_updates,
+                "Aircraft Control has stale or missing RFO confirmations.",
+            )
+        )
+    if blocked_notifications or notification_readiness_warnings:
+        warnings.append(
+            _issue(
+                "NOTIFICATION_READINESS",
+                "WARNING",
+                blocked_notifications + notification_readiness_warnings,
+                "Notification readiness has blocked/failed deliveries or missing channel configuration.",
             )
         )
     if incomplete_snapshots:
@@ -348,6 +446,8 @@ async def build_month_close_preview(
         "counts": {
             "ot_total": ot_total,
             "pending_ot": pending_ot,
+            "endorsed_ot": endorsed_ot,
+            "unapproved_ot": unapproved_ot,
             "shift_assignments": shift_assignments,
             "attendance_events": attendance_events,
             "missing_attendance": missing_attendance,
@@ -355,6 +455,12 @@ async def build_month_close_preview(
             "task_snapshots": task_snapshots,
             "incomplete_task_snapshots": incomplete_snapshots,
             "unresolved_issues": unresolved_issues,
+            "open_rfo_issues": open_rfo_issues,
+            "critical_rfo_issues": critical_rfo_issues,
+            "pending_transfers": pending_transfers,
+            "stale_rfo_updates": stale_rfo_updates,
+            "blocked_notifications": blocked_notifications,
+            "notification_readiness_warnings": notification_readiness_warnings,
             "open_rfos": open_rfos,
         },
     }

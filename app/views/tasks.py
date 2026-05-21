@@ -591,7 +591,6 @@ def _snap_to_dict(snap: TaskSnapshot, task: TaskItem, ac_reg: str | None = None,
 
 # GET /tasks - Task Manager
 
-@router.get("/control/meeting")
 @router.get("/tasks")
 async def task_manager_page(
     request: Request,
@@ -1061,7 +1060,6 @@ async def task_manager_detail_partial(
         {"request": request, "detail": detail},
     )
 
-@router.get("/floor/today")
 @router.get("/tasks/entry")
 async def task_entry_page(
     request: Request,

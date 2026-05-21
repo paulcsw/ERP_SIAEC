@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="60">
+  <title>Workshop Today Board TV</title>
+  <style>
+    body{margin:0;background:#08111f;color:#eef6ff;font-family:Arial,sans-serif}
+    .tv-board{min-height:100vh;padding:32px;display:grid;grid-template-rows:auto 1fr;gap:26px}
+    .tv-header{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #30445f;padding-bottom:18px}
+    .tv-title{font-size:46px;font-weight:800;letter-spacing:0}
+    .tv-subtitle{font-size:22px;color:#aebdd1}
+    .tv-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+    .tv-panel{background:#102035;border:2px solid #2d4562;border-radius:8px;padding:24px}
+    .tv-panel h2{font-size:34px;margin:0 0 18px}
+    .tv-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .tv-metric{background:#172d47;border:1px solid #3a5575;border-radius:8px;padding:18px;min-height:112px}
+    .tv-label{font-size:18px;color:#b9c6d6;font-weight:700}
+    .tv-value{font-size:46px;font-weight:900;margin-top:8px}
+    .tv-rfo{font-size:22px;padding:14px 0;border-top:1px solid #2d4562;display:flex;justify-content:space-between;gap:18px}
+    .tv-chip{display:inline-flex;border:1px solid #5f7898;border-radius:999px;padding:4px 10px;font-size:18px;color:#dbeafe}
+  </style>
+</head>
+<body>
+  <main class="tv-board" data-display-mode="tv">
+    <header class="tv-header">
+      <div>
+        <div class="tv-title">Today Board</div>
+        <div class="tv-subtitle">{{ board.shop_label }} · {{ board.target_date }}</div>
+      </div>
+      <div class="tv-subtitle">Auto-refresh ready · 60s</div>
+    </header>
+    <section class="tv-grid">
+      <div class="tv-panel" aria-label="Today">
+        <h2>Today</h2>
+        <div class="tv-metrics">
+          <div class="tv-metric"><div class="tv-label">Scheduled</div><div class="tv-value">{{ board.today.scheduled|length }}</div></div>
+          <div class="tv-metric"><div class="tv-label">Present</div><div class="tv-value">{{ board.today.present|length }}</div></div>
+          <div class="tv-metric"><div class="tv-label">Available</div><div class="tv-value">{{ board.today.available_technicians|length }}</div></div>
+          <div class="tv-metric"><div class="tv-label">Unassigned RFO</div><div class="tv-value">{{ board.today.unassigned_rfos|length }}</div></div>
+          <div class="tv-metric"><div class="tv-label">Stale RFO</div><div class="tv-value">{{ board.today.stale_rfos|length }}</div></div>
+          <div class="tv-metric"><div class="tv-label">OT Risk</div><div class="tv-value">{{ board.today.ot_risk }}</div></div>
+        </div>
+        <div style="margin-top:20px">
+          {% for rfo in board.today.rfos[:6] %}
+          <div class="tv-rfo">
+            <span>{{ rfo.aircraft }} / {{ rfo.rfo_no }}</span>
+            <span>
+              {% if rfo.is_waiting %}<span class="tv-chip">Waiting</span>{% endif %}
+              {% if rfo.is_stale %}<span class="tv-chip">Stale</span>{% endif %}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="tv-panel" aria-label="This Week">
+        <h2>This Week</h2>
+        <div class="tv-metrics">
+          <div class="tv-metric"><div class="tv-label">Team attendance rate</div><div class="tv-value">{{ board.this_week.attendance_rate }}%</div></div>
+          <div class="tv-metric"><div class="tv-label">Leave plan</div><div class="tv-value">{{ board.this_week.leave_plan }}</div></div>
+          <div class="tv-metric"><div class="tv-label">RFO active</div><div class="tv-value">{{ board.this_week.rfo_count_by_status.active }}</div></div>
+          <div class="tv-metric"><div class="tv-label">RFO waiting</div><div class="tv-value">{{ board.this_week.rfo_count_by_status.waiting }}</div></div>
+          <div class="tv-metric"><div class="tv-label">Capacity min</div><div class="tv-value">{{ board.this_week.capacity_minutes }}</div></div>
+          <div class="tv-metric"><div class="tv-label">Assigned min</div><div class="tv-value">{{ board.this_week.assigned_minutes }}</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

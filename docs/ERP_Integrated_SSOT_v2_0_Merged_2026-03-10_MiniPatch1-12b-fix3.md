@@ -78,7 +78,7 @@
 - Outlook email 자동 발송 (OT 승인 알림, 리마인더) (Phase 2)
   - Settings UI에는 토글 표시하되, 실제 연동은 Phase 2에서 구현
   - Phase 2 착수 시 별도 스펙 문서 작성 필요
-- UI 한국어 우선 문구 / 전면 i18n 적용 (현행 영문 라벨 유지, Phase 2+ 검토)
+- UI copy must remain English-only. Translation/localization frameworks are out of scope and must not be introduced without a separate SSOT change.
 
 ---
 

@@ -1,7 +1,7 @@
 """RFO workflow schemas for ERP v2 APIs."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
@@ -47,3 +47,38 @@ class RfoTransferResponse(BaseModel):
 
 class RfoTimelineResponse(BaseModel):
     items: list[dict]
+
+
+class RfoIssueCreate(BaseModel):
+    shop_id: int
+    category: str = Field(min_length=1)
+    detail: str = Field(min_length=1)
+    severity: str = "MEDIUM"
+    correction_reason: str | None = None
+
+
+class RfoIssueResolve(BaseModel):
+    resolution_note: str = Field(min_length=1)
+    correction_reason: str | None = None
+
+
+class RfoOwnerAssign(BaseModel):
+    owner_user_id: int
+    correction_reason: str | None = None
+
+
+class RfoTechnicianAssign(BaseModel):
+    technician_user_id: int
+    correction_reason: str | None = None
+
+
+class RfoMeetingActionCreate(BaseModel):
+    title: str = Field(min_length=1)
+    note: str | None = None
+    correction_reason: str | None = None
+
+
+class RfoDeadlineRevise(BaseModel):
+    revised_date: date
+    reason: str = Field(min_length=1)
+    correction_reason: str | None = None

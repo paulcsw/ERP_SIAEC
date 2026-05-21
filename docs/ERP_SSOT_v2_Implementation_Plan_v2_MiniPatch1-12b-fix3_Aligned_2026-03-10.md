@@ -51,7 +51,7 @@
 - 다중 Worker 배정(M:N): MVP는 **`assigned_worker_id` 1:1**로 고정, 확장은 MiniPatch 13+
 - HasIssue 자동 계산 로직 고도화(규칙 기반): Phase 2
 - Celery/Redis 기반 비동기 잡: Phase 2
-- 한국어 우선 문구 / 전면 i18n 적용: Phase 2+ (현행 영문 라벨 유지)
+- UI copy is English-only. Translation/localization frameworks are out of scope unless a separate SSOT change explicitly re-scopes them.
 
 ---
 

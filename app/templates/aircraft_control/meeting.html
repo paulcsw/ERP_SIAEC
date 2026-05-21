@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}Meeting Console | CIS ERP{% endblock %}
+{% block breadcrumb %}Aircraft Control &rsaquo; Meeting Console{% endblock %}
+
+{% block head %}
+<style>
+  .mc-section{background:#fff;border:1px solid #dfe6ef;border-radius:8px;padding:14px}
+  .mc-kpi{min-height:76px;border:1px solid #d8e0ea;border-radius:8px;background:#f8fafc;padding:10px}
+  .mc-chip{display:inline-flex;align-items:center;min-height:28px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:3px 8px;font-size:11px;font-weight:650;color:#1f3b59}
+  .mc-action{min-height:36px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:0 10px;font-size:12px;font-weight:650;color:#1f3b59}
+  .mc-rfo{display:grid;grid-template-columns:minmax(110px,1fr) minmax(90px,.8fr) minmax(105px,.9fr) minmax(110px,.9fr) minmax(95px,.8fr) minmax(120px,1fr) minmax(110px,.9fr) minmax(110px,.9fr);gap:10px;align-items:start}
+  @media(max-width:900px){
+    .mc-rfo{display:flex;flex-direction:column}
+    .mc-action{min-height:48px}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p-4 lg:p-5 h-full overflow-y-auto bg-surf-50">
+  {% if error_title %}
+  <section class="mc-section max-w-xl text-center">
+    <h1 class="text-lg font-semibold text-navy-900">{{ error_title }}</h1>
+    <p class="text-sm text-surf-500 mt-2">{{ error_message }}</p>
+  </section>
+  {% else %}
+  {% set readiness = console.readiness %}
+  <div class="flex flex-col gap-4">
+    <header class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+      <div>
+        <div class="text-xs font-semibold text-surf-500 uppercase">Aircraft Control</div>
+        <h1 class="text-xl font-semibold text-navy-900">Meeting Console</h1>
+      </div>
+      <div class="text-xs text-surf-500">
+        {{ selected_meeting_date }} · {{ current_user.display_name or 'Meeting user' }}
+      </div>
+    </header>
+
+    <section class="mc-section" aria-label="Pre-meeting Readiness">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 mb-3">
+        <h2 class="text-sm font-semibold text-navy-900">Pre-meeting Readiness</h2>
+        <span class="text-xs text-surf-500">Readiness signals for the active Aircraft/RFO agenda</span>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">Confirmed today</div><div class="text-2xl font-bold text-navy-900">{{ readiness.confirmed_today or 0 }}</div></div>
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">Confirmed this week</div><div class="text-2xl font-bold text-navy-900">{{ readiness.confirmed_this_week or 0 }}</div></div>
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">No update > threshold</div><div class="text-2xl font-bold text-navy-900">{{ readiness.no_update_over_threshold or 0 }}</div></div>
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">Memo received</div><div class="text-2xl font-bold text-navy-900">{{ readiness.memo_received or 0 }}</div></div>
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">Memo needs review</div><div class="text-2xl font-bold text-navy-900">{{ readiness.memo_needs_review or 0 }}</div></div>
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">Open material issues</div><div class="text-2xl font-bold text-navy-900">{{ readiness.open_material_issues or 0 }}</div></div>
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">Open paper works issues</div><div class="text-2xl font-bold text-navy-900">{{ readiness.open_paper_works_issues or 0 }}</div></div>
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">Pending transfers</div><div class="text-2xl font-bold text-navy-900">{{ readiness.pending_transfers or 0 }}</div></div>
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">OT risk</div><div class="text-2xl font-bold text-navy-900">{{ readiness.ot_risk or 0 }}</div></div>
+        <div class="mc-kpi"><div class="text-[11px] text-surf-500 font-semibold">Manpower risk</div><div class="text-2xl font-bold text-navy-900">{{ readiness.manpower_risk or 0 }}</div></div>
+      </div>
+    </section>
+
+    <section class="mc-section" aria-label="Supervisor Memo Inbox">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-navy-900">Supervisor Memo Inbox</h2>
+          <p class="text-xs text-surf-500 mt-1">Paste short pre-meeting updates and apply the suggested RFO update when reviewed.</p>
+        </div>
+        <form method="post" action="/api/control/meeting/memos" class="flex flex-col sm:flex-row gap-2 lg:max-w-xl w-full">
+          <textarea name="raw_text" class="inp min-h-[76px] text-sm flex-1" placeholder="9V-SMA RFO 1200000101 waiting material, seal kit not arrived."></textarea>
+          <button class="mc-action" type="submit">Import</button>
+        </form>
+      </div>
+      <div class="mt-4 space-y-3">
+        {% for memo in console.memo_inbox %}
+        <article class="rounded-lg border border-surf-200 bg-surf-50 p-3">
+          <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-surf-500">{{ memo.source }} · {{ memo.parsed_status }}</div>
+              <div class="text-sm text-navy-900 mt-1">{{ memo.raw_text }}</div>
+              <div class="flex flex-wrap gap-2 mt-2">
+                {% if memo.aircraft %}<span class="mc-chip">{{ memo.aircraft }}</span>{% endif %}
+                {% if memo.rfo_no %}<span class="mc-chip">{{ memo.rfo_no }}</span>{% endif %}
+                {% if memo.detected_status %}<span class="mc-chip">{{ memo.detected_status|replace('_', ' ')|title }}</span>{% endif %}
+                {% if memo.detected_issue_category %}<span class="mc-chip">{{ memo.detected_issue_category|replace('_', ' ')|title }}</span>{% endif %}
+                {% if memo.transfer_target %}<span class="mc-chip">Transfer to {{ memo.transfer_target }}</span>{% endif %}
+                {% if memo.extracted_note %}<span class="mc-chip">{{ memo.extracted_note }}</span>{% endif %}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button class="mc-action" type="button" onclick="applyMemoSuggestion({{ memo.link_id }})" {% if not memo.link_id or memo.applied_event_id %}disabled{% endif %}>Apply</button>
+              <button class="mc-action opacity-50 cursor-not-allowed" type="button" disabled title="Edit opens when suggestion correction UI is enabled.">Edit</button>
+              <button class="mc-action" type="button" onclick="ignoreMemoSuggestion({{ memo.link_id }})" {% if not memo.link_id or memo.applied_event_id %}disabled{% endif %}>Ignore</button>
+            </div>
+          </div>
+        </article>
+        {% else %}
+        <div class="rounded-lg border border-dashed border-surf-300 bg-surf-50 p-4 text-sm text-surf-500">No supervisor memos received for this agenda.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="mc-section" aria-label="Aircraft/RFO Risk Agenda">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 mb-3">
+        <h2 class="text-sm font-semibold text-navy-900">Aircraft/RFO Risk Agenda</h2>
+        <span class="text-xs text-surf-500">Aircraft-first, sorted by operational risk</span>
+      </div>
+      <div class="space-y-3">
+        {% for aircraft in console.risk_agenda %}
+        <article class="rounded-lg border border-surf-200 bg-white p-3">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div>
+              <div class="font-mono text-lg font-bold text-navy-900">{{ aircraft.ac_reg }}</div>
+              <div class="text-xs text-surf-500">{{ aircraft.airline or 'Customer not set' }} · risk score {{ aircraft.risk_score }}</div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="mc-chip">Open {{ aircraft.open_rfo_count }}</span>
+              <span class="mc-chip">Waiting {{ aircraft.waiting_count }}</span>
+              <span class="mc-chip">Pending transfer {{ aircraft.transfer_pending_count }}</span>
+              <span class="mc-chip">Stale {{ aircraft.stale_update_count }}</span>
+              <span class="mc-chip">OT risk {{ aircraft.ot_risk_count }}</span>
+              <span class="mc-chip">Manpower risk {{ aircraft.manpower_risk_count }}</span>
+            </div>
+          </div>
+          <div class="mt-3 space-y-2">
+            {% for rfo in aircraft.rfos %}
+            <div class="rounded-lg border border-surf-200 bg-surf-50 px-3 py-3">
+              <div class="mc-rfo text-xs">
+                <div>
+                  <div class="font-mono font-bold text-navy-900">{{ rfo.rfo_no }}</div>
+                  <div class="text-surf-500">{{ rfo.monument }}</div>
+                </div>
+                <div><span class="text-surf-400">Current shop</span><div class="font-semibold text-navy-800">{{ rfo.current_shop }}</div></div>
+                <div><span class="text-surf-400">Owner</span><div>{{ rfo.owner_label }}</div></div>
+                <div><span class="text-surf-400">Assigned technician</span><div>{{ rfo.assigned_technician_summary }}</div></div>
+                <div><span class="text-surf-400">Effective deadline</span><div>{{ rfo.effective_deadline or '-' }}</div></div>
+                <div>
+                  <span class="text-surf-400">Issue / transfer</span>
+                  <div class="flex flex-wrap gap-1 mt-1">
+                    {% if rfo.has_issue %}<span class="mc-chip">Issue {{ rfo.issue_category }}</span>{% endif %}
+                    {% if rfo.issue_detail %}<span class="mc-chip">{{ rfo.issue_detail }}</span>{% endif %}
+                    {% if rfo.has_pending_transfer %}<span class="mc-chip">Pending transfer</span>{% endif %}
+                    {% if not rfo.has_issue and not rfo.has_pending_transfer %}<span class="mc-chip">Clear</span>{% endif %}
+                  </div>
+                </div>
+                <div>
+                  <span class="text-surf-400">Stale / last confirmed</span>
+                  <div class="flex flex-wrap gap-1 mt-1">
+                    {% if rfo.is_stale %}<span class="mc-chip">Stale</span>{% else %}<span class="mc-chip">Fresh</span>{% endif %}
+                    <span class="mc-chip">{{ rfo.last_confirmed }}</span>
+                  </div>
+                </div>
+                <div>
+                  <span class="text-surf-400">Memo / next action</span>
+                  <div class="font-semibold text-navy-800">{{ rfo.memo_status }}</div>
+                  <div>{{ rfo.next_action }}</div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </article>
+        {% else %}
+        <div class="rounded-lg border border-dashed border-surf-300 bg-surf-50 p-4 text-sm text-surf-500">No Aircraft/RFO risks in scope.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="mc-section" aria-label="Decision Panel">
+      <h2 class="text-sm font-semibold text-navy-900">Decision Panel</h2>
+      <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3 mt-3 text-sm">
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3">
+          <div class="font-semibold text-navy-900">Owner change</div>
+          <p class="text-xs text-surf-500 mt-1">Assign the accountable owner for an RFO.</p>
+        </div>
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3">
+          <div class="font-semibold text-navy-900">Deadline/revised date</div>
+          <p class="text-xs text-surf-500 mt-1">Admin or meeting manager only, with reason and event trail.</p>
+        </div>
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3">
+          <div class="font-semibold text-navy-900">Issue and transfer decisions</div>
+          <p class="text-xs text-surf-500 mt-1">Raise, update, request, accept, or reject within shop permission.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mc-section" aria-label="Action Items">
+      <h2 class="text-sm font-semibold text-navy-900">Action Items</h2>
+      <div class="mt-3 space-y-2">
+        {% for item in console.action_items %}
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3 text-sm">
+          <div class="font-semibold text-navy-900">{{ item.title }}</div>
+          <div class="text-xs text-surf-500">{{ item.owner_name }} · {{ item.rfo_no }} · due {{ item.due_date or '-' }}</div>
+        </div>
+        {% else %}
+        <div class="rounded-lg border border-dashed border-surf-300 bg-surf-50 p-4 text-sm text-surf-500">No open meeting action items.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="mc-section" aria-label="Meeting Summary">
+      <h2 class="text-sm font-semibold text-navy-900">Meeting Summary</h2>
+      {% set summary = console.latest_summary or {} %}
+      <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3 mt-3 text-sm">
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3"><div class="font-semibold text-navy-900">Changed RFOs</div><div class="text-xs text-surf-500">{{ (summary.changed_rfos or [])|length }} changed</div></div>
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3"><div class="font-semibold text-navy-900">Unresolved blockers</div><div class="text-xs text-surf-500">{{ (summary.unresolved_blockers or [])|length }} blockers</div></div>
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3"><div class="font-semibold text-navy-900">Pending transfers</div><div class="text-xs text-surf-500">{{ (summary.pending_transfers or [])|length }} transfers</div></div>
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3"><div class="font-semibold text-navy-900">Stale RFOs</div><div class="text-xs text-surf-500">{{ (summary.stale_rfos or [])|length }} stale</div></div>
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3"><div class="font-semibold text-navy-900">OT risk</div><div class="text-xs text-surf-500">{{ (summary.ot_risk or [])|length }} RFOs</div></div>
+        <div class="rounded-lg border border-surf-200 bg-surf-50 p-3"><div class="font-semibold text-navy-900">Owner-by-owner action items</div><div class="text-xs text-surf-500">{{ (summary.action_items_by_owner or {})|length }} owners</div></div>
+      </div>
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function meetingCsrf(){return (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||'';}
+async function meetingPost(url, payload){
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {'Content-Type':'application/json','X-CSRFToken':meetingCsrf()},
+    body: JSON.stringify(payload || {})
+  });
+  if (!response.ok) {
+    let message = 'Meeting action failed';
+    try { const body = await response.json(); message = body.detail || message; } catch (_) {}
+    throw new Error(message);
+  }
+  return response.json();
+}
+async function applyMemoSuggestion(linkId){
+  if (!linkId) return;
+  try {
+    await meetingPost(`/api/control/meeting/memo-links/${linkId}/apply`, {});
+    window.location.reload();
+  } catch (err) {
+    showToast('Memo not applied', err.message, 'red');
+  }
+}
+async function ignoreMemoSuggestion(linkId){
+  if (!linkId) return;
+  try {
+    await meetingPost(`/api/control/meeting/memo-links/${linkId}/ignore`, {});
+    window.location.reload();
+  } catch (err) {
+    showToast('Memo not ignored', err.message, 'red');
+  }
+}
+</script>
+{% endblock %}

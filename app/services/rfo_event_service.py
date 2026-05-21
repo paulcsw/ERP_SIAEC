@@ -26,7 +26,7 @@ EVENT_TYPES = {
     "MEMO",
     "MEETING",
 }
-RFO_WRITE_ROLES = {"ADMIN", "SUPERVISOR"}
+RFO_WRITE_ROLES = {"ADMIN", "SUPERVISOR", "MEETING_MANAGER"}
 
 
 def _now() -> datetime:
@@ -35,7 +35,11 @@ def _now() -> datetime:
 
 def _require_rfo_write_role(actor: dict) -> None:
     if not (RFO_WRITE_ROLES & set(actor.get("roles", []))):
-        raise APIError(403, "RFO write requires supervisor or admin role.", "RBAC_DENIED")
+        raise APIError(
+            403,
+            "RFO write requires supervisor, meeting manager or admin role.",
+            "RBAC_DENIED",
+        )
 
 
 async def ensure_rfo_write_allowed(

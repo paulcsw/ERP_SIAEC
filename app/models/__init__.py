@@ -27,6 +27,7 @@ from app.models.rfo_state import (  # noqa: E402, F401
     SupervisorMemo,
     SupervisorMemoLink,
 )
+from app.models.meeting import ActionItem, MeetingDecision, MeetingSession  # noqa: E402, F401
 from app.models.task import TaskItem, TaskSnapshot  # noqa: E402, F401
 from app.models.attendance import (  # noqa: E402, F401
     AttendanceEvent,

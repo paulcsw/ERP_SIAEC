@@ -380,11 +380,15 @@ async def update_work_package(
         obj.status = body.status
 
     await db.flush()
+    after = WorkPackageResponse.model_validate(obj, from_attributes=True).model_dump(mode="json")
+    if body.correction_reason and body.correction_reason.strip():
+        after["correction_reason"] = body.correction_reason.strip()
+
     await write_audit(
         db, actor_id=current_user["user_id"],
         entity_type="work_package", entity_id=obj.id, action="UPDATE",
         before=before,
-        after=WorkPackageResponse.model_validate(obj, from_attributes=True).model_dump(mode="json"),
+        after=after,
     )
     await db.commit()
     return WorkPackageResponse.model_validate(obj, from_attributes=True)

@@ -1,12 +1,22 @@
 {% extends "base.html" %}
 
-{% block title %}Settings - CIS ERP{% endblock %}
-{% block breadcrumb %}Admin &rsaquo; Settings{% endblock %}
+{% block title %}Settings / UI Options - CIS ERP{% endblock %}
+{% block breadcrumb %}System Control &rsaquo; Settings / UI Options{% endblock %}
 
 {% block content %}
-<div class="p-4 lg:p-5 w-full overflow-y-auto">
-  <h1 class="text-lg font-semibold text-navy-900 mb-1">Admin Settings</h1>
-  <p class="text-xs text-surf-400 mb-5">Configure system-wide parameters - ADMIN only</p>
+<div class="p-4 lg:p-5 w-full overflow-y-auto" id="system-control-content" data-system-surface="settings">
+  <div class="text-[10px] uppercase tracking-wider text-surf-400 font-semibold">System Control</div>
+  <h1 class="text-lg font-semibold text-navy-900 mb-1">Settings / UI Options</h1>
+  <p class="text-xs text-surf-400 mb-5">Configure safe system labels, display options, notification settings, working week / current period defaults, OT thresholds, and needs update / stale threshold.</p>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-2 mb-4">
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Issue category labels</span><br><span class="text-surf-400">Material / Paper Works display text</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Monument options</span><br><span class="text-surf-400">Reference display choices</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">OT thresholds</span><br><span class="text-surf-400">50.4h / 68h / 72h policy display</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Needs update / stale threshold</span><br><span class="text-surf-400">RFO freshness indicators</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Working week / current period</span><br><span class="text-surf-400">Calendar defaults</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Notification settings</span><br><span class="text-surf-400">Recipients, templates, readiness</span></div>
+  </div>
 
   <div class="space-y-4">
     <div class="card p-4 space-y-3">
@@ -14,7 +24,7 @@
         <svg class="w-4 h-4 text-navy-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         Snapshot Week Configuration
       </h3>
-      <p class="text-[11px] text-surf-400 -mt-1">Set the saved working week for Data Entry. Working weeks always start on Monday. Automatic advancement controls when the next Monday week becomes active.</p>
+      <p class="text-[11px] text-surf-400 -mt-1">Set the saved working week for operational snapshots. Working weeks always start on Monday. Automatic advancement controls when the next Monday week becomes active.</p>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
@@ -75,7 +85,7 @@
     <div class="card p-4 space-y-3">
       <h3 class="text-sm font-semibold text-navy-900 flex items-center gap-2">
         <svg class="w-4 h-4 text-navy-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        Data Entry Badge Threshold
+        Stale Update Badge Threshold
       </h3>
       <p class="text-[11px] text-surf-400 -mt-1">Controls when "NEEDS UPDATE" badges appear on task entries</p>
       <div class="max-w-xs">
@@ -365,7 +375,7 @@ function renderSnapWeek() {
   document.getElementById('snap-week-display').textContent =
     formatSnapDate(snapWeekStart) + ' \u2013 ' + formatSnapDate(end);
 
-  let note = 'Saved working week used for Data Entry and task CSV export.';
+  let note = 'Saved working week used for operational snapshots and task CSV export.';
   if (!savedIso) {
     note = 'No saved working week yet. Save Configuration to activate this week.';
   } else if (previewIso !== savedIso) {

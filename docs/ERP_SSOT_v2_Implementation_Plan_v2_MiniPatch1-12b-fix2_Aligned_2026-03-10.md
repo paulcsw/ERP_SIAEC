@@ -50,7 +50,7 @@
 - 다중 Worker 배정(M:N): MVP는 **`assigned_worker_id` 1:1**로 고정, 확장은 MiniPatch 13+
 - HasIssue 자동 계산 로직 고도화(규칙 기반): Phase 2
 - Celery/Redis 기반 비동기 잡: Phase 2
-- 한국어 우선 문구 / 전면 i18n 적용: Phase 2+ (현행 영문 라벨 유지)
+- UI copy is English-only. Translation/localization frameworks are out of scope unless a separate SSOT change explicitly re-scopes them.
 
 ---
 
@@ -1062,4 +1062,3 @@ MiniPatch 12 추가 views:
 - [x] §6.3 Data Entry RBAC에서 Init-week/Soft delete 제거 + Save & Next 추가 + Task Manager 전용 disclaimer 반영
 - [x] §9.5 full-screen modal 전환 규칙 (입력 필드 4개 이상) 반영
 - [x] 기존 MiniPatch 8~10 핵심 규칙(auth, config, airline, audit, MSSQL) 유지
-

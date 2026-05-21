@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Users - CIS ERP{% endblock %}
-{% block breadcrumb %}Admin &rsaquo; Users{% endblock %}
+{% block title %}People & Roles - CIS ERP{% endblock %}
+{% block breadcrumb %}System Control &rsaquo; People &amp; Roles{% endblock %}
 
 {% block content %}
 {% set role_options = ["WORKER", "SUPERVISOR", "ADMIN"] %}
@@ -14,10 +14,17 @@
 <div id="admin-content" class="p-4 lg:p-5 flex flex-col h-full w-full">
   <div class="flex items-center justify-between mb-3 shrink-0">
     <div>
-      <h1 class="text-lg font-semibold text-navy-900">Personnel Management</h1>
-      <p class="text-xs text-surf-400">User accounts, roles, team assignments</p>
+      <div class="text-[10px] uppercase tracking-wider text-surf-400 font-semibold">System Control</div>
+      <h1 class="text-lg font-semibold text-navy-900">People &amp; Roles</h1>
+      <p class="text-xs text-surf-400">Personnel directory for users, roles, supervisor identity, technician identity, active/inactive state, hybrid auth identity, password reset, and last active ADMIN protection.</p>
     </div>
     <button class="btn-primary btn-sm text-xs" onclick="showModal('modal-add-user')">+ Add User</button>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3 shrink-0">
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Supervisor identity</span><br><span class="text-surf-400">SUPERVISOR role + shop access</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Technician identity</span><br><span class="text-surf-400">WORKER role + visible shop scope</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Local / hybrid auth identity</span><br><span class="text-surf-400">{{ auth_modes|join(' / ') }}</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Password Reset</span><br><span class="text-surf-400">Temporary password requires reset on login</span></div>
   </div>
 
   <div class="card flex-1 flex flex-col min-h-0">
@@ -93,6 +100,12 @@
                   } | tojson | forceescape }}'
                   onclick="openEditUser(this)"
                 >Edit</button>
+                <button
+                  class="btn-outline btn-sm text-xs mx-auto"
+                  data-user-id="{{ u.id }}"
+                  data-user-name="{{ u.name }}"
+                  onclick="resetUserPassword(this)"
+                >Password Reset</button>
                 {% if protection_reason %}
                 <span class="text-[11px] text-surf-400 max-w-[220px] text-center">{{ protection_reason }}</span>
                 {% endif %}
@@ -362,6 +375,22 @@ function saveUser() {
       refreshAdminUsers();
     })
     .catch(function(e){ showToast('Error', (e && e.detail) || 'Failed', 'red'); });
+}
+
+function resetUserPassword(button) {
+  var userId = button.dataset.userId;
+  var userName = button.dataset.userName || 'user';
+  var temporaryPassword = window.prompt('Temporary password for ' + userName + ' (minimum 12 chars, letters and numbers)');
+  if (!temporaryPassword) return;
+  fetch('/api/admin/users/' + userId + '/password-reset', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+    body: JSON.stringify({temporary_password: temporaryPassword})
+  })
+    .then(function(r){ if(!r.ok) return r.json().then(function(e){ throw e; }); return r.json(); })
+    .then(function(){ showToast('Password Reset', 'Temporary password saved; reset is required at next login', 'green'); })
+    .catch(function(e){ showToast('Error', (e && e.detail) || 'Password reset failed', 'red'); });
 }
 </script>
 {% endblock %}

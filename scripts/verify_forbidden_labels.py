@@ -102,17 +102,58 @@ def verify_forbidden_labels(phase: str = "P0", manifest_path: Path = DEFAULT_MAN
 
     files = _iter_scan_files()
     scan_scope = "all_user_facing_files"
-    if phase_index(phase) <= 3:
-        scan_scope = "desktop_nav_and_mobile_shell"
+    if phase_index(phase) >= 8:
+        scan_scope = "current_primary_shell_and_supervisor_surfaces"
+    if phase_index(phase) <= 8:
+        if scan_scope == "all_user_facing_files":
+            scan_scope = "desktop_nav_and_mobile_shell"
         base_path = ROOT / "app" / "templates" / "base.html"
         base_text = base_path.read_text(encoding="utf-8-sig", errors="replace") if base_path.exists() else ""
-        sidebar_text = _extract_between(base_text, '<nav\n    id="sidebar-nav"', "</nav>")
+        sidebar_text = _extract_between(base_text, '<nav id="sidebar-nav"', "</nav>")
+        if not sidebar_text:
+            sidebar_text = _extract_between(base_text, '<nav\n    id="sidebar-nav"', "</nav>")
         mobile_text = _extract_between(base_text, '<div class="mob-tab-bar">', '<div id="toast-container"')
         p3_template_path = ROOT / "app" / "templates" / "workshop" / "checkin.html"
         p3_template_text = (
             p3_template_path.read_text(encoding="utf-8-sig", errors="replace")
             if p3_template_path.exists()
             else ""
+        )
+        p4_template_path = ROOT / "app" / "templates" / "aircraft_control" / "board.html"
+        p4_template_text = (
+            p4_template_path.read_text(encoding="utf-8-sig", errors="replace")
+            if p4_template_path.exists()
+            else ""
+        )
+        p5_template_path = ROOT / "app" / "templates" / "aircraft_control" / "meeting.html"
+        p5_template_text = (
+            p5_template_path.read_text(encoding="utf-8-sig", errors="replace")
+            if p5_template_path.exists()
+            else ""
+        )
+        p6_template_paths = [
+            ROOT / "app" / "templates" / "workshop" / "today.html",
+            ROOT / "app" / "templates" / "workshop" / "assignments.html",
+            ROOT / "app" / "templates" / "workshop" / "ot.html",
+        ]
+        p6_template_text = "\n".join(
+            path.read_text(encoding="utf-8-sig", errors="replace")
+            for path in p6_template_paths
+            if path.exists()
+        )
+        p7_template_paths = [
+            ROOT / "app" / "templates" / "system" / "periods.html",
+            ROOT / "app" / "templates" / "system" / "notifications.html",
+            ROOT / "app" / "templates" / "system" / "audit.html",
+            ROOT / "app" / "templates" / "admin" / "users.html",
+            ROOT / "app" / "templates" / "admin" / "shops.html",
+            ROOT / "app" / "templates" / "admin" / "reference.html",
+            ROOT / "app" / "templates" / "admin" / "settings.html",
+        ]
+        p7_template_text = "\n".join(
+            path.read_text(encoding="utf-8-sig", errors="replace")
+            for path in p7_template_paths
+            if path.exists()
         )
         top_level_text = "\n".join(
             line
@@ -142,6 +183,38 @@ def verify_forbidden_labels(phase: str = "P0", manifest_path: Path = DEFAULT_MAN
                             p3_template_text,
                             label,
                             "app/templates/workshop/checkin.html",
+                        )
+                    )
+                if phase_index(phase) >= 4:
+                    findings.extend(
+                        _find_label_in_text(
+                            p4_template_text,
+                            label,
+                            "app/templates/aircraft_control/board.html",
+                        )
+                    )
+                if phase_index(phase) >= 5:
+                    findings.extend(
+                        _find_label_in_text(
+                            p5_template_text,
+                            label,
+                            "app/templates/aircraft_control/meeting.html",
+                        )
+                    )
+                if phase_index(phase) >= 6:
+                    findings.extend(
+                        _find_label_in_text(
+                            p6_template_text,
+                            label,
+                            "app/templates/workshop/p6-surfaces",
+                        )
+                    )
+                if phase_index(phase) >= 7:
+                    findings.extend(
+                        _find_label_in_text(
+                            p7_template_text,
+                            label,
+                            "app/templates/system/p7-surfaces",
                         )
                     )
             else:

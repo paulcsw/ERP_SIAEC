@@ -106,7 +106,7 @@ async def _render_attendance_page(
     if admin_mode and not _is_attendance_manager(current_user):
         raise APIError(403, "SUPERVISOR+ required", "FORBIDDEN")
     shops = await _visible_shops(db, current_user)
-    if not shops:
+    if not shops and "ADMIN" not in current_user.get("roles", []):
         raise APIError(403, "Shop access denied", "SHOP_ACCESS_DENIED")
     templates_rows = (await db.execute(select(ShiftTemplate).order_by(ShiftTemplate.code))).scalars().all()
     shift_templates_json = [
@@ -141,7 +141,7 @@ async def _render_attendance_page(
             shift_templates_json=shift_templates_json,
             users_by_shop=users_by_shop,
             teams_by_shop=teams_by_shop,
-            initial_shop_id=shops[0]["id"],
+            initial_shop_id=shops[0]["id"] if shops else None,
             attendance_today=today,
             attendance_week_start=today - timedelta(days=today.weekday()),
         ),

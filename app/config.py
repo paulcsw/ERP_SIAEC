@@ -18,6 +18,7 @@ class Settings(BaseSettings):
 
     SESSION_MAX_AGE: int = 28800  # 8 hours
     DEBUG: bool = False
+    AUTO_MIGRATE_ON_STARTUP: bool = False
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
