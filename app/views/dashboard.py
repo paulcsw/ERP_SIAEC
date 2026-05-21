@@ -155,8 +155,8 @@ def _ctx(request, user, **kw):
 
 @router.get("/")
 async def root_redirect():
-    """Redirect root to the existing dashboard compatibility alias."""
-    return RedirectResponse("/dashboard", status_code=302)
+    """Redirect root to the operational lobby."""
+    return RedirectResponse("/lobby", status_code=302)
 
 
 @router.get("/control/aircraft")
@@ -299,6 +299,12 @@ async def render_aircraft_control_page(
 
 
 @router.get("/dashboard")
+async def dashboard_legacy_redirect():
+    """Legacy dashboard route now hands off to Aircraft Control."""
+    return RedirectResponse("/control/aircraft", status_code=302)
+
+
+@router.get("/legacy/dashboard")
 async def dashboard_page(
     request: Request,
     shop_id: str | None = Query(None),

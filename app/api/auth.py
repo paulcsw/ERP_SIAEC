@@ -171,7 +171,7 @@ async def auth_callback(
         },
     )
 
-    response = RedirectResponse("/", status_code=302)
+    response = RedirectResponse("/lobby", status_code=302)
     response.set_cookie(
         key="csrftoken",
         value=csrf_token,
@@ -200,7 +200,8 @@ async def local_login(
 
     await db.commit()
     csrf_token = _set_session(request, payload)
-    response = JSONResponse(content=payload)
+    next_url = "/login?password_reset=required" if payload.get("password_reset_required") else "/lobby"
+    response = JSONResponse(content={**payload, "next_url": next_url})
     response.set_cookie(
         key="csrftoken",
         value=csrf_token,

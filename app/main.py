@@ -110,7 +110,7 @@ def create_app() -> FastAPI:
             csrf_token = secrets.token_hex(32)
             request.session["csrf_token"] = csrf_token
 
-            response = RedirectResponse("/dashboard", status_code=302)
+            response = RedirectResponse("/lobby", status_code=302)
             response.set_cookie(
                 key="csrftoken",
                 value=csrf_token,
@@ -139,6 +139,7 @@ def create_app() -> FastAPI:
     from app.api.notifications import router as notifications_router
     from app.api.background_jobs import router as background_jobs_router
     from app.views.dashboard import router as dashboard_router
+    from app.views.lobby import router as lobby_router
     from app.views.ot import router as ot_views_router
     from app.views.tasks import router as task_views_router
     from app.views.more import router as more_views_router
@@ -157,6 +158,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(admin_api_router)
+    app.include_router(lobby_router)
     app.include_router(dashboard_router)
     app.include_router(users_router)
     app.include_router(reference_router)
