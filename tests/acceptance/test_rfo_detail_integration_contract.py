@@ -99,4 +99,4 @@ async def test_legacy_rfo_detail_route_reaches_integrated_detail_surface(async_c
     text = visible_text(resp.text)
     assert "Aircraft Control" in text
     assert "Movement Timeline" in text
-    assert "RFO Detail" not in text, "Legacy RFO route must not orphan the old detail page."
+    assert "RFO Detail" in text, "Legacy RFO route must reach the integrated detail drawer."

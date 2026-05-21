@@ -22,6 +22,7 @@ from app.schemas.common import APIError
 from app.services.audit_service import write_audit
 from app.services.period_service import ensure_period_editable
 from app.services.rfo_event_service import append_rfo_event, ensure_rfo_write_allowed
+from app.services.rfo_service import build_rfo_analytics
 from app.services.rfo_state_service import (
     get_work_package_or_404,
     rebuild_rfo_current_state,
@@ -44,6 +45,27 @@ from app.services.workshop_checkin_service import (
 CONTROL_ROLES = {"ADMIN", "SUPERVISOR", "MEETING_MANAGER"}
 DEADLINE_ROLES = {"ADMIN", "MEETING_MANAGER"}
 COUNTABLE_OT_STATUSES = {"PENDING", "ENDORSED", "APPROVED"}
+WORKFLOW_STATUS_ORDER = [
+    "NOT_STARTED",
+    "IN_PROGRESS",
+    "WAITING",
+    "COMPLETED",
+    "TRANSFER_PENDING",
+]
+WORKFLOW_STATUS_LABELS = {
+    "NOT_STARTED": "Not Started",
+    "IN_PROGRESS": "In Progress",
+    "WAITING": "Waiting",
+    "COMPLETED": "Completed",
+    "TRANSFER_PENDING": "Transfer Pending",
+}
+WORKFLOW_STATUS_COLORS = {
+    "NOT_STARTED": "#7c8694",
+    "IN_PROGRESS": "#2e5a8a",
+    "WAITING": "#b93a3a",
+    "COMPLETED": "#2d7a4f",
+    "TRANSFER_PENDING": "#c8850a",
+}
 
 
 def _now() -> datetime:
@@ -61,6 +83,31 @@ def _as_aware(value: datetime | None) -> datetime | None:
 def _display_dt(value: datetime | None) -> str:
     aware = _as_aware(value)
     return aware.strftime("%Y-%m-%d %H:%M") if aware else "-"
+
+
+def _display_date(value: date | None) -> str:
+    return value.isoformat() if value else "-"
+
+
+def _age_label(value: datetime | None) -> str:
+    aware = _as_aware(value)
+    if aware is None:
+        return "Needs check"
+    delta = _now() - aware
+    if delta.days > 0:
+        return f"Last confirmed {delta.days}d ago"
+    hours = max(0, int(delta.total_seconds() // 3600))
+    if hours > 0:
+        return f"Last confirmed {hours}h ago"
+    return "Last confirmed today"
+
+
+def _update_label(update_staleness: str | None, last_checkin_at: datetime | None) -> str:
+    if update_staleness == "STALE":
+        return "No update > 72h"
+    if update_staleness == "NO_CHECKIN":
+        return "Needs check"
+    return _age_label(last_checkin_at)
 
 
 def _effective_deadline(work_package: WorkPackage) -> date | None:
@@ -85,6 +132,76 @@ def _deadline_risk(days_left: int | None) -> str:
     if days_left <= 3:
         return "DUE_SOON"
     return "ON_TRACK"
+
+
+def _deadline_risk_label(deadline_risk: str) -> str:
+    return {
+        "OVERDUE": "Overdue",
+        "DUE_SOON": "Due soon",
+        "ON_TRACK": "On track",
+        "UNKNOWN": "Needs deadline",
+    }.get(deadline_risk, "Needs deadline")
+
+
+def _deadline_rank(deadline_risk: str) -> int:
+    return {"UNKNOWN": 0, "ON_TRACK": 1, "DUE_SOON": 2, "OVERDUE": 3}.get(deadline_risk, 0)
+
+
+def _workflow_status_label(status_key: str | None) -> str:
+    return WORKFLOW_STATUS_LABELS.get((status_key or "").upper(), "Not Started")
+
+
+def _workflow_status_key(
+    *,
+    work_package: WorkPackage,
+    state: RfoCurrentState,
+    pending_transfer: RfoTransferRequest | None,
+    actual_mh: float,
+    status_counts: dict[str, int],
+) -> str:
+    if pending_transfer is not None:
+        return "TRANSFER_PENDING"
+    current = (state.current_status or work_package.status or "").upper()
+    if current in {"NOT_STARTED", "IN_PROGRESS", "WAITING", "COMPLETED"}:
+        return current
+    if status_counts.get("WAITING"):
+        return "WAITING"
+    if status_counts.get("IN_PROGRESS") or actual_mh > 0:
+        return "IN_PROGRESS"
+    if status_counts.get("COMPLETED"):
+        return "COMPLETED"
+    return "NOT_STARTED"
+
+
+def _status_segments(counts: dict[str, int]) -> list[dict[str, Any]]:
+    total = sum(counts.values())
+    if total <= 0:
+        return []
+    segments: list[dict[str, Any]] = []
+    for key in WORKFLOW_STATUS_ORDER:
+        count = counts.get(key, 0)
+        pct = round(count / total * 100, 1) if count else 0
+        segments.append(
+            {
+                "key": key,
+                "label": _workflow_status_label(key),
+                "count": count,
+                "pct": pct,
+                "width_pct": max(pct, 4) if count else 0,
+                "color": WORKFLOW_STATUS_COLORS[key],
+            }
+        )
+    return segments
+
+
+def _unique(items: list[str]) -> list[str]:
+    seen: set[str] = set()
+    result: list[str] = []
+    for item in items:
+        if item not in seen:
+            seen.add(item)
+            result.append(item)
+    return result
 
 
 def _clean(value: str | None) -> str | None:
@@ -223,6 +340,8 @@ async def _rfo_operational_metrics(
     status_counts: dict[str, int] = defaultdict(int)
     for _, snapshot in task_rows:
         status_counts[(snapshot.status if snapshot else "NOT_STARTED") or "NOT_STARTED"] += 1
+    for key in ("NOT_STARTED", "IN_PROGRESS", "WAITING", "COMPLETED"):
+        status_counts.setdefault(key, 0)
 
     ot_minutes = (
         await db.execute(
@@ -236,8 +355,17 @@ async def _rfo_operational_metrics(
     deadline = _effective_deadline(work_package)
     days = _days_left(deadline)
     deadline_risk = _deadline_risk(days)
+    workflow_status_key = _workflow_status_key(
+        work_package=work_package,
+        state=state,
+        pending_transfer=pending_transfer,
+        actual_mh=actual_mh,
+        status_counts=dict(status_counts),
+    )
     waiting = (state.current_status or "").upper() == "WAITING" or open_issue is not None
     stale = state.update_staleness in {"STALE", "NO_CHECKIN"}
+    no_update = state.update_staleness == "STALE"
+    needs_check = state.update_staleness == "NO_CHECKIN"
     manpower_risk = (state.assigned_worker_summary or "No assigned worker") == "No assigned worker"
     issue_age_days = None
     if open_issue and open_issue.raised_at:
@@ -255,14 +383,46 @@ async def _rfo_operational_metrics(
         next_action = "Review deadline risk"
     else:
         next_action = "Monitor"
+    risk_reasons: list[str] = []
+    if waiting:
+        risk_reasons.append("Waiting")
+    if open_issue:
+        issue_label = "Paper Works issue" if open_issue.category == "PAPER_WORKS" else f"{open_issue.category.title()} issue"
+        risk_reasons.append(issue_label)
+    if pending_transfer:
+        risk_reasons.append("Pending transfer")
+    if deadline_risk == "OVERDUE":
+        risk_reasons.append("Overdue")
+    elif deadline_risk == "DUE_SOON":
+        risk_reasons.append("Due soon")
+    elif deadline_risk == "UNKNOWN":
+        risk_reasons.append("Needs deadline")
+    if no_update:
+        risk_reasons.append("No update > 72h")
+    if needs_check:
+        risk_reasons.append("Needs check")
+    if ot_hours > 0:
+        risk_reasons.append("OT threshold risk")
+    if manpower_risk:
+        risk_reasons.append("Manpower conflict")
+    if planned_mh and actual_mh > planned_mh:
+        risk_reasons.append("MH over plan")
     return {
         "planned_mh": round(planned_mh, 1),
         "mh": round(actual_mh, 1),
+        "mh_variance": round(actual_mh - planned_mh, 1),
+        "mh_progress_pct": round(actual_mh / planned_mh * 100, 1) if planned_mh else 0,
         "ot_hours": ot_hours,
         "status_counts": dict(status_counts),
+        "workflow_status_key": workflow_status_key,
+        "workflow_status_label": _workflow_status_label(workflow_status_key),
         "effective_deadline": deadline,
+        "effective_deadline_display": _display_date(deadline),
+        "revised_date": work_package.revised_date,
+        "revised_date_display": _display_date(work_package.revised_date),
         "days_left": days,
         "deadline_risk": deadline_risk,
+        "deadline_risk_label": _deadline_risk_label(deadline_risk),
         "is_open": work_package.status in {"ACTIVE", "ON_HOLD"}
         and state.current_status != "COMPLETED",
         "is_waiting": waiting,
@@ -270,11 +430,15 @@ async def _rfo_operational_metrics(
         "has_issue": open_issue is not None,
         "has_critical_issue": bool(open_issue and open_issue.severity in {"HIGH", "CRITICAL"}),
         "is_stale": stale,
+        "has_no_update": no_update,
+        "needs_check": needs_check,
         "has_ot_risk": ot_hours > 0,
         "has_manpower_risk": manpower_risk,
         "issue_age_days": issue_age_days,
         "transfer_age_days": transfer_age_days,
         "next_action": next_action,
+        "update_label": _update_label(state.update_staleness, state.last_checkin_at),
+        "risk_reasons": risk_reasons,
     }
 
 
@@ -299,7 +463,10 @@ def _matches_filters(row: dict[str, Any], filters: dict[str, Any]) -> bool:
         return False
     if filters.get("owner_id") and row.get("current_owner_user_id") != filters["owner_id"]:
         return False
-    if filters.get("stale_status") and row.get("update_staleness") != filters["stale_status"]:
+    update_filter = filters.get("stale_status")
+    if update_filter == "NO_UPDATE":
+        update_filter = "STALE"
+    if update_filter and row.get("update_staleness") != update_filter:
         return False
     return True
 
@@ -384,6 +551,7 @@ async def get_aircraft_control_board(
             "pending_transfer_age_days": metrics["transfer_age_days"],
             "last_checkin_at": state.last_checkin_at,
             "last_confirmed": _display_dt(state.last_checkin_at),
+            "last_confirmed_label": metrics["update_label"],
             "last_note": state.last_note,
             "confirmed_today": bool(
                 last_checkin_at and last_checkin_at.date() == date.today()
@@ -405,27 +573,60 @@ async def get_aircraft_control_board(
                 "rfos": [],
                 "open_rfo_count": 0,
                 "waiting_count": 0,
+                "issue_count": 0,
+                "revised_date_count": 0,
                 "transfer_pending_count": 0,
                 "critical_issue_count": 0,
                 "stale_update_count": 0,
+                "no_update_count": 0,
                 "ot_risk_count": 0,
                 "manpower_risk_count": 0,
+                "total_planned_mh": 0.0,
+                "total_actual_mh": 0.0,
+                "mh_variance": 0.0,
+                "total_ot_hours": 0.0,
+                "mh_progress_pct": 0,
+                "status_counts": {key: 0 for key in WORKFLOW_STATUS_ORDER},
+                "status_segments": [],
+                "deadline_risk": metrics["deadline_risk"],
+                "deadline_risk_label": metrics["deadline_risk_label"],
+                "risk_reasons": [],
             },
         )
         node["rfos"].append(rfo_row)
         node["open_rfo_count"] += 1 if metrics["is_open"] else 0
         node["waiting_count"] += 1 if metrics["is_waiting"] else 0
+        node["issue_count"] += 1 if metrics["has_issue"] else 0
+        node["revised_date_count"] += 1 if metrics["revised_date"] else 0
         node["transfer_pending_count"] += 1 if metrics["has_pending_transfer"] else 0
         node["critical_issue_count"] += 1 if metrics["has_critical_issue"] else 0
         node["stale_update_count"] += 1 if metrics["is_stale"] else 0
+        node["no_update_count"] += 1 if metrics["has_no_update"] or metrics["needs_check"] else 0
         node["ot_risk_count"] += 1 if metrics["has_ot_risk"] else 0
         node["manpower_risk_count"] += 1 if metrics["has_manpower_risk"] else 0
+        node["total_planned_mh"] = round(node["total_planned_mh"] + metrics["planned_mh"], 1)
+        node["total_actual_mh"] = round(node["total_actual_mh"] + metrics["mh"], 1)
+        node["total_ot_hours"] = round(node["total_ot_hours"] + metrics["ot_hours"], 1)
+        node["status_counts"][metrics["workflow_status_key"]] += 1
+        node["risk_reasons"].extend(metrics["risk_reasons"])
+        if _deadline_rank(metrics["deadline_risk"]) > _deadline_rank(node["deadline_risk"]):
+            node["deadline_risk"] = metrics["deadline_risk"]
+            node["deadline_risk_label"] = metrics["deadline_risk_label"]
         existing_deadline = node["target_ops_return"]
         candidate_deadline = metrics["effective_deadline"]
         if candidate_deadline and (existing_deadline is None or candidate_deadline < existing_deadline):
             node["target_ops_return"] = candidate_deadline
 
     aircraft = list(aircraft_map.values())
+    for node in aircraft:
+        node["mh_variance"] = round(node["total_actual_mh"] - node["total_planned_mh"], 1)
+        node["mh_progress_pct"] = (
+            round(node["total_actual_mh"] / node["total_planned_mh"] * 100, 1)
+            if node["total_planned_mh"]
+            else 0
+        )
+        node["status_segments"] = _status_segments(node["status_counts"])
+        node["risk_reasons"] = _unique(node["risk_reasons"])
     kpis = [
         {"label": "Active Aircraft", "value": len(aircraft)},
         {"label": "Open RFO", "value": sum(1 for item in all_rfos if item["is_open"])},
@@ -439,7 +640,7 @@ async def get_aircraft_control_board(
             "label": "Attendance / Manpower Risk",
             "value": sum(1 for item in all_rfos if item["has_manpower_risk"]),
         },
-        {"label": "Stale RFO", "value": sum(1 for item in all_rfos if item["is_stale"])},
+        {"label": "No update > 72h", "value": sum(1 for item in all_rfos if item["has_no_update"])},
         {
             "label": "Month Close Blockers",
             "value": sum(
@@ -510,20 +711,49 @@ async def build_rfo_workbench(
             "airline": aircraft.airline if aircraft else "",
             "monument": work_package.monument or work_package.title,
             "current_status": work_package.status,
+            "workflow_status_key": "NOT_STARTED",
+            "workflow_status_label": "Not Started",
             "current_shop_id": work_package.current_shop_id,
             "current_shop": "",
             "owner_label": "",
             "effective_deadline": _effective_deadline(work_package),
+            "effective_deadline_display": _display_date(_effective_deadline(work_package)),
+            "revised_date": work_package.revised_date,
+            "revised_date_display": _display_date(work_package.revised_date),
             "days_left": _days_left(_effective_deadline(work_package)),
             "mh": 0,
             "planned_mh": 0,
+            "mh_variance": 0,
+            "mh_progress_pct": 0,
             "ot_hours": 0,
             "issue_age_days": None,
             "pending_transfer_age_days": None,
             "last_confirmed": "-",
+            "last_confirmed_label": "Needs check",
             "update_staleness": "NO_CHECKIN",
+            "update_label": "Needs check",
             "assigned_technician_summary": "No assigned worker",
+            "risk_reasons": ["Needs check", "Manpower conflict"],
         }
+    detail_data = await build_rfo_analytics(db, work_package)
+    if detail_data.get("summary_strip"):
+        detail_data["summary_strip"]["revised_date"] = _display_date(work_package.revised_date)
+        detail_data["summary_strip"]["effective_deadline"] = _display_date(_effective_deadline(work_package))
+        detail_data["summary_strip"]["days_left"] = _days_left(_effective_deadline(work_package))
+    task_counts = (
+        ((detail_data.get("task_status_bar") or {}).get("counts"))
+        if detail_data.get("task_status_bar")
+        else {}
+    ) or {}
+    detail_data["status_segments"] = _status_segments(
+        {
+            "NOT_STARTED": int(task_counts.get("NOT_STARTED", 0)),
+            "IN_PROGRESS": int(task_counts.get("IN_PROGRESS", 0)),
+            "WAITING": int(task_counts.get("WAITING", 0)),
+            "COMPLETED": int(task_counts.get("COMPLETED", 0)),
+            "TRANSFER_PENDING": 1 if row.get("has_pending_transfer") else 0,
+        }
+    )
 
     events = (
         await db.execute(
@@ -587,6 +817,7 @@ async def build_rfo_workbench(
     ).all()
     return {
         "rfo": row,
+        "detail": detail_data,
         "timeline_events": event_items,
         "issues": [rfo_issue_to_dict(issue) for issue in issues],
         "transfers": [transfer_to_dict(transfer) for transfer in transfers],

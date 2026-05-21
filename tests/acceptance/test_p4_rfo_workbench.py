@@ -102,12 +102,12 @@ async def test_p4_workbench_drawer_sections_actions_and_event_timeline(async_cli
     assert resp.status_code == 200
     body = resp.text
     for label in (
-        "RFO Workbench",
-        "Summary",
-        "Timeline",
-        "Issues",
-        "Assignments / MH",
-        "Movement",
+        "RFO Detail",
+        "Status distribution",
+        "Efficiency Metrics",
+        "Active Blockers",
+        "Worker Allocation",
+        "Movement Timeline",
         "Audit",
         "Assign Owner",
         "Assign Technician",
@@ -121,7 +121,7 @@ async def test_p4_workbench_drawer_sections_actions_and_event_timeline(async_cli
     ):
         assert label in body
 
-    timeline = body.split('data-section="timeline"', 1)[1].split('data-section="issues"', 1)[0]
+    timeline = body.split('data-section="timeline"', 1)[1].split('data-detail-section="audit"', 1)[0]
     audit = body.split('data-section="audit"', 1)[1]
     assert "Timeline event from rfo_events" in timeline
     assert "Audit-only marker" not in timeline

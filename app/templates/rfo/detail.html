@@ -104,9 +104,12 @@
                 {{ item.status }}
               </span>
               {% if item.is_pending_transfer %}
-              <div class="flex gap-1 mt-2">
+              <div class="mt-2 space-y-1">
+                <input id="rfo-reject-reason-{{ item.transfer_request_id }}" class="inp h-8 text-[10px] text-left w-40" placeholder="Rejection reason">
+                <div class="flex gap-1 justify-end">
                 <button type="button" class="btn-outline btn-sm text-[10px]" onclick="acceptRfoTransfer({{ item.transfer_request_id }})">Accept</button>
                 <button type="button" class="btn-outline btn-sm text-[10px]" onclick="rejectRfoTransfer({{ item.transfer_request_id }})">Reject</button>
+                </div>
               </div>
               {% endif %}
             </div>
@@ -377,11 +380,16 @@ function acceptRfoTransfer(requestId) {
 }
 
 function rejectRfoTransfer(requestId) {
-  const reason = window.prompt('Rejection reason');
-  if (!reason || !reason.trim()) return;
+  const input = document.getElementById('rfo-reject-reason-' + requestId);
+  const reason = (input?.value || '').trim();
+  if (!reason) {
+    input?.focus();
+    alert('Enter a rejection reason before rejecting this transfer.');
+    return;
+  }
   rfoRequestJson('/api/rfo/transfer-requests/' + requestId + '/reject', {
     method: 'POST',
-    json: { rejection_reason: reason.trim() },
+    json: { rejection_reason: reason },
   }).then(reloadRfoPage).catch((err) => alert(err.message || 'Reject failed'));
 }
 

@@ -142,9 +142,9 @@ async def test_p4_aircraft_board_renders_aircraft_as_top_level_unit(async_client
         "Open RFO",
         "Waiting RFO",
         "Transfer Pending",
-        "OT Risk",
-        "Attendance / Manpower Risk",
-        "Stale RFO",
+        "Total OT hours",
+        "Risk reasons",
+        "No update > 72h",
         "Month Close Blockers",
     ):
         assert label in body
@@ -157,7 +157,7 @@ async def test_p4_aircraft_board_renders_aircraft_as_top_level_unit(async_client
         "Transfer status",
         "Deadline risk",
         "Owner",
-        "Stale status",
+        "Update status",
     ):
         assert label in body
     assert "9V-P4A" in body
@@ -168,8 +168,9 @@ async def test_p4_aircraft_board_renders_aircraft_as_top_level_unit(async_client
     assert "Test Supervisor" in body
     assert "Material shortage" in body
     assert "Pending transfer" in body
-    assert "Stale" in body
-    assert "Confirm update" in body
+    assert "No update > 72h" in body
+    assert "Stale" not in body
+    assert "Accept / Reject transfer" in body
 
 
 @pytest.mark.asyncio
@@ -196,6 +197,5 @@ async def test_p4_legacy_rfo_path_opens_aircraft_control_drawer(async_client, db
     assert "Aircraft Control" in body
     assert 'id="rfo-workbench-drawer"' in body
     assert f'data-active-rfo-id="{ids["work_package_id"]}"' in body
-    assert "RFO Workbench" in body
+    assert "RFO Detail" in body
     assert "Meeting action captured" in body
-    assert "RFO Detail" not in body

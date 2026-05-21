@@ -80,7 +80,7 @@ async def test_rfo_id_legacy_alias_opens_aircraft_control_with_drawer(async_clie
     resp = await async_client.get(f"/rfo/{rfo_id}")
     assert resp.status_code == 200
     assert "Aircraft Board" in resp.text
-    assert "RFO Workbench" in resp.text
+    assert "RFO Detail" in resp.text
     assert f'data-active-rfo-id="{rfo_id}"' in resp.text
 
 
