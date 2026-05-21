@@ -1,0 +1,266 @@
+{
+  "generated_at": "2026-05-20T15:24:18+00:00",
+  "repository_root": "/Users/paul/Documents/SIAEC_ERP",
+  "schema_version": 1,
+  "test_file_count": 32,
+  "test_files": [
+    {
+      "path": "tests/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "skip_marker_count": 0,
+      "test_function_count": 0,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/acceptance/test_p0_baseline_contract.py",
+      "sha256": "19b467df059a9ef5be631283059e8fae9eb6756e6ef93bbe429ae016dd33e068",
+      "size_bytes": 4306,
+      "skip_marker_count": 0,
+      "test_function_count": 6,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/conftest.py",
+      "sha256": "6a7351cc3f61aafd6625ef5ce643fbad049979ad84da7743bbf50bcf8547aea8",
+      "size_bytes": 7484,
+      "skip_marker_count": 0,
+      "test_function_count": 0,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_audit.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "skip_marker_count": 0,
+      "test_function_count": 0,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_auth.py",
+      "sha256": "d2c72442f525d43dfc2193b31decfcace40e8b88bbcc71bbdc2ce51b8a85b850",
+      "size_bytes": 2568,
+      "skip_marker_count": 0,
+      "test_function_count": 8,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_concurrency.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "skip_marker_count": 0,
+      "test_function_count": 0,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_config.py",
+      "sha256": "c65125894bf12009b8f18dbc9aa89b55a15cb405731836d8d084b0054253c140",
+      "size_bytes": 13009,
+      "skip_marker_count": 0,
+      "test_function_count": 21,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_erp_v2_schema.py",
+      "sha256": "6409b167955fc69ff6bea63c96da010ab700ff9c257eb8f46a698add4424b05b",
+      "size_bytes": 5781,
+      "skip_marker_count": 0,
+      "test_function_count": 2,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_migration.py",
+      "sha256": "b4a7dcad7d9f3a8defbe7c781db1569230ae6949b40e40a86de53bb2ed779533",
+      "size_bytes": 2588,
+      "skip_marker_count": 1,
+      "test_function_count": 5,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_migration_002.py",
+      "sha256": "995c802ae8cbd4b411d91866b85436047ce6cd1f2830bd3555b8091e7b3f63fa",
+      "size_bytes": 14557,
+      "skip_marker_count": 0,
+      "test_function_count": 15,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_ot.py",
+      "sha256": "21d05496bf7764e9eb9e291fb12ce7a1ab354ff23b7b6bed8b8970c6099e2439",
+      "size_bytes": 15024,
+      "skip_marker_count": 0,
+      "test_function_count": 27,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_phase2_attendance_notifications.py",
+      "sha256": "a5065bd4278dfa46ce804ea0e296354179ce8894b0b3456975491fab7938805c",
+      "size_bytes": 34478,
+      "skip_marker_count": 0,
+      "test_function_count": 22,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_reference.py",
+      "sha256": "f3a4a5b80dee08785bdd2bab327b7369166ace07d80c7f6962b639769582215f",
+      "size_bytes": 10349,
+      "skip_marker_count": 0,
+      "test_function_count": 14,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_reporting_views.py",
+      "sha256": "bae712fffc9af01ec9e66fe00df318a1c88577bf869d8057b606fb874fdbdc0a",
+      "size_bytes": 19801,
+      "skip_marker_count": 0,
+      "test_function_count": 42,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_shop_access.py",
+      "sha256": "aab6b33f2f39616b2968d952a4990920e8c8016a44bd7b987ab6fb2d5ce75726",
+      "size_bytes": 3228,
+      "skip_marker_count": 0,
+      "test_function_count": 3,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_shops.py",
+      "sha256": "cea13892fb8cd0e7de1f1f37d80d35893e561b8651ba4b97b257332a7606a9ca",
+      "size_bytes": 22350,
+      "skip_marker_count": 0,
+      "test_function_count": 36,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_stats_rfo.py",
+      "sha256": "a150d6a21e7e179535c8d8bf32df91ec96babf70582c8ec1a3ae852d7a027697",
+      "size_bytes": 88422,
+      "skip_marker_count": 0,
+      "test_function_count": 107,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_step2_services.py",
+      "sha256": "7d64c82e3e1c57d99fe865687ccbf3c2f46a80098285b9ef2d04a72b87b8852f",
+      "size_bytes": 15065,
+      "skip_marker_count": 0,
+      "test_function_count": 7,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_step3_dashboard.py",
+      "sha256": "9c3c5100fd5096a1d57aabe51086117a76935bdf51d8836f26d38b8ff37a823c",
+      "size_bytes": 2674,
+      "skip_marker_count": 0,
+      "test_function_count": 1,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_step3_data_entry.py",
+      "sha256": "add2a885c0d0b50ce79b7ce08fc290890cdf106ee7783ab4088be48bbf58e426",
+      "size_bytes": 5369,
+      "skip_marker_count": 0,
+      "test_function_count": 4,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_step3_local_login.py",
+      "sha256": "2d32131c2eebbdb5fe8fa4b279c16c5b6ffa5be713d5e301af3cf0fb1eb9ea70",
+      "size_bytes": 1136,
+      "skip_marker_count": 0,
+      "test_function_count": 3,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_step3_reference_data.py",
+      "sha256": "7a4bc065a4ccf3eaf0a8af0de886bda36f6da6cb62b60206f507a22bfa12a56e",
+      "size_bytes": 5144,
+      "skip_marker_count": 0,
+      "test_function_count": 3,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_step3_rfo_tracking.py",
+      "sha256": "11d80738ac75c2084b3d1b72daf03d53ea2bb314492bf179738ec03674f3fbc4",
+      "size_bytes": 2756,
+      "skip_marker_count": 0,
+      "test_function_count": 1,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_step3_task_manager.py",
+      "sha256": "904df4a76af9d6cfaf07f34befa9b8ca1fcfd60239a9eb91af17b1f863844531",
+      "size_bytes": 3041,
+      "skip_marker_count": 0,
+      "test_function_count": 3,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_step4_period_locks.py",
+      "sha256": "4b1b0a51c49892ad96d25ba8c9f3b12559c885b92ba0b483926ebd1e180421ea",
+      "size_bytes": 8323,
+      "skip_marker_count": 0,
+      "test_function_count": 4,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_step5_month_close.py",
+      "sha256": "f3cff8ec16a1098b88e67a57206b6127108f796835a5c1561435aa5ef6cd4eda",
+      "size_bytes": 7109,
+      "skip_marker_count": 0,
+      "test_function_count": 3,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_task_core.py",
+      "sha256": "6b0b2f8b68bc8c8206e3889e828aa7f4017b4d44386657fe89e7391799891e51",
+      "size_bytes": 27386,
+      "skip_marker_count": 0,
+      "test_function_count": 29,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_task_export_distribution.py",
+      "sha256": "8354ee2308b63e52ff1db83defe0b03f3aa7bab576f98565e3d1ffc6c37adf61",
+      "size_bytes": 21487,
+      "skip_marker_count": 0,
+      "test_function_count": 28,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_task_lifecycle.py",
+      "sha256": "c87147b8ddbf065c64cf6a636b7c89fe55add0f972f1e0c53aaee0c3e7403afa",
+      "size_bytes": 16168,
+      "skip_marker_count": 0,
+      "test_function_count": 13,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_tasks.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "skip_marker_count": 0,
+      "test_function_count": 0,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_ui_alignment.py",
+      "sha256": "bfc5117f46aeb22a18cf829c2530a04a3bc297685421a091d7f0a8d797a5c784",
+      "size_bytes": 53787,
+      "skip_marker_count": 0,
+      "test_function_count": 53,
+      "xfail_marker_count": 0
+    },
+    {
+      "path": "tests/test_users.py",
+      "sha256": "0bf75c96830c2ae7987ca8ec2f34e2d88588649640eeae64ad8ac4a97af681bc",
+      "size_bytes": 10034,
+      "skip_marker_count": 0,
+      "test_function_count": 20,
+      "xfail_marker_count": 0
+    }
+  ],
+  "test_function_count": 480,
+  "tests_root": "tests"
+}

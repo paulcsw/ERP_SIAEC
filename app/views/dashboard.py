@@ -134,10 +134,11 @@ def _ctx(request, user, **kw):
 
 @router.get("/")
 async def root_redirect():
-    """Redirect root to dashboard (post-login landing page)."""
+    """Redirect root to the existing dashboard compatibility alias."""
     return RedirectResponse("/dashboard", status_code=302)
 
 
+@router.get("/control/aircraft")
 @router.get("/dashboard")
 async def dashboard_page(
     request: Request,

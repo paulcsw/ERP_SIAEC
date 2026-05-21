@@ -342,6 +342,8 @@ def _is_htmx_request(request: Request) -> bool:
 @router.get("/ot/new")
 async def ot_submit_page(
     request: Request,
+    work_package_id: int | None = Query(None),
+    shop_id: int | None = Query(None),
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -384,6 +386,8 @@ async def ot_submit_page(
             roster_scope_label=roster_scope_label,
             is_sup_or_admin=is_sup_or_admin,
             rfo_options=rfo_options,
+            selected_work_package_id=work_package_id,
+            selected_shop_id=shop_id,
             today=today.isoformat(),
         ),
     )
@@ -391,6 +395,7 @@ async def ot_submit_page(
 
 # ?? Desktop: /ot ??List + Mobile segment shell ??????????????????????
 
+@router.get("/floor/ot")
 @router.get("/ot")
 async def ot_list_page(
     request: Request,

@@ -9,7 +9,7 @@
       <h1 class="text-lg font-semibold text-navy-900">Dashboard</h1>
       <p class="text-xs text-surf-400 mt-0.5">CIS &middot; {{ dashboard_scope_label or current_user.team or 'All Shops' }} &middot; {{ month_label }}</p>
     </div>
-    <form method="get" action="/dashboard" class="shrink-0">
+    <form method="get" action="/control/aircraft" class="shrink-0">
       <select name="shop_id" class="inp h-8 text-xs min-w-[160px]" onchange="submitDashboardShopFilter(this)"{% if shop_select_disabled %} disabled{% endif %}>
         {% if not shop_select_disabled %}
         <option value="">All Shops</option>
@@ -104,7 +104,7 @@
           <h3 class="font-semibold text-sm text-navy-900">Aircraft-RFO Progress</h3>
           <p class="text-[11px] text-surf-400">Aircraft tree &middot; active RFO status</p>
         </div>
-        <a href="/rfo" class="btn-outline btn-sm text-xs">View all</a>
+        <a href="/control/queues" class="btn-outline btn-sm text-xs">View all</a>
       </div>
       <div id="dashboard-rfo-scroll" class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2.5">
         {% for aircraft in rfo_tree %}
@@ -118,7 +118,9 @@
           </div>
           <div class="divide-y divide-surf-100">
             {% for rfo in aircraft.rfos %}
-            <a href="/rfo/{{ rfo.work_package_id }}" class="block px-3 py-2.5 hover:bg-surf-50 transition-colors">
+            <a href="/control/aircraft?rfo_id={{ rfo.work_package_id }}"
+               data-compat-route="/rfo/{{ rfo.work_package_id }}"
+               class="block px-3 py-2.5 hover:bg-surf-50 transition-colors">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 min-w-0">
@@ -189,7 +191,7 @@
         <div class="flex justify-between"><span class="text-surf-400">This month total</span><span class="font-semibold">{{ month_total_hours }}h</span></div>
         <div class="flex justify-between"><span class="text-surf-400">Rejected</span><span class="font-semibold text-st-red">{{ pipeline_rejected }}</span></div>
         <div class="flex justify-between"><span class="text-surf-400">Avg turnaround</span><span class="font-semibold">{{ avg_turnaround }}h</span></div>
-        <a href="/stats/ot" class="btn-primary w-full btn-sm text-center text-xs mt-2 inline-block">View Full Report &rarr;</a>
+        <a href="/control/manpower" class="btn-primary w-full btn-sm text-center text-xs mt-2 inline-block">View Full Report &rarr;</a>
       </div>
     </div>
   </div>
@@ -198,7 +200,7 @@
 <script>
 function submitDashboardShopFilter(select) {
   if (!select.value) {
-    window.location.href = '/dashboard';
+    window.location.href = '/control/aircraft';
     return;
   }
   select.form.submit();

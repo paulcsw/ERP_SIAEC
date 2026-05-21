@@ -114,6 +114,7 @@ def create_app() -> FastAPI:
     from app.api.attendance import router as attendance_router
     from app.api.daily_assignments import router as daily_assignments_router
     from app.api.periods import router as periods_router
+    from app.api.workshop_checkin import router as workshop_checkin_router
     from app.api.notifications import router as notifications_router
     from app.api.background_jobs import router as background_jobs_router
     from app.views.dashboard import router as dashboard_router
@@ -127,6 +128,7 @@ def create_app() -> FastAPI:
     from app.views.admin import router as admin_views_router
     from app.views.attendance import router as attendance_views_router
     from app.views.notifications import router as notification_views_router
+    from app.views.product_shell import router as product_shell_router
 
     app.include_router(auth_router)
     app.include_router(admin_api_router)
@@ -141,6 +143,7 @@ def create_app() -> FastAPI:
     app.include_router(attendance_router)
     app.include_router(daily_assignments_router)
     app.include_router(periods_router)
+    app.include_router(workshop_checkin_router)
     app.include_router(notifications_router)
     app.include_router(background_jobs_router)
     app.include_router(stats_router)
@@ -153,6 +156,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_views_router)
     app.include_router(attendance_views_router)
     app.include_router(notification_views_router)
+    app.include_router(product_shell_router)
 
     # ── Middleware (last added = outermost in Starlette) ──────────
     # Execution order: Session → CSRF → RateLimit → handler

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Data Entry - CIS ERP{% endblock %}
-{% block breadcrumb %}Tasks &rsaquo; Data Entry{% endblock %}
+{% block title %}{{ entry_title | default('Data Entry') }} - CIS ERP{% endblock %}
+{% block breadcrumb %}{{ entry_breadcrumb | default('Tasks &rsaquo; Data Entry') | safe }}{% endblock %}
 
 {% block head %}
 <style>
@@ -49,7 +49,7 @@
           onsubmit="event.preventDefault(); refreshTaskEntry({ search: (this.elements.search.value || '').trim(), ac: '', edit: '' });">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-base font-semibold text-navy-900">My Assigned Tasks</h2>
+          <h2 class="text-base font-semibold text-navy-900">{{ entry_heading | default('My Assigned Tasks') }}</h2>
           <p class="text-xs text-surf-400 mt-0.5">{{ shop_context or 'All Shops' }}</p>
         </div>
         <div class="w-32 shrink-0">
@@ -451,6 +451,7 @@ var TASK_ENTRY_CSRF = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
 var TASK_ENTRY_WORKERS_BY_SHOP = {{ workers_by_shop | tojson }};
 var taskEntryActionInFlight = false;
 var taskEntryPendingScrollState = null;
+const taskEntryBasePath = {{ entry_base_path | default('/tasks/entry') | tojson }};
 
 function setTaskEntryButtonBusy(button, busy, busyText) {
   if (!button) return;
@@ -561,7 +562,7 @@ function refreshTaskEntry(overrides = {}, options = {}) {
     params.delete('edit');
   }
   const query = params.toString() ? '?' + params.toString() : '';
-  htmx.ajax('GET', '/tasks/entry' + query, {
+  htmx.ajax('GET', taskEntryBasePath + query, {
     target: '#task-entry-content',
     swap: 'innerHTML',
     select: '#task-entry-content > *',
@@ -581,7 +582,7 @@ function syncTaskEntryUrl(mutator) {
   const params = new URLSearchParams(window.location.search || '');
   mutator(params);
   const query = params.toString() ? '?' + params.toString() : '';
-  window.history.replaceState({}, '', '/tasks/entry' + query);
+  window.history.replaceState({}, '', taskEntryBasePath + query);
 }
 
 function closeDesktopEditor() {

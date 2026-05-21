@@ -148,6 +148,7 @@ async def _render_attendance_page(
     )
 
 
+@router.get("/floor/attendance")
 @router.get("/attendance")
 async def attendance_page(
     request: Request,

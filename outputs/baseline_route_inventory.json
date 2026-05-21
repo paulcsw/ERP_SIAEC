@@ -1,0 +1,1304 @@
+{
+  "generated_at": "2026-05-20T15:24:18+00:00",
+  "repository_root": "/Users/paul/Documents/SIAEC_ERP",
+  "route_count": 144,
+  "routes": [
+    {
+      "endpoint": "app.views.dashboard.root_redirect",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "root_redirect",
+      "path": "/"
+    },
+    {
+      "endpoint": "app.views.ot.ot_approve_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_approve_page",
+      "path": "/admin/ot-approve"
+    },
+    {
+      "endpoint": "app.views.admin.admin_reference_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_reference_page",
+      "path": "/admin/reference"
+    },
+    {
+      "endpoint": "app.views.tasks.settings_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "settings_page",
+      "path": "/admin/settings"
+    },
+    {
+      "endpoint": "app.views.admin.admin_shop_access_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_shop_access_page",
+      "path": "/admin/shop-access"
+    },
+    {
+      "endpoint": "app.views.admin.admin_shops_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_shops_page",
+      "path": "/admin/shops"
+    },
+    {
+      "endpoint": "app.views.admin.admin_users_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "admin_users_page",
+      "path": "/admin/users"
+    },
+    {
+      "endpoint": "app.api.admin.reset_user_password",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "reset_user_password",
+      "path": "/api/admin/users/{user_id}/password-reset"
+    },
+    {
+      "endpoint": "app.api.reference.list_aircraft",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_aircraft",
+      "path": "/api/aircraft"
+    },
+    {
+      "endpoint": "app.api.reference.create_aircraft",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_aircraft",
+      "path": "/api/aircraft"
+    },
+    {
+      "endpoint": "app.api.reference.update_aircraft",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_aircraft",
+      "path": "/api/aircraft/{aircraft_id}"
+    },
+    {
+      "endpoint": "app.api.attendance.list_absence_reasons",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_absence_reasons",
+      "path": "/api/attendance/absence-reasons"
+    },
+    {
+      "endpoint": "app.api.attendance.apply_attendance_daily_action",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "apply_attendance_daily_action",
+      "path": "/api/attendance/daily-actions"
+    },
+    {
+      "endpoint": "app.api.attendance.list_attendance_events",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_attendance_events",
+      "path": "/api/attendance/events"
+    },
+    {
+      "endpoint": "app.api.attendance.create_attendance_event",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_attendance_event",
+      "path": "/api/attendance/events"
+    },
+    {
+      "endpoint": "app.api.attendance.update_attendance_event",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_attendance_event",
+      "path": "/api/attendance/events/{event_id}"
+    },
+    {
+      "endpoint": "app.api.attendance.void_attendance_event",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "void_attendance_event",
+      "path": "/api/attendance/events/{event_id}/void"
+    },
+    {
+      "endpoint": "app.api.attendance.export_attendance",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "export_attendance",
+      "path": "/api/attendance/export"
+    },
+    {
+      "endpoint": "app.api.attendance.generate_default_roster",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "generate_default_roster",
+      "path": "/api/attendance/generate-default-roster"
+    },
+    {
+      "endpoint": "app.api.attendance.import_attendance",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "import_attendance",
+      "path": "/api/attendance/import"
+    },
+    {
+      "endpoint": "app.api.attendance.import_manpower_roster",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "import_manpower_roster",
+      "path": "/api/attendance/import-manpower"
+    },
+    {
+      "endpoint": "app.api.attendance.get_attendance_roster",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_attendance_roster",
+      "path": "/api/attendance/roster"
+    },
+    {
+      "endpoint": "app.api.attendance.list_roster_teams",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_roster_teams",
+      "path": "/api/attendance/roster-teams"
+    },
+    {
+      "endpoint": "app.api.attendance.update_roster_team",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_roster_team",
+      "path": "/api/attendance/roster-teams/{access_id}"
+    },
+    {
+      "endpoint": "app.api.attendance.list_shift_assignments",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_shift_assignments",
+      "path": "/api/attendance/shift-assignments"
+    },
+    {
+      "endpoint": "app.api.attendance.create_shift_assignment",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_shift_assignment",
+      "path": "/api/attendance/shift-assignments"
+    },
+    {
+      "endpoint": "app.api.attendance.update_shift_assignment",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_shift_assignment",
+      "path": "/api/attendance/shift-assignments/{assignment_id}"
+    },
+    {
+      "endpoint": "app.api.attendance.list_shift_templates",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_shift_templates",
+      "path": "/api/attendance/shift-templates"
+    },
+    {
+      "endpoint": "app.api.attendance.create_shift_template",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_shift_template",
+      "path": "/api/attendance/shift-templates"
+    },
+    {
+      "endpoint": "app.api.attendance.update_shift_template",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_shift_template",
+      "path": "/api/attendance/shift-templates/{template_id}"
+    },
+    {
+      "endpoint": "app.api.attendance.list_shift_swaps",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_shift_swaps",
+      "path": "/api/attendance/swaps"
+    },
+    {
+      "endpoint": "app.api.attendance.create_shift_swap",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_shift_swap",
+      "path": "/api/attendance/swaps"
+    },
+    {
+      "endpoint": "app.api.attendance.approve_shift_swap",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "approve_shift_swap",
+      "path": "/api/attendance/swaps/{swap_id}/approve"
+    },
+    {
+      "endpoint": "app.api.attendance.reject_shift_swap",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "reject_shift_swap",
+      "path": "/api/attendance/swaps/{swap_id}/reject"
+    },
+    {
+      "endpoint": "app.api.auth.local_change_password",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "local_change_password",
+      "path": "/api/auth/change-password"
+    },
+    {
+      "endpoint": "app.api.auth.local_login",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "local_login",
+      "path": "/api/auth/local-login"
+    },
+    {
+      "endpoint": "app.api.auth.me",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "me",
+      "path": "/api/auth/me"
+    },
+    {
+      "endpoint": "app.api.background_jobs.list_background_job_runs",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_background_job_runs",
+      "path": "/api/background-jobs/runs"
+    },
+    {
+      "endpoint": "app.api.config.list_configs",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_configs",
+      "path": "/api/config"
+    },
+    {
+      "endpoint": "app.api.config.update_configs",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_configs",
+      "path": "/api/config"
+    },
+    {
+      "endpoint": "app.api.config.get_config",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_config",
+      "path": "/api/config/{key}"
+    },
+    {
+      "endpoint": "app.api.daily_assignments.available_users",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "available_users",
+      "path": "/api/daily-assignments/available-users"
+    },
+    {
+      "endpoint": "app.api.notifications.list_notification_deliveries",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_notification_deliveries",
+      "path": "/api/notifications/deliveries"
+    },
+    {
+      "endpoint": "app.api.notifications.list_notification_recipients",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_notification_recipients",
+      "path": "/api/notifications/recipients"
+    },
+    {
+      "endpoint": "app.api.notifications.send_user_notification",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "send_user_notification",
+      "path": "/api/notifications/send"
+    },
+    {
+      "endpoint": "app.api.notifications.notification_status",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "notification_status",
+      "path": "/api/notifications/status"
+    },
+    {
+      "endpoint": "app.api.notifications.send_test_notification",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "send_test_notification",
+      "path": "/api/notifications/test"
+    },
+    {
+      "endpoint": "app.api.ot.list_ot",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_ot",
+      "path": "/api/ot"
+    },
+    {
+      "endpoint": "app.api.ot.submit_ot",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "submit_ot",
+      "path": "/api/ot"
+    },
+    {
+      "endpoint": "app.api.ot.export_ot_csv",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "export_ot_csv",
+      "path": "/api/ot/export/csv"
+    },
+    {
+      "endpoint": "app.api.ot.get_ot_detail",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "get_ot_detail",
+      "path": "/api/ot/{ot_id}"
+    },
+    {
+      "endpoint": "app.api.ot.approve_ot",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "approve_ot",
+      "path": "/api/ot/{ot_id}/approve"
+    },
+    {
+      "endpoint": "app.api.ot.cancel_ot",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "cancel_ot",
+      "path": "/api/ot/{ot_id}/cancel"
+    },
+    {
+      "endpoint": "app.api.ot.endorse_ot",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "endorse_ot",
+      "path": "/api/ot/{ot_id}/endorse"
+    },
+    {
+      "endpoint": "app.api.periods.current_period",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "current_period",
+      "path": "/api/periods/current"
+    },
+    {
+      "endpoint": "app.api.periods.month_close_confirm",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "month_close_confirm",
+      "path": "/api/periods/month-close/confirm"
+    },
+    {
+      "endpoint": "app.api.periods.month_close_preview",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "month_close_preview",
+      "path": "/api/periods/month-close/preview"
+    },
+    {
+      "endpoint": "app.api.periods.archive_summary",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "archive_summary",
+      "path": "/api/periods/{period_id}/archive-summary"
+    },
+    {
+      "endpoint": "app.api.reference.import_csv",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "import_csv",
+      "path": "/api/reference/import/csv"
+    },
+    {
+      "endpoint": "app.api.rfo.accept_transfer_request",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "accept_transfer_request",
+      "path": "/api/rfo/transfer-requests/{request_id}/accept"
+    },
+    {
+      "endpoint": "app.api.rfo.reject_transfer_request",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "reject_transfer_request",
+      "path": "/api/rfo/transfer-requests/{request_id}/reject"
+    },
+    {
+      "endpoint": "app.api.rfo.rfo_tree",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "rfo_tree",
+      "path": "/api/rfo/tree"
+    },
+    {
+      "endpoint": "app.api.rfo.rfo_blockers",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "rfo_blockers",
+      "path": "/api/rfo/{work_package_id}/blockers"
+    },
+    {
+      "endpoint": "app.api.rfo.rfo_burndown",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "rfo_burndown",
+      "path": "/api/rfo/{work_package_id}/burndown"
+    },
+    {
+      "endpoint": "app.api.rfo.rfo_metrics",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "rfo_metrics",
+      "path": "/api/rfo/{work_package_id}/metrics"
+    },
+    {
+      "endpoint": "app.api.rfo.rfo_summary",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "rfo_summary",
+      "path": "/api/rfo/{work_package_id}/summary"
+    },
+    {
+      "endpoint": "app.api.rfo.rfo_timeline",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "rfo_timeline",
+      "path": "/api/rfo/{work_package_id}/timeline"
+    },
+    {
+      "endpoint": "app.api.rfo.create_transfer_request",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_transfer_request",
+      "path": "/api/rfo/{work_package_id}/transfer-requests"
+    },
+    {
+      "endpoint": "app.api.rfo.rfo_worker_allocation",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "rfo_worker_allocation",
+      "path": "/api/rfo/{work_package_id}/worker-allocation"
+    },
+    {
+      "endpoint": "app.api.shop_access.list_shop_access",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_shop_access",
+      "path": "/api/shop-access"
+    },
+    {
+      "endpoint": "app.api.shop_access.create_shop_access",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_shop_access",
+      "path": "/api/shop-access"
+    },
+    {
+      "endpoint": "app.api.shop_access.delete_shop_access",
+      "include_in_schema": true,
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_shop_access",
+      "path": "/api/shop-access/{access_id}"
+    },
+    {
+      "endpoint": "app.api.shop_access.update_shop_access",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_shop_access",
+      "path": "/api/shop-access/{access_id}"
+    },
+    {
+      "endpoint": "app.api.reference.list_shop_streams",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_shop_streams",
+      "path": "/api/shop-streams"
+    },
+    {
+      "endpoint": "app.api.reference.create_shop_stream",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_shop_stream",
+      "path": "/api/shop-streams"
+    },
+    {
+      "endpoint": "app.api.reference.update_shop_stream",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_shop_stream",
+      "path": "/api/shop-streams/{ss_id}"
+    },
+    {
+      "endpoint": "app.api.shops.list_shops",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_shops",
+      "path": "/api/shops"
+    },
+    {
+      "endpoint": "app.api.shops.create_shop",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_shop",
+      "path": "/api/shops"
+    },
+    {
+      "endpoint": "app.api.shops.update_shop",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_shop",
+      "path": "/api/shops/{shop_id}"
+    },
+    {
+      "endpoint": "app.api.stats.ot_by_reason",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_by_reason",
+      "path": "/api/stats/ot-by-reason"
+    },
+    {
+      "endpoint": "app.api.stats.ot_monthly_usage",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_monthly_usage",
+      "path": "/api/stats/ot-monthly-usage"
+    },
+    {
+      "endpoint": "app.api.stats.ot_summary",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_summary",
+      "path": "/api/stats/ot-summary"
+    },
+    {
+      "endpoint": "app.api.stats.ot_weekly_trend",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_weekly_trend",
+      "path": "/api/stats/ot-weekly-trend"
+    },
+    {
+      "endpoint": "app.api.tasks.create_task",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_task",
+      "path": "/api/tasks"
+    },
+    {
+      "endpoint": "app.api.tasks.bulk_assign",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "bulk_assign",
+      "path": "/api/tasks/bulk-assign"
+    },
+    {
+      "endpoint": "app.api.tasks.export_csv",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "export_csv",
+      "path": "/api/tasks/export/csv"
+    },
+    {
+      "endpoint": "app.api.tasks.import_tasks",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "import_tasks",
+      "path": "/api/tasks/import"
+    },
+    {
+      "endpoint": "app.api.tasks.import_confirm",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "import_confirm",
+      "path": "/api/tasks/import/confirm"
+    },
+    {
+      "endpoint": "app.api.tasks.init_week_endpoint",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "init_week_endpoint",
+      "path": "/api/tasks/init-week"
+    },
+    {
+      "endpoint": "app.api.tasks.list_snapshots",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_snapshots",
+      "path": "/api/tasks/snapshots"
+    },
+    {
+      "endpoint": "app.api.tasks.batch_update_snapshots",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "batch_update_snapshots",
+      "path": "/api/tasks/snapshots/batch"
+    },
+    {
+      "endpoint": "app.api.tasks.update_snapshot",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_snapshot",
+      "path": "/api/tasks/snapshots/{snapshot_id}"
+    },
+    {
+      "endpoint": "app.api.tasks.soft_delete_snapshot",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "soft_delete_snapshot",
+      "path": "/api/tasks/snapshots/{snapshot_id}/delete"
+    },
+    {
+      "endpoint": "app.api.tasks.restore_snapshot",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "restore_snapshot",
+      "path": "/api/tasks/snapshots/{snapshot_id}/restore"
+    },
+    {
+      "endpoint": "app.api.tasks.assign_task",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "assign_task",
+      "path": "/api/tasks/{task_id}/assign"
+    },
+    {
+      "endpoint": "app.api.tasks.assign_worker",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "assign_worker",
+      "path": "/api/tasks/{task_id}/assign-worker"
+    },
+    {
+      "endpoint": "app.api.tasks.deactivate_task",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "deactivate_task",
+      "path": "/api/tasks/{task_id}/deactivate"
+    },
+    {
+      "endpoint": "app.api.tasks.reactivate_task",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "reactivate_task",
+      "path": "/api/tasks/{task_id}/reactivate"
+    },
+    {
+      "endpoint": "app.api.users.list_users",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_users",
+      "path": "/api/users"
+    },
+    {
+      "endpoint": "app.api.users.create_user",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_user",
+      "path": "/api/users"
+    },
+    {
+      "endpoint": "app.api.users.delete_user",
+      "include_in_schema": true,
+      "methods": [
+        "DELETE"
+      ],
+      "name": "delete_user",
+      "path": "/api/users/{user_id}"
+    },
+    {
+      "endpoint": "app.api.users.update_user",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_user",
+      "path": "/api/users/{user_id}"
+    },
+    {
+      "endpoint": "app.api.users.deactivate_user",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "deactivate_user",
+      "path": "/api/users/{user_id}/deactivate"
+    },
+    {
+      "endpoint": "app.api.users.reactivate_user",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "reactivate_user",
+      "path": "/api/users/{user_id}/reactivate"
+    },
+    {
+      "endpoint": "app.api.reference.list_work_packages",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "list_work_packages",
+      "path": "/api/work-packages"
+    },
+    {
+      "endpoint": "app.api.reference.create_work_package",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "create_work_package",
+      "path": "/api/work-packages"
+    },
+    {
+      "endpoint": "app.api.reference.update_work_package",
+      "include_in_schema": true,
+      "methods": [
+        "PATCH"
+      ],
+      "name": "update_work_package",
+      "path": "/api/work-packages/{wp_id}"
+    },
+    {
+      "endpoint": "app.views.attendance.attendance_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "attendance_page",
+      "path": "/attendance"
+    },
+    {
+      "endpoint": "app.views.attendance.attendance_admin_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "attendance_admin_page",
+      "path": "/attendance/admin"
+    },
+    {
+      "endpoint": "app.api.auth.auth_callback",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "auth_callback",
+      "path": "/auth/callback"
+    },
+    {
+      "endpoint": "app.views.dashboard.dashboard_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "dashboard_page",
+      "path": "/dashboard"
+    },
+    {
+      "endpoint": "fastapi.applications.swagger_ui_html",
+      "include_in_schema": false,
+      "methods": [
+        "GET"
+      ],
+      "name": "swagger_ui_html",
+      "path": "/docs"
+    },
+    {
+      "endpoint": "fastapi.applications.swagger_ui_redirect",
+      "include_in_schema": false,
+      "methods": [
+        "GET"
+      ],
+      "name": "swagger_ui_redirect",
+      "path": "/docs/oauth2-redirect"
+    },
+    {
+      "endpoint": "app.main.favicon",
+      "include_in_schema": false,
+      "methods": [
+        "GET"
+      ],
+      "name": "favicon",
+      "path": "/favicon.ico"
+    },
+    {
+      "endpoint": "app.main.health",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "health",
+      "path": "/health"
+    },
+    {
+      "endpoint": "app.api.auth.login",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "login",
+      "path": "/login"
+    },
+    {
+      "endpoint": "app.api.auth.azure_login",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "azure_login",
+      "path": "/login/azure"
+    },
+    {
+      "endpoint": "app.api.auth.logout",
+      "include_in_schema": true,
+      "methods": [
+        "POST"
+      ],
+      "name": "logout",
+      "path": "/logout"
+    },
+    {
+      "endpoint": "app.views.more.more_index",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "more_index",
+      "path": "/more"
+    },
+    {
+      "endpoint": "app.views.more.more_account",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "more_account",
+      "path": "/more/account"
+    },
+    {
+      "endpoint": "app.views.more.more_font_size",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "more_font_size",
+      "path": "/more/font-size"
+    },
+    {
+      "endpoint": "app.views.more.more_help",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "more_help",
+      "path": "/more/help"
+    },
+    {
+      "endpoint": "app.views.more.more_rfo_summary",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "more_rfo_summary",
+      "path": "/more/rfo-summary"
+    },
+    {
+      "endpoint": "app.views.notifications.notifications_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "notifications_page",
+      "path": "/notifications"
+    },
+    {
+      "endpoint": "fastapi.applications.openapi",
+      "include_in_schema": false,
+      "methods": [
+        "GET"
+      ],
+      "name": "openapi",
+      "path": "/openapi.json"
+    },
+    {
+      "endpoint": "app.views.ot.ot_list_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_list_page",
+      "path": "/ot"
+    },
+    {
+      "endpoint": "app.views.ot.ot_mobile_detail",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_mobile_detail",
+      "path": "/ot/detail/{ot_id}"
+    },
+    {
+      "endpoint": "app.views.ot.ot_submit_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_submit_page",
+      "path": "/ot/new"
+    },
+    {
+      "endpoint": "app.views.ot.ot_segment",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_segment",
+      "path": "/ot/segment/{segment}"
+    },
+    {
+      "endpoint": "app.views.ot.ot_detail_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_detail_page",
+      "path": "/ot/{ot_id}"
+    },
+    {
+      "endpoint": "fastapi.applications.redoc_html",
+      "include_in_schema": false,
+      "methods": [
+        "GET"
+      ],
+      "name": "redoc_html",
+      "path": "/redoc"
+    },
+    {
+      "endpoint": "app.views.rfo.rfo_index",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "rfo_index",
+      "path": "/rfo"
+    },
+    {
+      "endpoint": "app.views.rfo.rfo_by_path",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "rfo_by_path",
+      "path": "/rfo/{work_package_id}"
+    },
+    {
+      "endpoint": "app.views.more.global_search",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "global_search",
+      "path": "/search"
+    },
+    {
+      "endpoint": "app.views.stats.ot_stats_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "ot_stats_page",
+      "path": "/stats/ot"
+    },
+    {
+      "endpoint": "app.views.tasks.task_manager_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "task_manager_page",
+      "path": "/tasks"
+    },
+    {
+      "endpoint": "app.views.tasks.task_entry_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "task_entry_page",
+      "path": "/tasks/entry"
+    },
+    {
+      "endpoint": "app.views.tasks.mobile_m1",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "mobile_m1",
+      "path": "/tasks/entry/mobile/m1"
+    },
+    {
+      "endpoint": "app.views.tasks.mobile_m2",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "mobile_m2",
+      "path": "/tasks/entry/mobile/m2"
+    },
+    {
+      "endpoint": "app.views.tasks.mobile_m3",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "mobile_m3",
+      "path": "/tasks/entry/mobile/m3"
+    },
+    {
+      "endpoint": "app.views.tasks.mobile_m4",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "mobile_m4",
+      "path": "/tasks/entry/mobile/m4"
+    },
+    {
+      "endpoint": "app.views.tasks.mobile_m5",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "mobile_m5",
+      "path": "/tasks/entry/mobile/m5"
+    },
+    {
+      "endpoint": "app.views.tasks.task_manager_detail_partial",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "task_manager_detail_partial",
+      "path": "/tasks/partials/detail"
+    },
+    {
+      "endpoint": "app.views.tasks.task_detail_page",
+      "include_in_schema": true,
+      "methods": [
+        "GET"
+      ],
+      "name": "task_detail_page",
+      "path": "/tasks/{task_id}"
+    }
+  ],
+  "schema_version": 1
+}

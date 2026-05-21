@@ -129,6 +129,7 @@ async def submit_single(
     reason_text: str | None,
     work_package_id: int | None,
     shop_stream_id: int | None,
+    allow_past_date: bool = False,
 ) -> OtRequest:
     """Create a single OT request with full validation.
 
@@ -144,7 +145,7 @@ async def submit_single(
         )
 
     # SSOT: OT can only be submitted for today/future.
-    if ot_date < date.today():
+    if ot_date < date.today() and not allow_past_date:
         raise APIError(
             422,
             "OT date must be today or in the future",
@@ -224,13 +225,14 @@ async def submit_bulk(
     reason_text: str | None,
     work_package_id: int | None,
     shop_stream_id: int | None,
+    allow_past_date: bool = False,
 ) -> dict:
     """Bulk OT submit. Returns {created: [...], skipped: [...]}."""
     if reason_code not in VALID_REASON_CODES:
         raise APIError(422, f"Invalid reason_code '{reason_code}'", "VALIDATION_ERROR", field="reason_code")
 
     # SSOT: OT can only be submitted for today/future.
-    if ot_date < date.today():
+    if ot_date < date.today() and not allow_past_date:
         raise APIError(
             422,
             "OT date must be today or in the future",

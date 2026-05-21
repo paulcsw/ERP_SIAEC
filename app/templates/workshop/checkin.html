@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}Workshop Check-in - CIS ERP{% endblock %}
+{% block breadcrumb %}Workshop Floor &rsaquo; Workshop Check-in{% endblock %}
+
+{% block head %}
+<style>
+.p3-shell{display:flex;flex-direction:column;gap:16px;padding:20px;min-height:100%}
+.p3-header{background:#fff;border-bottom:1px solid #dee4ed;padding:16px 20px}
+.p3-metric{background:#f8fafc;border:1px solid #dee4ed;border-radius:8px;padding:10px 12px}
+.p3-rfo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.p3-rfo-card{background:#fff;border:1px solid #dee4ed;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.p3-badge{display:inline-flex;align-items:center;min-height:24px;border-radius:999px;padding:0 9px;font-size:11px;font-weight:600}
+.p3-badge-ok{background:#ecf7f0;color:#2d7a4f}
+.p3-badge-stale{background:#fff4e2;color:#946300}
+.p3-badge-issue{background:#feecec;color:#b42318}
+.p3-badge-transfer{background:#eef2f7;color:#2e5a8a}
+.p3-action-chip{min-height:48px;border:1px solid #cfd8e5;border-radius:8px;background:#fff;color:#0f1f33;font-size:13px;font-weight:600;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,border-color .15s}
+.p3-action-chip:hover{background:#f5f7fa;border-color:#9fb0c7}
+.p3-action-primary{background:#0f1f33;color:#fff;border-color:#0f1f33}
+.p3-action-primary:hover{background:#1c3556;border-color:#1c3556}
+.p3-action-waiting{background:#fdf5e0;color:#8a6500;border-color:#e4c36a}
+.p3-field{border:1px solid #cfd8e5;border-radius:8px;background:#fff;padding:10px 12px;font-size:14px;width:100%}
+.p3-mobile-card{background:#fff;border:1px solid #dee4ed;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:12px}
+@media(max-width:767px){
+  .p3-shell{padding:14px;gap:12px}
+  .p3-header{padding:14px}
+  .p3-rfo-grid{display:flex;flex-direction:column;gap:12px}
+  .p3-desktop-only{display:none!important}
+  .p3-action-chip{width:100%}
+}
+@media(min-width:768px){
+  .p3-mobile-only{display:none!important}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p3-shell" id="p3-checkin-root">
+  <section class="p3-header">
+    <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <div>
+        <div class="text-xs uppercase tracking-wider text-surf-400 font-semibold">Workshop Floor</div>
+        <h1 class="text-2xl font-semibold text-navy-900 mt-1">Workshop Check-in</h1>
+        <div class="text-sm text-surf-500 mt-1">{{ workshop_label }} &middot; {{ today_label }} &middot; {{ supervisor_label }}</div>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 min-w-0">
+        <div class="p3-metric">
+          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Required check-ins</div>
+          <div class="text-xl font-semibold text-navy-900">{{ required_checkins }}</div>
+        </div>
+        <div class="p3-metric">
+          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Stale RFOs</div>
+          <div class="text-xl font-semibold text-navy-900">{{ stale_count }}</div>
+        </div>
+        <div class="p3-metric">
+          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Open issues</div>
+          <div class="text-xl font-semibold text-navy-900">{{ open_issue_count }}</div>
+        </div>
+        <div class="p3-metric">
+          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Transfers incoming</div>
+          <div class="text-xl font-semibold text-navy-900">{{ transfer_incoming_count }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <button type="button" class="p3-action-chip p3-action-primary"
+            data-bulk-no-change
+            data-work-package-ids='{{ checkin_rows | map(attribute="work_package_id") | list | tojson }}'>
+      No Change for All Visible
+    </button>
+    <div class="text-sm text-surf-500">Normal case: one tap. Details appear only for exceptions.</div>
+  </div>
+
+  <section class="p3-rfo-grid" aria-label="Workshop RFO check-in cards">
+    {% for rfo in checkin_rows %}
+    <article class="p3-rfo-card{% if loop.index == 1 %} p3-mobile-card{% endif %}"
+             data-checkin-card
+             data-work-package-id="{{ rfo.work_package_id }}"
+             data-shop-id="{{ rfo.current_shop_id }}">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="font-mono text-sm font-semibold text-navy-900">{{ rfo.ac_reg }} / {{ rfo.rfo_no }}</div>
+          <div class="text-sm text-surf-500 mt-1">{{ rfo.monument }}</div>
+        </div>
+        <div class="flex flex-wrap justify-end gap-1">
+          {% if rfo.confirmed_today %}
+          <span class="p3-badge p3-badge-ok">Confirmed Today</span>
+          {% endif %}
+          {% if rfo.is_stale %}
+          <span class="p3-badge p3-badge-stale">Stale</span>
+          {% endif %}
+          {% if rfo.open_issue_id %}
+          <span class="p3-badge p3-badge-issue">Issue</span>
+          {% endif %}
+          {% if rfo.pending_transfer_id %}
+          <span class="p3-badge p3-badge-transfer">Transfer</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-2 text-sm">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Current shop</div>
+          <div class="text-navy-900">{{ rfo.current_shop }}</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Last status</div>
+          <div class="text-navy-900">{{ rfo.last_status }}</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Last confirmed</div>
+          <div class="text-navy-900">{{ rfo.last_confirmed_display }}</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Effective deadline</div>
+          <div class="text-navy-900">{{ rfo.effective_deadline or '-' }}</div>
+        </div>
+      </div>
+      <div class="text-sm text-surf-600">{{ rfo.assigned_worker_summary }}</div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
+        <button type="button" class="p3-action-chip p3-action-primary"
+                data-checkin-action="no-change"
+                aria-label="No Change for {{ rfo.rfo_no }}">No Change</button>
+        <button type="button" class="p3-action-chip"
+                data-checkin-action="in-progress"
+                aria-label="In Progress for {{ rfo.rfo_no }}">In Progress</button>
+        <button type="button" class="p3-action-chip p3-action-waiting"
+                data-open-waiting
+                aria-label="Waiting for {{ rfo.rfo_no }}">Waiting</button>
+        <button type="button" class="p3-action-chip"
+                data-checkin-action="done"
+                aria-label="Done for {{ rfo.rfo_no }}">Done</button>
+        <button type="button" class="p3-action-chip"
+                data-open-transfer
+                aria-label="Transfer for {{ rfo.rfo_no }}">Transfer</button>
+        <a class="p3-action-chip"
+           href="/ot/new?work_package_id={{ rfo.work_package_id }}&amp;shop_id={{ rfo.current_shop_id }}"
+           aria-label="Need OT for {{ rfo.rfo_no }}">Need OT</a>
+      </div>
+
+      <div data-waiting-panel hidden class="hidden border border-amber-200 bg-amber-50 rounded-lg p-3 space-y-2">
+        <div class="grid sm:grid-cols-2 gap-2">
+          <select class="p3-field" data-waiting-category aria-label="Waiting category for {{ rfo.rfo_no }}">
+            <option value="">Select category</option>
+            <option value="MATERIAL">Material</option>
+            <option value="PAPER_WORKS">Paper Works</option>
+          </select>
+          <textarea class="p3-field" rows="2" data-waiting-note placeholder="Short note required"></textarea>
+        </div>
+        <button type="button" class="p3-action-chip p3-action-primary" data-submit-waiting>Save Waiting</button>
+      </div>
+
+      <div data-transfer-panel hidden class="hidden border border-surf-200 bg-surf-50 rounded-lg p-3 space-y-2">
+        <div class="grid sm:grid-cols-2 gap-2">
+          <select class="p3-field" data-transfer-shop aria-label="Receiving shop for {{ rfo.rfo_no }}">
+            <option value="">Receiving shop</option>
+            {% for shop in shop_options %}
+            {% if shop.id != rfo.current_shop_id %}
+            <option value="{{ shop.id }}">{{ shop.code }}{% if shop.name %} - {{ shop.name }}{% endif %}</option>
+            {% endif %}
+            {% endfor %}
+          </select>
+          <textarea class="p3-field" rows="2" data-transfer-note placeholder="Optional transfer note"></textarea>
+        </div>
+        <button type="button" class="p3-action-chip p3-action-primary" data-submit-transfer>Request Transfer</button>
+      </div>
+    </article>
+    {% else %}
+    <div class="text-center text-surf-500 py-12 bg-white border border-surf-100 rounded-lg">
+      No visible RFOs need check-in today.
+    </div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}
+
+{% block mobile_content %}
+<div class="p3-shell" id="p3-mobile-checkin">
+  <div>
+    <div class="text-xs uppercase tracking-wider text-surf-400 font-semibold">Workshop Floor</div>
+    <h1 class="text-xl font-semibold text-navy-900 mt-1">Workshop Check-in</h1>
+    <div class="text-sm text-surf-500 mt-1">{{ workshop_label }} &middot; {{ today_label }}</div>
+  </div>
+  <button type="button" class="p3-action-chip p3-action-primary"
+          data-bulk-no-change
+          data-work-package-ids='{{ checkin_rows | map(attribute="work_package_id") | list | tojson }}'>
+    No Change for All Visible
+  </button>
+  {% for rfo in checkin_rows %}
+  <article class="p3-mobile-card" data-checkin-card data-work-package-id="{{ rfo.work_package_id }}" data-shop-id="{{ rfo.current_shop_id }}">
+    <div class="font-mono text-base font-semibold text-navy-900">{{ rfo.ac_reg }} / {{ rfo.rfo_no }}</div>
+    <div class="text-sm text-surf-500">{{ rfo.monument }} &middot; {{ rfo.current_shop }}</div>
+    <div class="flex flex-wrap gap-1">
+      {% if rfo.confirmed_today %}<span class="p3-badge p3-badge-ok">Confirmed Today</span>{% endif %}
+      {% if rfo.is_stale %}<span class="p3-badge p3-badge-stale">Stale</span>{% endif %}
+      {% if rfo.open_issue_id %}<span class="p3-badge p3-badge-issue">Issue</span>{% endif %}
+      {% if rfo.pending_transfer_id %}<span class="p3-badge p3-badge-transfer">Transfer</span>{% endif %}
+    </div>
+    <div class="text-sm text-surf-600">{{ rfo.last_status }} &middot; {{ rfo.last_confirmed_display }}</div>
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" class="p3-action-chip p3-action-primary" data-checkin-action="no-change" aria-label="No Change for {{ rfo.rfo_no }}">No Change</button>
+      <button type="button" class="p3-action-chip" data-checkin-action="in-progress" aria-label="In Progress for {{ rfo.rfo_no }}">In Progress</button>
+      <button type="button" class="p3-action-chip p3-action-waiting" data-open-waiting aria-label="Waiting for {{ rfo.rfo_no }}">Waiting</button>
+      <button type="button" class="p3-action-chip" data-checkin-action="done" aria-label="Done for {{ rfo.rfo_no }}">Done</button>
+      <button type="button" class="p3-action-chip" data-open-transfer aria-label="Transfer for {{ rfo.rfo_no }}">Transfer</button>
+      <a class="p3-action-chip" href="/ot/new?work_package_id={{ rfo.work_package_id }}&amp;shop_id={{ rfo.current_shop_id }}" aria-label="Need OT for {{ rfo.rfo_no }}">Need OT</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const p3Csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+const p3Today = {{ today_label | tojson }};
+
+function p3Payload(card, extra = {}) {
+  return {
+    shop_id: Number(card.dataset.shopId),
+    checkin_date: p3Today,
+    ...extra
+  };
+}
+
+async function p3Post(url, payload) {
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': p3Csrf},
+    body: JSON.stringify(payload)
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.detail || 'Check-in failed');
+  }
+  return response.json();
+}
+
+function p3Card(button) {
+  return button.closest('[data-checkin-card]');
+}
+
+function toggleWaitingPanel(button) {
+  const card = p3Card(button);
+  const panel = card.querySelector('[data-waiting-panel]');
+  panel.hidden = !panel.hidden;
+  panel.classList.toggle('hidden', panel.hidden);
+}
+
+function toggleTransferPanel(button) {
+  const card = p3Card(button);
+  const panel = card.querySelector('[data-transfer-panel]');
+  panel.hidden = !panel.hidden;
+  panel.classList.toggle('hidden', panel.hidden);
+}
+
+async function p3Run(button, action, payload) {
+  button.disabled = true;
+  try {
+    await p3Post(action, payload);
+    window.location.reload();
+  } catch (err) {
+    alert(err.message);
+    button.disabled = false;
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.matches('[data-bulk-no-change]')) {
+    const ids = JSON.parse(button.dataset.workPackageIds || '[]');
+    p3Run(button, '/api/floor/check-in/bulk-no-change', {work_package_ids: ids, checkin_date: p3Today});
+    return;
+  }
+  if (button.matches('[data-open-waiting]')) {
+    toggleWaitingPanel(button);
+    return;
+  }
+  if (button.matches('[data-open-transfer]')) {
+    toggleTransferPanel(button);
+    return;
+  }
+  const card = p3Card(button);
+  if (!card) return;
+  const workPackageId = card.dataset.workPackageId;
+  const action = button.dataset.checkinAction;
+  if (action === 'no-change') {
+    p3Run(button, `/api/floor/check-in/${workPackageId}/no-change`, p3Payload(card));
+  } else if (action === 'in-progress') {
+    p3Run(button, `/api/floor/check-in/${workPackageId}/in-progress`, p3Payload(card));
+  } else if (action === 'done') {
+    p3Run(button, `/api/floor/check-in/${workPackageId}/done`, p3Payload(card));
+  } else if (button.matches('[data-submit-waiting]')) {
+    const panel = button.closest('[data-waiting-panel]');
+    p3Run(button, `/api/floor/check-in/${workPackageId}/waiting`, p3Payload(card, {
+      issue_category: panel.querySelector('[data-waiting-category]').value,
+      short_note: panel.querySelector('[data-waiting-note]').value
+    }));
+  } else if (button.matches('[data-submit-transfer]')) {
+    const panel = button.closest('[data-transfer-panel]');
+    p3Run(button, `/api/floor/check-in/${workPackageId}/transfer-request`, p3Payload(card, {
+      receiving_shop_id: Number(panel.querySelector('[data-transfer-shop]').value),
+      note: panel.querySelector('[data-transfer-note]').value || null
+    }));
+  }
+});
+</script>
+{% endblock %}

@@ -26,7 +26,7 @@
             <select name="work_package_id" class="inp w-full h-9 text-sm">
               <option value="">&mdash; None &mdash;</option>
               {% for wp in rfo_options %}
-              <option value="{{ wp.id }}">{{ wp.rfo_no }}</option>
+              <option value="{{ wp.id }}" {% if selected_work_package_id == wp.id %}selected{% endif %}>{{ wp.rfo_no }}</option>
               {% endfor %}
             </select>
           </div>

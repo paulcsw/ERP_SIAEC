@@ -53,6 +53,7 @@ def _month_options() -> list[dict]:
     return opts
 
 
+@router.get("/control/manpower")
 @router.get("/stats/ot")
 async def ot_stats_page(
     request: Request,
@@ -290,4 +291,3 @@ async def ot_stats_page(
         weekly_footer=weekly_footer,
         is_sup_or_admin=is_sup_or_admin,
     ))
-

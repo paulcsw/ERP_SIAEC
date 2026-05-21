@@ -19,6 +19,14 @@ from app.models.rfo import (  # noqa: E402, F401
     RfoShopVisit,
     RfoTransferRequest,
 )
+from app.models.rfo_state import (  # noqa: E402, F401
+    RfoCheckin,
+    RfoCurrentState,
+    RfoEvent,
+    RfoIssue,
+    SupervisorMemo,
+    SupervisorMemoLink,
+)
 from app.models.task import TaskItem, TaskSnapshot  # noqa: E402, F401
 from app.models.attendance import (  # noqa: E402, F401
     AttendanceEvent,

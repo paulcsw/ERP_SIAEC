@@ -6,7 +6,7 @@
     <input type="hidden" name="quick" value="{{ quick_filter or '' }}">
     <div class="flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <h1 class="text-lg font-bold text-navy-900">My Assigned Tasks</h1>
+        <h1 class="text-lg font-bold text-navy-900">{{ entry_heading | default('My Assigned Tasks') }}</h1>
         <div class="text-sm text-surf-400 mt-0.5">{{ shop_context or 'All Shops' }}</div>
       </div>
       <select class="inp h-8 text-xs w-32 shrink-0"

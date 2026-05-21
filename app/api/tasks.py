@@ -861,8 +861,15 @@ async def update_snapshot(
     if issue_changed and "has_issue_override" not in body.model_fields_set and "has_issue" not in body.model_fields_set:
         snap.has_issue_override = None
 
-    # §7.2.4 deadline_date: explicit null = clear
     if "deadline_date" in body.model_fields_set:
+        if "ADMIN" not in current_user.get("roles", []):
+            raise APIError(
+                403,
+                "Supervisor check-in cannot edit RFO deadline fields.",
+                "FORBIDDEN_FIELD",
+                field="deadline_date",
+            )
+        # §7.2.4 deadline_date: explicit null = clear; admin compatibility only.
         snap.deadline_date = body.deadline_date
 
     if body.remarks is not None:

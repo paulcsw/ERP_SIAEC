@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -19,6 +20,7 @@ from app.models.user import User
 from app.models.user_shop_access import UserShopAccess
 from app.schemas.common import APIError
 from app.services.shop_access_service import enforce_task_surface_access, has_any_shop_access
+from app.services.workshop_checkin_service import get_workshop_checkin_board
 from app.services.notification_service import notification_status_from_config
 from app.services.task_visibility import (
     build_entry_visibility_clause as _entry_visibility_clause,
@@ -589,6 +591,7 @@ def _snap_to_dict(snap: TaskSnapshot, task: TaskItem, ac_reg: str | None = None,
 
 # GET /tasks - Task Manager
 
+@router.get("/control/meeting")
 @router.get("/tasks")
 async def task_manager_page(
     request: Request,
@@ -843,9 +846,11 @@ async def task_manager_page(
             "pct_completed": round(grp_status["COMPLETED"] / n * 100),
         })
 
+    is_meeting_console = request.url.path.startswith("/control/")
+
     return templates.TemplateResponse(request, "tasks/manager.html", _ctx(
         request, current_user,
-        page="tasks",
+        page="meeting_console" if is_meeting_console else "tasks",
         can_manage_tasks=is_admin,
         can_init_week=can_init_week,
         meeting_date=meeting_date or "",
@@ -1056,6 +1061,7 @@ async def task_manager_detail_partial(
         {"request": request, "detail": detail},
     )
 
+@router.get("/floor/today")
 @router.get("/tasks/entry")
 async def task_entry_page(
     request: Request,
@@ -1069,6 +1075,13 @@ async def task_entry_page(
     db: AsyncSession = Depends(get_db),
 ):
     await enforce_task_surface_access(db, current_user)
+    if (
+        request.url.path == "/tasks/entry"
+        and "SUPERVISOR" in current_user.get("roles", [])
+        and "ADMIN" not in current_user.get("roles", [])
+        and not request.query_params
+    ):
+        return RedirectResponse("/floor/check-in", status_code=307)
     configs = await _get_config_map(db)
     threshold_hours = int(configs.get("needs_update_threshold_hours", "72"))
     threshold_dt = datetime.now(timezone.utc) - timedelta(hours=threshold_hours)
@@ -1267,9 +1280,25 @@ async def task_entry_page(
     # Mobile badge counts
     badges = await _compute_mob_badges(db, current_user)
 
+    is_floor_route = request.url.path.startswith("/floor/")
+    is_today_route = request.url.path == "/floor/today"
+    entry_title = "Today Board" if is_today_route else "Workshop Check-in"
+    entry_breadcrumb = (
+        "Workshop Floor &rsaquo; Today Board"
+        if is_today_route
+        else "Workshop Floor &rsaquo; Workshop Check-in"
+    )
+    entry_heading = "Today Board" if is_floor_route else "My Assigned Tasks"
+    entry_base_path = request.url.path if is_floor_route else "/tasks/entry"
+
     return templates.TemplateResponse(request, "tasks/entry.html", _ctx(
         request, current_user,
-        page="tasks_entry",
+        page=("floor_today" if is_today_route else "floor_check_in") if is_floor_route else "tasks_entry",
+        active_tab="work" if is_floor_route else "tasks",
+        entry_title=entry_title if is_floor_route else "Data Entry",
+        entry_breadcrumb=entry_breadcrumb if is_floor_route else "Tasks &rsaquo; Data Entry",
+        entry_heading=entry_heading,
+        entry_base_path=entry_base_path,
         meeting_date=effective_meeting_date,
         meeting_dates=available_meeting_dates,
         search_filter=search_filter,
@@ -1288,6 +1317,42 @@ async def task_entry_page(
         **create_context,
         **badges,
     ))
+
+
+@router.get("/floor/check-in")
+async def workshop_checkin_page(
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await enforce_task_surface_access(db, current_user)
+    allowed_shop_ids = await _get_allowed_shop_ids(db, current_user)
+    today = date.today()
+    board = await get_workshop_checkin_board(
+        db,
+        allowed_shop_ids=allowed_shop_ids,
+        today=today,
+    )
+    ctx = _ctx(
+        request,
+        current_user,
+        page="floor_check_in",
+        active_tab="work",
+        entry_title="Workshop Check-in",
+        today=today,
+        today_label=today.isoformat(),
+        workshop_label=current_user.get("team") or "All Workshops",
+        supervisor_label=current_user.get("display_name") or current_user.get("employee_no") or "-",
+        checkin_rows=board["rows"],
+        required_checkins=board["required_checkins"],
+        stale_count=board["stale_count"],
+        open_issue_count=board["open_issue_count"],
+        transfer_incoming_count=board["transfer_incoming_count"],
+        shop_options=board["shop_options"],
+        has_task_access=await has_any_shop_access(db, current_user),
+    )
+    ctx.update(await build_task_access_context(db, current_user))
+    return templates.TemplateResponse(request, "workshop/checkin.html", ctx)
 
 
 # GET /tasks/{task_id} - Task Detail
@@ -1430,6 +1495,7 @@ async def task_detail_page(
 
 # GET /admin/settings - Settings
 
+@router.get("/system/settings")
 @router.get("/admin/settings")
 async def settings_page(
     request: Request,

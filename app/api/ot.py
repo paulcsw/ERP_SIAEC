@@ -100,6 +100,7 @@ async def submit_ot(
     actor_team = current_user.get("team")
     is_admin = "ADMIN" in actor_roles
     is_supervisor = "SUPERVISOR" in actor_roles
+    allow_past_date = bool(is_admin and body.correction_reason and body.correction_reason.strip())
 
     await ensure_period_editable(
         db,
@@ -128,6 +129,7 @@ async def submit_ot(
             reason_text=body.reason_text,
             work_package_id=body.work_package_id,
             shop_stream_id=body.shop_stream_id,
+            allow_past_date=allow_past_date,
         )
         await db.commit()
         return result
@@ -147,6 +149,7 @@ async def submit_ot(
             reason_text=body.reason_text,
             work_package_id=body.work_package_id,
             shop_stream_id=body.shop_stream_id,
+            allow_past_date=allow_past_date,
         )
         await db.commit()
         await db.refresh(ot)
