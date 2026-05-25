@@ -138,11 +138,11 @@ async def test_p4_aircraft_board_renders_aircraft_as_top_level_unit(async_client
     for label in (
         "Aircraft Control",
         "Aircraft Board",
-        "Active Aircraft",
+        "Aircraft at Risk",
         "Open RFO",
-        "Waiting RFO",
-        "Transfer Pending",
-        "Total OT hours",
+        "Blocked RFO",
+        "Action Required",
+        "Aircraft OT",
         "Risk reasons",
         "No update > 72h",
         "Month Close Blockers",
@@ -151,7 +151,7 @@ async def test_p4_aircraft_board_renders_aircraft_as_top_level_unit(async_client
     for label in (
         "Parent shop",
         "Workshop",
-        "Aircraft registration",
+        "Aircraft scope",
         "Current shop",
         "Issue category",
         "Transfer status",
@@ -170,7 +170,7 @@ async def test_p4_aircraft_board_renders_aircraft_as_top_level_unit(async_client
     assert "Pending transfer" in body
     assert "No update > 72h" in body
     assert "Stale" not in body
-    assert "Accept / Reject transfer" in body
+    assert "Accept or reject transfer" in body
 
 
 @pytest.mark.asyncio

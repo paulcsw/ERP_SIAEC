@@ -26,14 +26,14 @@ def _text(path: Path) -> str:
 def test_aircraft_control_visual_contract_documented():
     text = _text(DOC)
     for required in (
-        "Total planned MH",
-        "Total actual MH",
+        "Planned MH",
+        "Actual MH",
         "MH variance",
-        "Total OT hours",
+        "Aircraft OT",
         "RFO status distribution",
-        "No update count",
+        "No update > 72h",
         "Deadline risk indicator",
-        "Risk reasons are visible",
+        "Risk reasons are grouped",
     ):
         assert required in text
 
@@ -43,18 +43,18 @@ async def test_aircraft_board_exposes_required_aircraft_aggregates_in_rendered_u
     async_client,
     db,
 ):
-    await seed_product_acceptance_aircraft(db)
+    ids = await seed_product_acceptance_aircraft(db)
 
-    resp = await async_client.get("/control/aircraft")
+    resp = await async_client.get(f"/control/aircraft?aircraft_id={ids['aircraft_id']}")
     assert resp.status_code == 200
     text = visible_text(resp.text)
     required_operator_terms = (
-        "Aircraft Board",
-        "Total actual MH",
+        "Aircraft Overview",
+        "Actual MH",
         "Planned MH",
         "MH variance",
-        "Total OT hours",
-        "RFO status distribution",
+        "Aircraft OT",
+        "Problem RFOs",
         "RFO-E-001",
         "RFO-E-003",
     )

@@ -171,6 +171,9 @@ async def aircraft_control_page(
     deadline_risk: str | None = Query(None),
     owner_id: str | None = Query(None),
     stale_status: str | None = Query(None),
+    sort: str | None = Query(None),
+    due_window: str | None = Query(None),
+    aircraft_id: int | None = Query(None),
     rfo_id: int | None = Query(None),
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -185,12 +188,15 @@ async def aircraft_control_page(
         "deadline_risk": (deadline_risk or "").strip().upper() or None,
         "owner_id": _parse_optional_int(owner_id, "owner_id"),
         "stale_status": (stale_status or "").strip().upper() or None,
+        "sort": (sort or "").strip().upper() or "RISK_FIRST",
+        "due_window": (due_window or "").strip().upper() or None,
     }
     return await render_aircraft_control_page(
         request,
         current_user,
         db,
         filters=filters,
+        selected_aircraft_id=aircraft_id,
         selected_rfo_id=rfo_id,
     )
 
@@ -201,6 +207,7 @@ async def render_aircraft_control_page(
     db: AsyncSession,
     *,
     filters: dict | None = None,
+    selected_aircraft_id: int | None = None,
     selected_rfo_id: int | None = None,
     legacy_rfo_path: bool = False,
 ):
@@ -260,6 +267,7 @@ async def render_aircraft_control_page(
             actor=current_user,
             filters=filters or {},
             selected_rfo_id=selected_rfo_id,
+            selected_aircraft_id=selected_aircraft_id,
         )
     except APIError as exc:
         return templates.TemplateResponse(

@@ -8,7 +8,7 @@
   .ac-chip-red{border-color:#f3c4c4;background:#fff1f1;color:#b93a3a}
   .ac-chip-yellow{border-color:#f0d995;background:#fff8db;color:#8a6500}
   .ac-chip-green{border-color:#badbc8;background:#effaf3;color:#2d7a4f}
-  .ac-action{min-height:36px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;padding:0 10px;font-size:12px;font-weight:700;color:#1e3a5f}
+  .ac-action{min-height:36px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;padding:0 10px;font-size:12px;font-weight:700;color:#1e3a5f;line-height:1.2}
   .ac-action:hover{background:#f8fafc}
   .ac-action-primary{border-color:#c8850a;background:#c8850a;color:#fff}
   .ac-action-primary:hover{background:#ad7206}
@@ -17,12 +17,46 @@
   .ac-status-bar{display:flex;height:16px;border-radius:6px;overflow:hidden;background:#e5eaf1}
   .ac-progress{height:10px;border-radius:999px;background:#e5eaf1;overflow:hidden}
   .ac-progress-fill{height:100%;border-radius:999px;background:#2e5a8a}
-  .ac-rfo-row{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(116px,.9fr) minmax(96px,.8fr) minmax(130px,1fr) minmax(120px,1fr) minmax(106px,.8fr) minmax(132px,1fr) minmax(130px,1fr);gap:10px;align-items:start}
+  .ac-control-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .ac-filter-shell{border:1px solid #dfe6ef;background:#fff;border-radius:8px;padding:10px}
+  .ac-advanced summary{list-style:none;cursor:pointer}
+  .ac-advanced summary::-webkit-details-marker{display:none}
+  .ac-cockpit{border:1px solid #cfd9e6;background:#fff;border-radius:8px;box-shadow:0 12px 30px rgba(15,31,51,.06)}
+  .ac-cockpit-top{display:grid;grid-template-columns:minmax(180px,.75fr) minmax(420px,1.35fr) minmax(220px,.8fr);gap:12px}
+  .ac-risk-group{border:1px solid #dfe6ef;border-radius:8px;background:#f8fafc;padding:10px}
+  .ac-rfo-list{border:1px solid #dfe6ef;border-radius:8px;background:#f8fafc;padding:8px}
+  .ac-rfo-row{display:grid;grid-template-columns:minmax(140px,1.05fr) minmax(100px,.8fr) minmax(150px,1fr) minmax(136px,.9fr) minmax(105px,.75fr) minmax(120px,.9fr) minmax(118px,.85fr) minmax(130px,.9fr);gap:9px;align-items:center}
+  .ac-view-tabs{display:inline-flex;gap:4px;border:1px solid #dfe6ef;background:#fff;border-radius:8px;padding:3px}
+  .ac-view-tab{border-radius:6px;padding:7px 10px;font-size:12px;font-weight:700;color:#64748b}
+  .ac-view-tab.active{background:#eef2f7;color:#1e3a5f}
+  .ac-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .ac-aircraft-overview-card{border:1px solid #cfd9e6;background:#fff;border-radius:8px;padding:12px;box-shadow:0 6px 18px rgba(15,31,51,.04)}
+  .ac-aircraft-overview-card.high{border-left:4px solid #b93a3a;background:#fffafa}
+  .ac-aircraft-overview-card.watch{border-left:4px solid #c8850a}
+  .ac-aircraft-overview-card.normal{border-left:4px solid #2d7a4f;background:#fbfefc}
+  .ac-mini-status{display:flex;height:8px;border-radius:999px;overflow:hidden;background:#e5eaf1}
+  .ac-mini-strip{height:7px;border-radius:999px;background:#e5eaf1;overflow:hidden}
+  .ac-mini-strip span{display:block;height:100%;background:#2e5a8a;border-radius:999px}
+  .ac-problem-rfo-row{display:grid;grid-template-columns:minmax(92px,1fr) auto minmax(82px,.8fr) minmax(150px,1.15fr);gap:8px;align-items:center;border:1px solid #dfe6ef;border-radius:8px;background:#fff;padding:8px;text-decoration:none;color:inherit}
+  .ac-problem-rfo-row.ac-rfo-high-risk{border-left:4px solid #b93a3a;background:#fffafa}
+  .ac-problem-rfo-row.ac-rfo-medium-risk{border-left:4px solid #c8850a}
+  .ac-problem-rfo-row.ac-rfo-quiet{opacity:.76;background:#fbfdff}
+  .ac-selected-aircraft{border:1px solid #cfd9e6;background:#fff;border-radius:8px;padding:12px}
+  .ac-selected-rfo-row{display:grid;grid-template-columns:minmax(140px,1fr) auto minmax(120px,.8fr) minmax(160px,1.15fr);gap:10px;align-items:center;border:1px solid #dfe6ef;border-radius:8px;background:#fff;padding:10px;text-decoration:none;color:inherit}
+  .ac-risk-more{font-size:11px;font-weight:700;color:#64748b}
+  .ac-next-action{display:block;font-size:13px;font-weight:800;line-height:1.25;color:#10233f;text-wrap:balance}
+  .ac-quick-action-row{display:flex;flex-wrap:wrap;gap:8px;border:1px solid #dfe6ef;border-radius:8px;background:#f8fafc;padding:10px}
   .ac-field-label{display:block;color:#7c8694;font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.02em}
   .ac-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .ac-detail-drawer{position:fixed;top:0;right:0;width:min(760px,calc(100vw - 280px));height:100vh;z-index:70;overflow-y:auto;border-left:1px solid #cfd9e6;box-shadow:-18px 0 42px rgba(15,31,51,.18);border-radius:0;background:#fff}
   @media(max-width:1000px){
+    .ac-control-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .ac-cockpit-top{grid-template-columns:1fr}
+    .ac-overview-grid{grid-template-columns:1fr}
+    .ac-problem-rfo-row,.ac-selected-rfo-row{grid-template-columns:1fr}
     .ac-rfo-row{display:flex;flex-direction:column;align-items:stretch}
     .ac-detail-grid{grid-template-columns:1fr}
+    .ac-detail-drawer{width:100vw}
     .ac-action{min-height:44px}
   }
 </style>
@@ -50,12 +84,19 @@
     <header class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
       <div>
         <div class="text-xs font-semibold text-surf-500 uppercase">Aircraft Control</div>
-        <h1 class="text-xl font-semibold text-navy-900">Aircraft Board</h1>
+        <h1 class="text-xl font-semibold text-navy-900">Aircraft Overview</h1>
       </div>
-      <div class="text-xs text-surf-500">{{ board.rfo_count }} RFOs in current board scope</div>
+      <div class="flex flex-wrap items-center gap-3">
+        <nav class="ac-view-tabs" aria-label="Aircraft Control view modes" data-view-mode="{{ board.view_mode }}">
+          <a class="ac-view-tab {% if board.view_mode == 'Overview' %}active{% endif %}" href="/control/aircraft">Overview</a>
+          <span class="ac-view-tab {% if board.view_mode == 'Selected Aircraft' %}active{% endif %}">Selected Aircraft</span>
+          <span class="ac-view-tab {% if board.view_mode == 'RFO Detail' %}active{% endif %}">RFO Detail</span>
+        </nav>
+        <div class="text-xs text-surf-500">{{ board.rfo_count }} RFOs in current board scope</div>
+      </div>
     </header>
 
-    <section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Aircraft Control overview">
+    <section class="ac-control-summary" aria-label="Aircraft Control overview" data-control-tower-summary="true">
       {% for kpi in board.kpis[:4] %}
       <div class="ac-metric">
         <div class="text-[11px] text-surf-500 font-semibold leading-tight">{{ kpi.label }}</div>
@@ -69,8 +110,40 @@
       {% endfor %}
     </div>
 
-    <form method="get" action="/control/aircraft" class="card p-3">
-      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <form method="get" action="/control/aircraft" class="ac-filter-shell">
+      <div id="aircraft-primary-filters" class="grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto_auto] gap-2 items-end" data-primary-filter-strip="true">
+        <label class="text-xs text-surf-500">Aircraft scope
+          <input name="aircraft_registration" class="inp w-full h-9 text-sm mt-1" placeholder="AC Reg / scope" value="{{ board.filters.aircraft_registration or '' }}">
+        </label>
+        <label class="text-xs text-surf-500">Workshop
+          <select name="workshop_id" class="inp w-full h-9 text-sm mt-1">
+            <option value="">All workshops</option>
+            {% for shop in board.filter_options.workshops %}
+            <option value="{{ shop.id }}" {% if board.filters.workshop_id == shop.id %}selected{% endif %}>{{ shop.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="text-xs text-surf-500">Risk-first / sort
+          <select name="sort" class="inp w-full h-9 text-sm mt-1">
+            <option value="RISK_FIRST" {% if board.filters.sort == 'RISK_FIRST' %}selected{% endif %}>Risk first</option>
+            <option value="DUE_FIRST" {% if board.filters.sort == 'DUE_FIRST' %}selected{% endif %}>Due first</option>
+            <option value="AC_REG" {% if board.filters.sort == 'AC_REG' %}selected{% endif %}>AC Reg</option>
+          </select>
+        </label>
+        <label class="text-xs text-surf-500">Due window
+          <select name="due_window" class="inp w-full h-9 text-sm mt-1">
+            <option value="">All due windows</option>
+            <option value="OVERDUE" {% if board.filters.due_window == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+            <option value="DUE_3" {% if board.filters.due_window == 'DUE_3' %}selected{% endif %}>Next 3 days</option>
+            <option value="DUE_7" {% if board.filters.due_window == 'DUE_7' %}selected{% endif %}>Next 7 days</option>
+          </select>
+        </label>
+        <button class="ac-action" type="button" onclick="const f=document.getElementById('aircraft-advanced-filters'); if(f) f.open=!f.open;">Advanced filters</button>
+        <button class="btn-gold h-9 text-sm px-5" type="submit">Apply</button>
+      </div>
+      <details id="aircraft-advanced-filters" class="ac-advanced mt-3" data-advanced-filters="true">
+        <summary class="text-xs font-semibold text-navy-700">Advanced filters</summary>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
         <label class="text-xs text-surf-500">Parent shop
           <select name="parent_shop_id" class="inp w-full h-9 text-sm mt-1">
             <option value="">All</option>
@@ -78,17 +151,6 @@
             <option value="{{ shop.id }}" {% if board.filters.parent_shop_id == shop.id %}selected{% endif %}>{{ shop.label }}</option>
             {% endfor %}
           </select>
-        </label>
-        <label class="text-xs text-surf-500">Workshop
-          <select name="workshop_id" class="inp w-full h-9 text-sm mt-1">
-            <option value="">All</option>
-            {% for shop in board.filter_options.workshops %}
-            <option value="{{ shop.id }}" {% if board.filters.workshop_id == shop.id %}selected{% endif %}>{{ shop.label }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label class="text-xs text-surf-500">Aircraft registration
-          <input name="aircraft_registration" class="inp w-full h-9 text-sm mt-1" value="{{ board.filters.aircraft_registration or '' }}">
         </label>
         <label class="text-xs text-surf-500">Current shop
           <select name="current_shop_id" class="inp w-full h-9 text-sm mt-1">
@@ -137,117 +199,204 @@
             <option value="NO_CHECKIN" {% if board.filters.stale_status == 'NO_CHECKIN' %}selected{% endif %}>Needs check</option>
           </select>
         </label>
-        <div class="flex items-end">
-          <button class="btn-gold h-9 w-full text-sm" type="submit">Apply</button>
+        <div class="flex items-end"><button class="btn-outline h-9 w-full text-sm" type="submit">Apply advanced</button></div>
         </div>
-      </div>
+      </details>
     </form>
 
-    <section class="space-y-3" aria-label="Aircraft rows">
+    <section id="aircraft-overview-grid" aria-label="Aircraft Overview" data-aircraft-overview-grid="true">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm font-semibold text-navy-900">Aircraft Priority</h2>
+        <div class="text-xs text-surf-500">Compare aircraft and open the one that needs attention</div>
+      </div>
+      <div class="ac-overview-grid">
       {% for aircraft in board.aircraft %}
-      <article class="card p-4" data-aircraft-card="{{ aircraft.ac_reg }}">
-        <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
-          <div class="min-w-[220px]">
-            <div class="font-mono text-lg font-bold text-navy-900">{{ aircraft.ac_reg }}</div>
+      <article id="aircraft-card-{{ aircraft.ac_reg }}" class="ac-aircraft-overview-card {% if aircraft.risk_level_label == 'High' %}high{% elif aircraft.risk_level_label == 'Watch' %}watch{% else %}normal{% endif %}" data-aircraft-card="{{ aircraft.ac_reg }}" data-aircraft-overview-card="true" data-risk-level="{{ aircraft.risk_level_label|lower }}">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="font-mono text-xl font-bold text-navy-900">{{ aircraft.ac_reg }}</div>
             <div class="text-xs text-surf-500">{{ aircraft.airline or 'Customer not set' }}</div>
-            <div class="text-xs text-surf-500 mt-1">Target OPS return / effective deadline: <strong class="text-navy-800">{{ aircraft.target_ops_return or '-' }}</strong></div>
-            <div class="mt-2 flex flex-wrap gap-2">
-              <span class="ac-chip {% if aircraft.deadline_risk in ['OVERDUE','DUE_SOON'] %}ac-chip-yellow{% else %}ac-chip-green{% endif %}" data-deadline-risk-indicator="true">Deadline risk: {{ aircraft.deadline_risk_label }}</span>
-              <span class="ac-chip {% if aircraft.revised_date_count %}ac-chip-yellow{% endif %}">Revised date {{ aircraft.revised_date_count }}</span>
-            </div>
           </div>
-
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 flex-1">
-            <div class="ac-metric"><div class="text-[11px] text-surf-500 font-semibold">Total planned MH / Planned MH</div><div class="text-xl font-bold">{{ aircraft.total_planned_mh }}</div></div>
-            <div class="ac-metric"><div class="text-[11px] text-surf-500 font-semibold">Total actual MH / Actual MH</div><div class="text-xl font-bold">{{ aircraft.total_actual_mh }}</div></div>
-            <div class="ac-metric"><div class="text-[11px] text-surf-500 font-semibold">MH variance</div><div class="text-xl font-bold {% if aircraft.mh_variance > 0 %}text-st-red{% else %}text-st-green{% endif %}">{{ aircraft.mh_variance }}</div></div>
-            <div class="ac-metric" data-ot-risk-indicator="true"><div class="text-[11px] text-surf-500 font-semibold">Total OT hours</div><div class="text-xl font-bold text-gold-600">{{ aircraft.total_ot_hours }}h</div></div>
-          </div>
+          <span class="ac-chip {% if aircraft.risk_level_label == 'High' %}ac-chip-red{% elif aircraft.risk_level_label == 'Watch' %}ac-chip-yellow{% else %}ac-chip-green{% endif %}">{{ aircraft.risk_level_label }}</span>
         </div>
 
-        <div class="grid lg:grid-cols-[1.2fr_1fr] gap-3 mt-4">
-          <section class="ac-visual-band">
-            <div class="flex justify-between items-center mb-2">
-              <div class="text-sm font-semibold text-navy-900">RFO status distribution</div>
-              <div class="text-xs text-surf-500">{{ aircraft.rfos|length }} RFOs</div>
-            </div>
-            <div class="ac-status-bar status-distribution distribution-bar" role="progressbar" aria-label="RFO status distribution" data-status-distribution-bar="true">
-              {% for segment in aircraft.status_segments %}
-              {% if segment.count %}
-              <div title="{{ segment.label }} {{ segment.count }}" style="width:{{ segment.width_pct }}%;background:{{ segment.color }}"></div>
-              {% endif %}
-              {% endfor %}
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-2 text-[11px]">
-              {% for segment in aircraft.status_segments %}
-              <div><span class="inline-block w-2 h-2 rounded-sm" style="background:{{ segment.color }}"></span> {{ segment.label }} <strong>{{ segment.count }}</strong></div>
-              {% endfor %}
-            </div>
-          </section>
-          <section class="ac-visual-band">
-            <div class="flex justify-between text-sm mb-2">
-              <span class="font-semibold text-navy-900">MH planned vs actual</span>
-              <span class="font-mono text-navy-800">{{ aircraft.mh_progress_pct }}%</span>
-            </div>
-            <div class="ac-progress progress-bar" role="progressbar" aria-label="MH planned vs actual progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ aircraft.mh_progress_pct }}" data-mh-progress="true">
-              <div class="ac-progress-fill" style="width:{{ aircraft.mh_progress_pct if aircraft.mh_progress_pct <= 100 else 100 }}%"></div>
-            </div>
-            <div class="flex flex-wrap gap-2 mt-3">
-              <span class="ac-chip">Waiting {{ aircraft.waiting_count }}</span>
-              <span class="ac-chip {% if aircraft.issue_count %}ac-chip-red{% endif %}">Issue {{ aircraft.issue_count }}</span>
-              <span class="ac-chip {% if aircraft.transfer_pending_count %}ac-chip-yellow{% endif %}">Pending transfer {{ aircraft.transfer_pending_count }}</span>
-              <span class="ac-chip {% if aircraft.no_update_count %}ac-chip-yellow{% endif %}">No update count {{ aircraft.no_update_count }}</span>
-            </div>
-          </section>
+        <div class="grid grid-cols-3 gap-2 mt-3 text-xs" aria-label="Aircraft Priority">
+          <div><span class="ac-field-label">Open RFO</span><strong>{{ aircraft.open_rfo_count }}</strong></div>
+          <div><span class="ac-field-label">Waiting</span><strong>{{ aircraft.waiting_count }}</strong></div>
+          <div><span class="ac-field-label">Issue</span><strong>{{ aircraft.issue_count }}</strong></div>
+          <div><span class="ac-field-label">Transfer</span><strong>{{ aircraft.transfer_pending_count }}</strong></div>
+          <div><span class="ac-field-label">Due soon</span><strong>{{ aircraft.due_soon_count + aircraft.overdue_count }}</strong></div>
+          <div><span class="ac-field-label">No update >72h</span><strong>{{ aircraft.no_update_count }}</strong></div>
         </div>
 
-        <div class="mt-3 rounded-lg border border-surf-200 bg-white p-3">
-          <div class="text-xs font-semibold text-navy-900 mb-2">Risk reasons</div>
-          <div class="flex flex-wrap gap-2">
-            {% for reason in aircraft.risk_reasons %}
-            <span class="ac-chip {% if reason in ['Waiting','Material issue','Paper Works issue','Pending transfer','No update > 72h','OT threshold risk','Manpower conflict','Overdue','Due soon'] %}ac-chip-yellow{% endif %}">{{ reason }}</span>
+        <div class="mt-3">
+          <div class="flex justify-between text-[11px] text-surf-500 mb-1"><span>Status mix</span><span>{{ aircraft.rfos|length }} RFOs</span></div>
+          <div class="ac-mini-status" data-mini-status-distribution="true">
+            {% for segment in aircraft.status_segments %}
+            {% if segment.count %}<span title="{{ segment.label }} {{ segment.count }}" style="width:{{ segment.width_pct }}%;background:{{ segment.color }}"></span>{% endif %}
             {% endfor %}
-            {% if not aircraft.risk_reasons %}<span class="ac-chip ac-chip-green">On track</span>{% endif %}
+          </div>
+          <div class="flex items-center gap-2 mt-2">
+            <span class="text-[11px] text-surf-500 font-semibold">MH / OT</span>
+            <div class="ac-mini-strip flex-1" data-mini-mh-ot-strip="true"><span style="width:{{ aircraft.mh_progress_pct if aircraft.mh_progress_pct <= 100 else 100 }}%"></span></div>
+            <span class="text-[11px] font-semibold text-gold-600">OT {{ aircraft.total_ot_hours }}h</span>
           </div>
         </div>
 
-        <div class="mt-3 space-y-2">
-          {% for rfo in aircraft.rfos %}
-          <a href="/control/aircraft?rfo_id={{ rfo.work_package_id }}"
-             class="block rounded-lg border border-surf-200 bg-white px-3 py-3 hover:bg-surf-50"
-             data-rfo-row="{{ rfo.rfo_no }}"
-             data-rfo-id="{{ rfo.work_package_id }}">
-            <div class="ac-rfo-row text-xs">
+        <div class="mt-3">
+          <div class="text-[11px] text-surf-500 font-semibold uppercase">Top risk reasons</div>
+          <div class="flex flex-wrap gap-1 mt-1">
+            {% for reason in aircraft.top_risk_reasons %}
+            <span class="ac-chip ac-chip-yellow" data-risk-chip="true">{{ reason }}</span>
+            {% endfor %}
+            {% if aircraft.risk_more_count %}<span class="ac-risk-more">+{{ aircraft.risk_more_count }} risks</span>{% endif %}
+            {% if not aircraft.top_risk_reasons %}<span class="ac-chip ac-chip-green" data-risk-chip="true">Clear</span>{% endif %}
+          </div>
+        </div>
+
+        <div class="mt-3 rounded-lg border border-surf-200 bg-surf-50 p-2">
+          <span class="ac-field-label">Next action</span>
+          <div class="text-sm font-bold text-navy-900">{{ aircraft.next_action_summary }}</div>
+        </div>
+
+        <div class="mt-3" data-aircraft-rfo-list="true">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-xs font-semibold text-navy-900">Problem RFOs</div>
+            <a class="text-[11px] font-semibold text-navy-700" href="/control/aircraft?aircraft_id={{ aircraft.aircraft_id }}">View Aircraft</a>
+          </div>
+          <div class="space-y-2">
+            {% for rfo in aircraft.overview_rfos %}
+            <a href="/control/aircraft?rfo_id={{ rfo.work_package_id }}"
+               class="ac-problem-rfo-row {% if rfo.risk_level_key == 'high' %}ac-rfo-high-risk{% elif rfo.risk_level_key == 'medium' %}ac-rfo-medium-risk{% endif %} {% if rfo.is_quiet %}ac-rfo-quiet{% endif %}"
+               data-rfo-row="{{ rfo.rfo_no }}"
+               data-rfo-id="{{ rfo.work_package_id }}"
+               data-rfo-risk-level="{{ rfo.risk_level_key }}">
               <div>
                 <div class="font-mono font-bold text-navy-900">{{ rfo.rfo_no }}</div>
                 <div class="text-surf-500">{{ rfo.monument }}</div>
-                <span class="ac-chip mt-2 {% if rfo.workflow_status_label in ['Waiting','Transfer Pending'] %}ac-chip-yellow{% elif rfo.workflow_status_label == 'Completed' %}ac-chip-green{% endif %}" data-workflow-status="{{ rfo.workflow_status_label }}">{{ rfo.workflow_status_label }}</span>
               </div>
-              <div><span class="ac-field-label">Current shop</span><div class="font-semibold text-navy-800">{{ rfo.current_shop_label or rfo.current_shop }}</div></div>
-              <div><span class="ac-field-label">Owner</span><div>{{ rfo.owner_label }}</div></div>
-              <div><span class="ac-field-label">Assigned technician</span><div>{{ rfo.assigned_technician_summary }}</div></div>
-              <div><span class="ac-field-label">Effective deadline</span><div>{{ rfo.effective_deadline_display }}{% if rfo.days_left is not none %}</div><div>Days left {{ rfo.days_left }}{% endif %}</div>{% if rfo.revised_date %}<div class="text-gold-600 font-semibold">Revised date {{ rfo.revised_date_display }}</div>{% endif %}</div>
-              <div><span class="ac-field-label">Actual MH / OT hours</span><div>{{ rfo.mh }} MH / {{ rfo.ot_hours }}h</div></div>
+              <span class="ac-chip {% if rfo.workflow_status_label in ['Waiting','Transfer Pending'] %}ac-chip-yellow{% elif rfo.workflow_status_label == 'Completed' %}ac-chip-green{% endif %}" data-workflow-status="{{ rfo.workflow_status_label }}">{{ rfo.workflow_status_label }}</span>
               <div>
-                <span class="ac-field-label">Issue / Transfer</span>
-                <div class="flex flex-wrap gap-1 mt-1">
-                  {% if rfo.has_issue %}<span class="ac-chip ac-chip-red">Issue {{ rfo.issue_category }}</span>{% endif %}
-                  {% if rfo.has_pending_transfer %}<span class="ac-chip ac-chip-yellow">Transfer Pending</span>{% endif %}
-                  {% if rfo.has_no_update %}<span class="ac-chip ac-chip-yellow">No update > 72h</span>{% elif rfo.needs_check %}<span class="ac-chip ac-chip-yellow">Needs check</span>{% endif %}
-                  {% if not rfo.has_issue and not rfo.has_pending_transfer and not rfo.is_stale %}<span class="ac-chip ac-chip-green">Clear</span>{% endif %}
-                </div>
+                <span class="ac-field-label">Primary risk</span>
+                <span>{{ rfo.primary_risk_reason }}</span>
+                {% if rfo.risk_more_count %}<span class="ac-risk-more">+{{ rfo.risk_more_count }} risks</span>{% endif %}
               </div>
-              <div><span class="ac-field-label">Last confirmed</span><div>{{ rfo.last_confirmed_label }}</div><div class="font-semibold text-navy-800">{{ rfo.next_action }}</div></div>
-            </div>
-          </a>
-          {% endfor %}
+              <div>
+                <span class="ac-field-label">Due / freshness</span>
+                <span>{{ rfo.due_freshness_label }}</span>
+                <span class="ac-field-label mt-1">Next action</span>
+                <span class="ac-next-action">{{ rfo.next_action }}</span>
+              </div>
+            </a>
+            {% endfor %}
+          </div>
         </div>
       </article>
       {% endfor %}
       {% if not board.aircraft %}
       <div class="card p-8 text-center text-sm text-surf-500">No active aircraft in this scope</div>
       {% endif %}
+      </div>
     </section>
+
+    {% if board.selected_aircraft %}
+    {% set aircraft = board.selected_aircraft %}
+    <section id="selected-aircraft-panel" class="ac-selected-aircraft" data-aircraft-cockpit-panel="true" data-selected-aircraft-panel="true">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-surf-500 uppercase">Selected Aircraft</div>
+          <h2 class="font-mono text-xl font-bold text-navy-900">{{ aircraft.ac_reg }}</h2>
+          <div class="text-xs text-surf-500">{{ aircraft.airline or 'Customer not set' }}</div>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <span class="ac-chip {% if aircraft.risk_level_label == 'High' %}ac-chip-red{% elif aircraft.risk_level_label == 'Watch' %}ac-chip-yellow{% else %}ac-chip-green{% endif %}">{{ aircraft.risk_level_label }}</span>
+            <span class="ac-chip {% if aircraft.deadline_risk in ['OVERDUE','DUE_SOON'] %}ac-chip-yellow{% else %}ac-chip-green{% endif %}" data-deadline-risk-indicator="true">Deadline risk {{ aircraft.deadline_risk_label }}</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-2 flex-1">
+          <div class="ac-metric"><span class="ac-field-label">Target OPS return</span><strong>{{ aircraft.target_ops_return or '-' }}</strong></div>
+          <div class="ac-metric"><span class="ac-field-label">Days left</span><strong>{% if aircraft.days_left is not none %}{{ aircraft.days_left }} days{% else %}-{% endif %}</strong></div>
+          <div class="ac-metric"><span class="ac-field-label">Planned MH</span><strong>{{ aircraft.total_planned_mh }}</strong></div>
+          <div class="ac-metric"><span class="ac-field-label">Actual MH</span><strong>{{ aircraft.total_actual_mh }}</strong></div>
+          <div class="ac-metric"><span class="ac-field-label">MH variance</span><strong>{{ aircraft.mh_variance }}</strong><div class="text-[11px]">{{ aircraft.mh_variance_label }}</div></div>
+          <div class="ac-metric"><span class="ac-field-label">Aircraft OT</span><strong>{{ aircraft.total_ot_hours }}h</strong></div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-[1fr_1fr_1fr] gap-3 mt-3">
+        <section class="ac-visual-band">
+          <div class="flex justify-between items-center mb-2">
+            <div class="text-sm font-semibold text-navy-900">RFO status distribution</div>
+            <div class="text-xs text-surf-500">{{ aircraft.rfos|length }} RFOs</div>
+          </div>
+          <div class="ac-status-bar status-distribution distribution-bar" role="progressbar" aria-label="RFO status distribution" data-status-distribution-bar="true">
+            {% for segment in aircraft.status_segments %}
+            {% if segment.count %}<div title="{{ segment.label }} {{ segment.count }}" style="width:{{ segment.width_pct }}%;background:{{ segment.color }}"></div>{% endif %}
+            {% endfor %}
+          </div>
+        </section>
+        <section class="ac-visual-band">
+          <div class="flex justify-between text-sm mb-2">
+            <span class="font-semibold text-navy-900">MH planned vs actual</span>
+            <span class="font-mono text-navy-800">{{ aircraft.mh_progress_pct }}%</span>
+          </div>
+          <div class="ac-progress progress-bar" role="progressbar" aria-label="MH planned vs actual progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ aircraft.mh_progress_pct }}" data-mh-progress="true">
+            <div class="ac-progress-fill" style="width:{{ aircraft.mh_progress_pct if aircraft.mh_progress_pct <= 100 else 100 }}%"></div>
+          </div>
+        </section>
+        <section class="rounded-lg border border-surf-200 bg-surf-50 p-3">
+          <div class="text-xs font-semibold text-surf-500 uppercase">Next action summary</div>
+          <div class="text-base font-semibold text-navy-900 mt-1">{{ aircraft.next_action_summary }}</div>
+        </section>
+      </div>
+
+      <section class="mt-3" aria-label="Risk reasons">
+        <div class="text-xs font-semibold text-navy-900 mb-2">Risk reasons</div>
+        <div class="grid lg:grid-cols-4 gap-2">
+          {% for group in aircraft.risk_groups %}
+          <div class="ac-risk-group" data-risk-group="{{ group.key }}">
+            <div class="text-[11px] text-surf-500 font-semibold uppercase">{{ group.label }}</div>
+            <div class="flex flex-wrap gap-1 mt-2">
+              {% for reason in group["items"] %}
+              <span class="ac-chip {% if group.key in ['blocking','schedule','data','manpower-ot'] %}ac-chip-yellow{% endif %}">{{ reason }}</span>
+              {% endfor %}
+              {% if not group["items"] %}<span class="ac-chip ac-chip-green">Clear</span>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="mt-3" data-aircraft-rfo-list="true" aria-label="Problem RFOs">
+        <div class="text-sm font-semibold text-navy-900 mb-2">Problem RFOs</div>
+        <div class="space-y-2">
+          {% for rfo in aircraft.rfos %}
+          <a href="/control/aircraft?rfo_id={{ rfo.work_package_id }}"
+             class="ac-selected-rfo-row {% if rfo.risk_level_key == 'high' %}ac-rfo-high-risk{% elif rfo.risk_level_key == 'medium' %}ac-rfo-medium-risk{% endif %} {% if rfo.is_quiet %}ac-rfo-quiet{% endif %}"
+             data-rfo-row="{{ rfo.rfo_no }}"
+             data-rfo-id="{{ rfo.work_package_id }}"
+             data-rfo-risk-level="{{ rfo.risk_level_key }}">
+              <div>
+                <div class="font-mono font-bold text-navy-900">{{ rfo.rfo_no }}</div>
+                <div class="text-surf-500">{{ rfo.monument }}</div>
+              </div>
+              <span class="ac-chip {% if rfo.workflow_status_label in ['Waiting','Transfer Pending'] %}ac-chip-yellow{% elif rfo.workflow_status_label == 'Completed' %}ac-chip-green{% endif %}" data-workflow-status="{{ rfo.workflow_status_label }}">{{ rfo.workflow_status_label }}</span>
+              <div>
+                <span class="ac-field-label">Primary risk</span>
+                <span>{{ rfo.primary_risk_reason }}</span>
+                {% if rfo.risk_more_count %}<span class="ac-risk-more">+{{ rfo.risk_more_count }} risks</span>{% endif %}
+              </div>
+              <div>
+                <span class="ac-field-label">Due / freshness</span>
+                <span>{{ rfo.due_freshness_label }}</span>
+                <span class="ac-field-label mt-1">Next action</span>
+                <span class="ac-next-action">{{ rfo.next_action }}</span>
+              </div>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+    </section>
+    {% endif %}
 
     {% if board.workbench %}
     {% set wb = board.workbench %}
@@ -258,7 +407,13 @@
     {% set blockers = detail.blockers_data %}
     {% set workers = detail.workers_data %}
     {% set burndown = detail.burndown_data %}
-    <aside id="rfo-workbench-drawer" data-active-rfo-id="{{ rfo.work_package_id }}" class="card p-4 border-l-4 border-navy-700">
+    {% set quick_transfer = namespace(id=None) %}
+    {% for item in wb.movement_timeline %}
+    {% if item.status == 'PENDING' and item.transfer_request_id and not quick_transfer.id %}
+    {% set quick_transfer.id = item.transfer_request_id %}
+    {% endif %}
+    {% endfor %}
+    <aside id="rfo-workbench-drawer" data-active-rfo-id="{{ rfo.work_package_id }}" data-detail-drawer="true" class="ac-detail-drawer p-4">
       <section data-detail-section="header" class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3">
         <div>
           <div class="text-xs font-semibold text-surf-500 uppercase">RFO Detail</div>
@@ -272,14 +427,34 @@
         </div>
       </section>
 
-      <section data-detail-section="summary-strip" class="grid sm:grid-cols-2 lg:grid-cols-7 gap-2 mt-4 text-xs">
+      <section data-detail-section="quick-actions" class="ac-quick-action-row mt-3" aria-label="RFO quick actions">
+        {% if quick_transfer.id %}
+        <button type="button" class="ac-action ac-action-primary" onclick="acceptRfoTransfer({{ quick_transfer.id }})">Accept Transfer</button>
+        <button type="button" class="ac-action" onclick="const input=document.getElementById('reject-reason-{{ quick_transfer.id }}'); input?.scrollIntoView({block:'center'}); input?.focus();">Reject</button>
+        {% else %}
+        <button type="button" class="ac-action" disabled aria-disabled="true" title="No incoming transfer">Accept Transfer</button>
+        <button type="button" class="ac-action" disabled aria-disabled="true" title="No incoming transfer">Reject</button>
+        {% endif %}
+        <button type="button" class="ac-action" onclick="const input=document.getElementById('resolve-issue-select'); input?.scrollIntoView({block:'center'}); input?.focus();">Resolve Issue</button>
+        <button type="button" class="ac-action" onclick="const input=document.getElementById('assign-tech-select'); input?.scrollIntoView({block:'center'}); input?.focus();">Assign Tech</button>
+        <button type="button" class="ac-action" onclick="const input=document.getElementById('meeting-action-title'); input?.scrollIntoView({block:'center'}); input?.focus();">Add Action</button>
+      </section>
+
+      <section data-detail-section="summary-strip" class="mt-4">
+        <h3 class="text-sm font-semibold text-navy-900 mb-2">Summary</h3>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-7 gap-2 text-xs">
         <div class="ac-metric"><span class="ac-field-label">AC Reg</span><strong>{{ rfo.ac_reg }}</strong></div>
         <div class="ac-metric"><span class="ac-field-label">RFO No</span><strong>{{ rfo.rfo_no }}</strong></div>
         <div class="ac-metric"><span class="ac-field-label">Aircraft</span><strong>{{ summary.airline }} {{ summary.ac_reg }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Current shop</span><strong>{{ rfo.current_shop_label or rfo.current_shop }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Owner</span><strong>{{ rfo.owner_label }}</strong></div>
         <div class="ac-metric"><span class="ac-field-label">Start date</span><strong>{{ summary.start_date }}</strong></div>
         <div class="ac-metric"><span class="ac-field-label">End date</span><strong>{{ summary.end_date }}</strong></div>
         <div class="ac-metric"><span class="ac-field-label">Revised date</span><strong>{{ summary.revised_date }}</strong></div>
-        <div class="ac-metric"><span class="ac-field-label">Days remaining / Priority</span><strong>{{ summary.days_left if summary.days_left is not none else '-' }} days &middot; P{{ summary.priority }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Days left / Priority</span><strong>{{ summary.days_left if summary.days_left is not none else '-' }} days &middot; P{{ summary.priority }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Actual MH</span><strong>{{ kpi.actual_mh }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Last confirmed</span><strong>{{ rfo.last_confirmed_label }}</strong></div>
+        </div>
       </section>
 
       <section data-detail-section="visuals" class="grid lg:grid-cols-3 gap-3 mt-4">
@@ -429,7 +604,7 @@
 
             <form class="space-y-2" onsubmit="return submitResolveIssue(event)">
               <label class="text-xs text-surf-500">Resolve Issue
-                <select name="issue_id" class="inp w-full h-9 text-sm mt-1" required>
+                <select id="resolve-issue-select" name="issue_id" class="inp w-full h-9 text-sm mt-1" required>
                   {% for issue in wb.issues %}
                   {% if issue.status == 'OPEN' %}<option value="{{ issue.id }}">{{ issue.category }} - {{ issue.detail|truncate(42) }}</option>{% endif %}
                   {% endfor %}
@@ -439,7 +614,7 @@
               <button class="ac-action w-full" type="submit">Resolve Issue</button>
             </form>
 
-            <form class="space-y-2" onsubmit="return submitRfoTransfer(event)">
+            <form id="request-transfer-form" class="space-y-2" onsubmit="return submitRfoTransfer(event)">
               <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
               <label class="text-xs text-surf-500">Request Transfer
                 <select name="to_shop_id" class="inp w-full h-9 text-sm mt-1" required>
@@ -473,7 +648,7 @@
             <form class="space-y-2" onsubmit="return submitAssignTechnician(event)">
               <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
               <label class="text-xs text-surf-500">Assign Technician
-                <select name="technician_user_id" class="inp w-full h-9 text-sm mt-1" required>
+                <select id="assign-tech-select" name="technician_user_id" class="inp w-full h-9 text-sm mt-1" required>
                   {% for user in board.filter_options.owners %}
                   <option value="{{ user.id }}">{{ user.label }}</option>
                   {% endfor %}
@@ -498,7 +673,7 @@
               <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
               <div class="text-xs font-semibold text-surf-500">Add Meeting Action</div>
               <div class="grid sm:grid-cols-[1fr_1fr_auto] gap-2">
-                <input name="title" class="inp h-9 text-sm" placeholder="Action title" required>
+                <input id="meeting-action-title" name="title" class="inp h-9 text-sm" placeholder="Action title" required>
                 <input name="note" class="inp h-9 text-sm" placeholder="Action note">
                 <button class="ac-action" type="submit">Add Meeting Action</button>
               </div>

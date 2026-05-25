@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from tests.acceptance.product_contract_helpers import (
+    extract_block_by_id,
     extract_rfo_rows,
     missing_terms,
     seed_product_acceptance_aircraft,
@@ -16,18 +17,17 @@ from tests.acceptance.product_contract_helpers import (
 async def test_aircraft_card_shows_required_aggregates_and_visuals(async_client, db):
     ids = await seed_product_acceptance_aircraft(db)
 
-    resp = await async_client.get("/control/aircraft")
+    resp = await async_client.get(f"/control/aircraft?aircraft_id={ids['aircraft_id']}")
     assert resp.status_code == 200
     text = visible_text(resp.text)
     required = (
         ids["ac_reg"],
         "SQ",
         "Target OPS return",
-        "Total planned MH",
-        "Total actual MH",
+        "Planned MH",
+        "Actual MH",
         "MH variance",
-        "Total OT hours",
-        "RFO status distribution",
+        "Aircraft OT",
         "Waiting",
         "Issue",
         "Revised date",
@@ -37,9 +37,6 @@ async def test_aircraft_card_shows_required_aggregates_and_visuals(async_client,
     )
     assert not missing_terms(text, required)
     for marker in (
-        'data-status-distribution-bar="true"',
-        'data-mh-progress="true"',
-        'data-ot-risk-indicator="true"',
         'data-deadline-risk-indicator="true"',
     ):
         assert marker in resp.text
@@ -59,6 +56,20 @@ async def test_rfo_cards_show_operational_fields_and_open_detail_link(async_clie
         "RFO-E-001",
         "Galley",
         "Transfer Pending",
+        "Primary risk",
+        "Due / freshness",
+        "Next action",
+        "No update >72h",
+    )
+    assert not missing_terms(row_text, required)
+    for moved_detail in ("Current shop", "Owner", "Assigned technician", "Actual MH", "OT hours", "Last confirmed"):
+        assert moved_detail not in row_text
+    assert f'/control/aircraft?rfo_id={ids["waiting_wp_id"]}' in row
+
+    detail_resp = await async_client.get(f"/control/aircraft?rfo_id={ids['waiting_wp_id']}")
+    drawer = extract_block_by_id(detail_resp.text, "rfo-workbench-drawer")
+    drawer_text = visible_text(drawer)
+    drawer_required = (
         "Current shop",
         "Owner",
         "Assigned technician",
@@ -72,5 +83,4 @@ async def test_rfo_cards_show_operational_fields_and_open_detail_link(async_clie
         "Last confirmed",
         "No update > 72h",
     )
-    assert not missing_terms(row_text, required)
-    assert f'/control/aircraft?rfo_id={ids["waiting_wp_id"]}' in row
+    assert not missing_terms(drawer_text, drawer_required)
