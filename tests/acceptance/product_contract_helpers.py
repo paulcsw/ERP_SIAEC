@@ -1,4 +1,4 @@
-"""Shared product acceptance helpers for recovery contract tests."""
+"""Shared fixtures and assertions for product acceptance contracts."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ import re
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from html.parser import HTMLParser
+
+from sqlalchemy import select
 
 from app.models.ot import OtRequest
 from app.models.reference import Aircraft, WorkPackage
@@ -63,14 +65,14 @@ def extract_rfo_rows(html: str) -> list[str]:
     rows = re.findall(
         r"<a\b(?=[^>]*\bdata-rfo-row=)[\s\S]*?</a>",
         html,
-        flags=re.I,
+        flags=re.I | re.S,
     )
     if rows:
         return rows
     return re.findall(
-        r"<(?:article|div)\b(?=[^>]*\bdata-rfo-row=)[\s\S]*?</(?:article|div)>",
+        r'<[^>]+\bdata-rfo-card="[^"]+"[^>]*>.*?</[^>]+>',
         html,
-        flags=re.I,
+        flags=re.I | re.S,
     )
 
 
@@ -83,28 +85,98 @@ def extract_block_by_id(html: str, element_id: str) -> str:
     return match.group(0) if match else ""
 
 
-async def seed_lobby_scope(db) -> dict:
+async def seed_lobby_scope(db) -> dict[str, int | list[int]]:
     async with db() as session:
-        cis = Shop(code="CIS", name="CIS", shop_level="PARENT", created_by=1)
-        children = [
-            Shop(code="FAB", name="Fabric Shop", parent=cis, created_by=1),
-            Shop(code="PNT", name="Painting Shop", parent=cis, created_by=1),
-            Shop(code="FGL", name="Fiberglass Shop", parent=cis, created_by=1),
-            Shop(code="GAL", name="Galley & Lavatory Shop", parent=cis, created_by=1),
+        cis = (
+            await session.execute(select(Shop).where(Shop.code == "CIS"))
+        ).scalar_one_or_none()
+        if cis is None:
+            cis = Shop(
+                code="CIS",
+                name="CIS",
+                shop_level="PARENT",
+                is_lobby_visible=True,
+                created_by=1,
+            )
+            session.add(cis)
+            await session.flush()
+        else:
+            cis.shop_level = "PARENT"
+            cis.is_lobby_visible = True
+
+        child_rows = [
+            ("FABRIC", "Fabric Shop"),
+            ("PAINTING", "Painting Shop"),
+            ("FIBERGLASS", "Fiberglass Shop"),
+            ("GALLEY_LAV", "Galley & Lavatory Shop"),
         ]
-        session.add_all([cis, *children])
-        await session.flush()
-        session.add(UserShopAccess(user_id=SUPERVISOR_ID, shop_id=cis.id, access="VIEW", granted_by=1))
+        children: list[Shop] = []
+        for code, name in child_rows:
+            child = (
+                await session.execute(select(Shop).where(Shop.code == code))
+            ).scalar_one_or_none()
+            if child is None:
+                child = Shop(
+                    code=code,
+                    name=name,
+                    parent_shop_id=cis.id,
+                    shop_level="WORKSHOP",
+                    is_lobby_visible=False,
+                    created_by=1,
+                )
+                session.add(child)
+                await session.flush()
+            else:
+                child.parent_shop_id = cis.id
+                child.shop_level = "WORKSHOP"
+                child.is_lobby_visible = False
+            children.append(child)
+
+        for shop_id, access in ((cis.id, "VIEW"), (children[0].id, "EDIT")):
+            existing_access = (
+                await session.execute(
+                    select(UserShopAccess).where(
+                        UserShopAccess.user_id == SUPERVISOR_ID,
+                        UserShopAccess.shop_id == shop_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if existing_access is None:
+                session.add(
+                    UserShopAccess(
+                        user_id=SUPERVISOR_ID,
+                        shop_id=shop_id,
+                        access=access,
+                        granted_by=1,
+                    )
+                )
+            else:
+                existing_access.access = access
+
         await session.commit()
-        return {"parent_shop_id": cis.id, "child_shop_ids": [shop.id for shop in children]}
+        return {
+            "cis_parent_id": cis.id,
+            "parent_shop_id": cis.id,
+            "fabric_shop_id": children[0].id,
+            "painting_shop_id": children[1].id,
+            "fiberglass_shop_id": children[2].id,
+            "galley_shop_id": children[3].id,
+            "child_shop_ids": [shop.id for shop in children],
+        }
 
 
 async def seed_product_acceptance_aircraft(db) -> dict:
-    """Seed one aircraft with RFOs covering Track A visual/detail acceptance."""
+    """Seed one aircraft with RFOs covering product visual/detail acceptance."""
     today = date.today()
     now = datetime.now(timezone.utc)
     async with db() as session:
-        parent = Shop(code="PAC", name="Product Acceptance Control", shop_level="PARENT", created_by=1)
+        parent = Shop(
+            code="PAC",
+            name="Product Acceptance Control",
+            shop_level="PARENT",
+            is_lobby_visible=True,
+            created_by=1,
+        )
         current = Shop(code="PASM", name="PA Sheet Metal", parent=parent, created_by=1)
         receiving = Shop(code="PAEL", name="PA Electrical", parent=parent, created_by=1)
         aircraft = Aircraft(ac_reg="9V-PAC", airline="SQ")
@@ -330,6 +402,7 @@ async def seed_product_acceptance_aircraft(db) -> dict:
             "waiting_wp_id": waiting.id,
             "current_shop_id": current.id,
             "receiving_shop_id": receiving.id,
+            "parent_shop_id": parent.id,
             "expected_planned_mh": 35.0,
             "expected_actual_mh": 22.0,
             "expected_mh_variance": -13.0,
