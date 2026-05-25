@@ -40,5 +40,20 @@ async def test_login_form_success_script_targets_lobby(client, monkeypatch):
 
     assert resp.status_code == 200
     assert "/api/auth/local-login" in resp.text
-    assert "/login/azure" in resp.text
+    assert "/login/azure" not in resp.text
     assert "/lobby" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_login_form_uses_operations_branding_and_hides_azure_cta(client, monkeypatch):
+    monkeypatch.setattr(settings, "AUTH_MODE", "hybrid")
+
+    resp = await client.get("/login")
+
+    assert resp.status_code == 200
+    assert "<title>Login | SIAEC Operations Portal</title>" in resp.text
+    assert "SIAEC Operations Portal" in resp.text
+    assert "Engineering operations" in resp.text
+    assert "CIS ERP" not in resp.text
+    assert "Azure" not in resp.text
+    assert "/login/azure" not in resp.text
