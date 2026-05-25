@@ -157,7 +157,8 @@ async def test_p5_control_meeting_renders_aircraft_rfo_risk_agenda(async_client,
     assert "Test Supervisor" in body
     assert "Seal kit not arrived" in body
     assert "Pending transfer" in body
-    assert "Stale" in body
+    assert "No update > 72h" in body
+    assert "Stale" not in body
     assert "Apply" in body
     assert "Edit" in body
     assert "Ignore" in body

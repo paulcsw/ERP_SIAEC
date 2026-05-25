@@ -36,6 +36,7 @@ async def meeting_console_page(
     request: Request,
     parent_shop_id: int | None = Query(None),
     meeting_date: date | None = Query(None),
+    display: str | None = Query(None),
     current_user: dict = Depends(require_role("SUPERVISOR", "ADMIN", "MEETING_MANAGER")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -68,15 +69,14 @@ async def meeting_console_page(
             status_code=exc.status_code,
         )
 
-    return templates.TemplateResponse(
+    context = _ctx(
         request,
-        "aircraft_control/meeting.html",
-        _ctx(
-            request,
-            current_user,
-            **task_access_ctx,
-            console=console,
-            selected_parent_shop_id=parent_shop_id,
-            selected_meeting_date=meeting_date or date.today(),
-        ),
+        current_user,
+        **task_access_ctx,
+        console=console,
+        selected_parent_shop_id=parent_shop_id,
+        selected_meeting_date=meeting_date or date.today(),
+        display_mode=display,
     )
+    template = "aircraft_control/meeting_tv.html" if display == "tv" else "aircraft_control/meeting.html"
+    return templates.TemplateResponse(request, template, context)

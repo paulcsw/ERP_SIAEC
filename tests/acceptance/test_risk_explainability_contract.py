@@ -81,9 +81,8 @@ async def test_meeting_risk_score_has_adjacent_reason_labels(async_client, db):
     resp = await async_client.get("/control/meeting")
     assert resp.status_code == 200
     text = visible_text(resp.text)
-    assert "risk score" in text.lower(), "Meeting agenda fixture should expose a scored risk item."
+    assert "risk score" not in text.lower(), "Meeting Console should not expose a bare risk score label."
     required_reasons = (
-        "Risk reasons",
         "Waiting",
         "Material issue",
         "Pending transfer",
@@ -91,9 +90,11 @@ async def test_meeting_risk_score_has_adjacent_reason_labels(async_client, db):
         "No update > 72h",
         "OT threshold risk",
         "Manpower conflict",
+        "Situation",
+        "Recommended",
     )
     missing = missing_terms(text, required_reasons)
     assert not missing, (
-        "Meeting Console risk score must have adjacent operator-facing reason labels; "
+        "Meeting Console risk context must be explained with operator-facing reason labels; "
         f"missing {missing}"
     )

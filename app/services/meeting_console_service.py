@@ -35,6 +35,116 @@ from app.services.shop_access_service import check_shop_access
 
 MEETING_ROLES = {"ADMIN", "SUPERVISOR", "MEETING_MANAGER"}
 
+STATUS_ORDER = ["NOT_STARTED", "IN_PROGRESS", "WAITING", "COMPLETED", "TRANSFER_PENDING"]
+STATUS_LABELS = {
+    "NOT_STARTED": "Not Started",
+    "IN_PROGRESS": "In Progress",
+    "WAITING": "Waiting",
+    "COMPLETED": "Completed",
+    "TRANSFER_PENDING": "Transfer Pending",
+}
+STATUS_COLORS = {
+    "NOT_STARTED": "#94a3b8",
+    "IN_PROGRESS": "#2e5a8a",
+    "WAITING": "#d4a017",
+    "COMPLETED": "#2d7a4f",
+    "TRANSFER_PENDING": "#6d28d9",
+}
+
+RISK_RULES = [
+    (
+        "WAITING_RFO",
+        "Waiting RFO",
+        "HIGH",
+        "RFO is waiting on a blocker or shop response.",
+        lambda rfo: bool(rfo.get("is_waiting")),
+    ),
+    (
+        "MATERIAL_ISSUE",
+        "Material issues",
+        "CRITICAL",
+        "Material blockers are open against active RFOs.",
+        lambda rfo: rfo.get("issue_category") == "MATERIAL",
+    ),
+    (
+        "PAPER_WORKS_ISSUE",
+        "Paper Works issues",
+        "HIGH",
+        "Paper works blockers are open against active RFOs.",
+        lambda rfo: rfo.get("issue_category") == "PAPER_WORKS",
+    ),
+    (
+        "REVISED_DATE",
+        "Revised date exists",
+        "MEDIUM",
+        "RFO already carries a revised date.",
+        lambda rfo: bool(rfo.get("revised_date")),
+    ),
+    (
+        "DUE_SOON",
+        "Due soon",
+        "HIGH",
+        "Effective deadline is inside the short-term review window.",
+        lambda rfo: rfo.get("deadline_risk") == "DUE_SOON",
+    ),
+    (
+        "OVERDUE",
+        "Overdue",
+        "CRITICAL",
+        "Effective deadline has passed.",
+        lambda rfo: rfo.get("deadline_risk") == "OVERDUE",
+    ),
+    (
+        "PENDING_TRANSFER",
+        "Pending transfer",
+        "HIGH",
+        "Transfer request is waiting for receiver action.",
+        lambda rfo: bool(rfo.get("has_pending_transfer")),
+    ),
+    (
+        "NO_UPDATE_72H",
+        "No update > 72h",
+        "HIGH",
+        "Last operational confirmation is older than the 72h threshold.",
+        lambda rfo: bool(rfo.get("has_no_update")),
+    ),
+    (
+        "NEEDS_CHECK",
+        "Needs check",
+        "MEDIUM",
+        "RFO has not been confirmed yet.",
+        lambda rfo: bool(rfo.get("needs_check")),
+    ),
+    (
+        "NO_OWNER",
+        "No owner",
+        "HIGH",
+        "No accountable owner is set.",
+        lambda rfo: rfo.get("owner_label") == "Unassigned",
+    ),
+    (
+        "NO_TECHNICIAN",
+        "No technician",
+        "HIGH",
+        "No technician is assigned to the RFO task.",
+        lambda rfo: rfo.get("assigned_technician_summary") == "No assigned worker",
+    ),
+    (
+        "OT_THRESHOLD_RISK",
+        "OT threshold risk",
+        "MEDIUM",
+        "Countable OT is attached to the RFO.",
+        lambda rfo: bool(rfo.get("has_ot_risk")),
+    ),
+    (
+        "MANPOWER_CONFLICT",
+        "Manpower conflict",
+        "HIGH",
+        "Manpower assignment is missing or conflicted.",
+        lambda rfo: bool(rfo.get("has_manpower_risk")),
+    ),
+]
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -119,6 +229,28 @@ async def _latest_meeting(db: AsyncSession) -> MeetingSession | None:
     ).scalar_one_or_none()
 
 
+async def _latest_open_meeting(db: AsyncSession) -> MeetingSession | None:
+    return (
+        await db.execute(
+            select(MeetingSession)
+            .where(MeetingSession.closed_at.is_(None))
+            .order_by(MeetingSession.started_at.desc(), MeetingSession.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def _latest_closed_meeting(db: AsyncSession) -> MeetingSession | None:
+    return (
+        await db.execute(
+            select(MeetingSession)
+            .where(MeetingSession.summary.isnot(None))
+            .order_by(MeetingSession.closed_at.desc(), MeetingSession.started_at.desc(), MeetingSession.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 async def _memo_inbox(db: AsyncSession) -> list[dict[str, Any]]:
     rows = (
         await db.execute(
@@ -152,6 +284,192 @@ async def _memo_inbox(db: AsyncSession) -> list[dict[str, Any]]:
             }
         )
     return inbox
+
+
+def _risk_overview(all_rfos: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return operator-facing risk buckets from the shared Aircraft/RFO board."""
+    overview: list[dict[str, Any]] = []
+    for code, label, severity, explanation, predicate in RISK_RULES:
+        items = [rfo for rfo in all_rfos if predicate(rfo)]
+        sample = items[0] if items else None
+        affected_aircraft = []
+        for item in items:
+            if item["ac_reg"] not in affected_aircraft:
+                affected_aircraft.append(item["ac_reg"])
+        overview.append(
+            {
+                "code": code,
+                "label": label,
+                "severity": severity,
+                "count": len(items),
+                "explanation": explanation,
+                "sample": f"{sample['ac_reg']} / {sample['rfo_no']}" if sample else "",
+                "affected_aircraft": ", ".join(affected_aircraft[:3]),
+                "affected_rfo": sample["rfo_no"] if sample else "",
+            }
+        )
+    return overview
+
+
+def _risk_level(score: int) -> str:
+    if score >= 18:
+        return "Critical"
+    if score >= 10:
+        return "High"
+    if score >= 4:
+        return "Watch"
+    return "Normal"
+
+
+def _meeting_priority_score(rfo: dict[str, Any]) -> int:
+    """Display priority using only risk flags and reasons from the shared board."""
+    score = 0
+    if rfo.get("has_critical_issue"):
+        score += 7
+    if rfo.get("has_issue"):
+        score += 5
+    if rfo.get("has_pending_transfer"):
+        score += 5
+    if rfo.get("deadline_risk") == "OVERDUE":
+        score += 6
+    elif rfo.get("deadline_risk") == "DUE_SOON":
+        score += 4
+    if rfo.get("has_no_update"):
+        score += 4
+    if rfo.get("needs_check"):
+        score += 3
+    if rfo.get("has_ot_risk"):
+        score += 2
+    if rfo.get("has_manpower_risk"):
+        score += 3
+    if rfo.get("is_waiting"):
+        score += 3
+    return score
+
+
+def _empty_status_counts() -> dict[str, int]:
+    return {key: 0 for key in STATUS_ORDER}
+
+
+def _status_segments(counts: dict[str, int]) -> list[dict[str, Any]]:
+    total = sum(counts.values())
+    segments: list[dict[str, Any]] = []
+    for key in STATUS_ORDER:
+        count = counts.get(key, 0)
+        pct = round(count / total * 100, 1) if total and count else 0
+        segments.append(
+            {
+                "key": key,
+                "label": STATUS_LABELS[key],
+                "count": count,
+                "pct": pct,
+                "width_pct": max(pct, 5) if count else 0,
+                "color": STATUS_COLORS[key],
+            }
+        )
+    return segments
+
+
+def _issue_distribution(all_rfos: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    buckets = {"MATERIAL": "Material", "PAPER_WORKS": "Paper Works", "GENERAL": "Other"}
+    counts = {label: 0 for label in buckets.values()}
+    for rfo in all_rfos:
+        if not rfo.get("has_issue"):
+            continue
+        label = buckets.get(rfo.get("issue_category") or "GENERAL", "Other")
+        counts[label] = counts.get(label, 0) + 1
+    total = sum(counts.values())
+    return [
+        {
+            "label": label,
+            "count": count,
+            "pct": round(count / total * 100, 1) if total and count else 0,
+            "width_pct": max(round(count / total * 100, 1), 5) if total and count else 0,
+        }
+        for label, count in counts.items()
+    ]
+
+
+def _signal_bars(all_rfos: list[dict[str, Any]], readiness: dict[str, Any], due_revised_summary: dict[str, int]) -> list[dict[str, Any]]:
+    signals = [
+        {"label": "Material issue", "count": readiness["open_material_issues"], "accent": "#d4a017"},
+        {"label": "Paper Works issue", "count": readiness["open_paper_works_issues"], "accent": "#6d28d9"},
+        {"label": "Pending transfer", "count": readiness["pending_transfers"], "accent": "#2e5a8a"},
+        {"label": "Due soon", "count": due_revised_summary["due_soon"], "accent": "#c8850a"},
+        {"label": "Overdue", "count": due_revised_summary["overdue"], "accent": "#b93a3a"},
+        {"label": "Revised date", "count": due_revised_summary["revised_date"], "accent": "#5a7ba3"},
+        {"label": "No update > 72h", "count": readiness["no_update_over_threshold"], "accent": "#a56b08"},
+    ]
+    max_count = max([item["count"] for item in signals] + [1])
+    for item in signals:
+        item["width_pct"] = round(item["count"] / max_count * 100, 1) if item["count"] else 0
+    return signals
+
+
+def _enrich_aircraft_agenda(aircraft_rows: list[dict[str, Any]], memo_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    memo_by_rfo = {
+        row["rfo_no"]: row
+        for row in memo_rows
+        if row["rfo_no"] and row["link_id"]
+    }
+    enriched: list[dict[str, Any]] = []
+    for aircraft in aircraft_rows:
+        material_issue_count = 0
+        paper_works_issue_count = 0
+        due_soon_count = 0
+        overdue_count = 0
+        no_owner_count = 0
+        no_technician_count = 0
+        for rfo in aircraft["rfos"]:
+            memo_match = memo_by_rfo.get(rfo["rfo_no"])
+            rfo["memo_status"] = (
+                "Applied"
+                if memo_match and memo_match["applied_event_id"]
+                else "Needs review"
+                if memo_match
+                else "No memo"
+            )
+            rfo["display_update_label"] = rfo.get("last_confirmed_label") or rfo.get("update_label") or "Needs check"
+            rfo["risk_score"] = _meeting_priority_score(rfo)
+            rfo["risk_level"] = _risk_level(rfo["risk_score"])
+            rfo["workflow_status_label"] = STATUS_LABELS.get(
+                rfo.get("workflow_status_key") or "",
+                rfo.get("workflow_status_label") or "Not Started",
+            )
+            material_issue_count += 1 if rfo.get("issue_category") == "MATERIAL" else 0
+            paper_works_issue_count += 1 if rfo.get("issue_category") == "PAPER_WORKS" else 0
+            due_soon_count += 1 if rfo.get("deadline_risk") == "DUE_SOON" else 0
+            overdue_count += 1 if rfo.get("deadline_risk") == "OVERDUE" else 0
+            no_owner_count += 1 if rfo.get("owner_label") == "Unassigned" else 0
+            no_technician_count += 1 if rfo.get("assigned_technician_summary") == "No assigned worker" else 0
+
+        aircraft["risk_score"] = (
+            aircraft["critical_issue_count"] * 5
+            + aircraft["transfer_pending_count"] * 4
+            + aircraft["stale_update_count"] * 3
+            + aircraft["waiting_count"] * 2
+            + aircraft["ot_risk_count"]
+            + aircraft["manpower_risk_count"]
+            + due_soon_count * 2
+            + overdue_count * 4
+        )
+        aircraft["risk_level"] = _risk_level(aircraft["risk_score"])
+        aircraft["material_issue_count"] = material_issue_count
+        aircraft["paper_works_issue_count"] = paper_works_issue_count
+        aircraft["pending_transfer_count"] = aircraft["transfer_pending_count"]
+        aircraft["due_soon_count"] = due_soon_count
+        aircraft["overdue_count"] = overdue_count
+        aircraft["no_owner_count"] = no_owner_count
+        aircraft["no_technician_count"] = no_technician_count
+        aircraft["ot_threshold_risk_count"] = aircraft["ot_risk_count"]
+        aircraft["manpower_conflict_count"] = aircraft["manpower_risk_count"]
+        aircraft["rfo_status_distribution"] = aircraft.get("status_segments") or _status_segments(aircraft["status_counts"])
+        aircraft["rfos"] = sorted(
+            aircraft["rfos"],
+            key=lambda item: (-item["risk_score"], item["rfo_no"]),
+        )
+        enriched.append(aircraft)
+    return sorted(enriched, key=lambda item: (-item["risk_score"], item["ac_reg"]))
 
 
 async def build_meeting_console(
@@ -188,32 +506,38 @@ async def build_meeting_console(
         "manpower_risk": sum(1 for rfo in all_rfos if rfo["has_manpower_risk"]),
     }
 
-    for aircraft in board["aircraft"]:
-        aircraft["risk_score"] = (
-            aircraft["critical_issue_count"] * 5
-            + aircraft["transfer_pending_count"] * 4
-            + aircraft["stale_update_count"] * 3
-            + aircraft["waiting_count"] * 2
-            + aircraft["ot_risk_count"]
-            + aircraft["manpower_risk_count"]
-        )
-        for rfo in aircraft["rfos"]:
-            memo_match = next(
-                (row for row in memo_rows if row["rfo_no"] == rfo["rfo_no"] and row["link_id"]),
-                None,
-            )
-            rfo["memo_status"] = (
-                "Applied"
-                if memo_match and memo_match["applied_event_id"]
-                else "Needs review"
-                if memo_match
-                else "No memo"
-            )
-    risk_agenda = sorted(
-        board["aircraft"],
-        key=lambda item: (-item["risk_score"], item["ac_reg"]),
+    risk_agenda = _enrich_aircraft_agenda(board["aircraft"], memo_rows)
+    all_rfos = [rfo for aircraft in risk_agenda for rfo in aircraft["rfos"]]
+    top_risk_rfos = sorted(
+        all_rfos,
+        key=lambda item: (-item["risk_score"], item["ac_reg"], item["rfo_no"]),
     )
+    overall_counts = _empty_status_counts()
+    for rfo in all_rfos:
+        key = rfo.get("workflow_status_key") or "NOT_STARTED"
+        if key not in overall_counts:
+            key = "NOT_STARTED"
+        overall_counts[key] += 1
+    due_revised_summary = {
+        "due_soon": sum(1 for rfo in all_rfos if rfo.get("deadline_risk") == "DUE_SOON"),
+        "overdue": sum(1 for rfo in all_rfos if rfo.get("deadline_risk") == "OVERDUE"),
+        "revised_date": sum(1 for rfo in all_rfos if rfo.get("revised_date")),
+    }
+    mh_summary = {
+        "planned": round(sum(float(aircraft.get("total_planned_mh") or 0) for aircraft in risk_agenda), 1),
+        "actual": round(sum(float(aircraft.get("total_actual_mh") or 0) for aircraft in risk_agenda), 1),
+        "variance": round(sum(float(aircraft.get("mh_variance") or 0) for aircraft in risk_agenda), 1),
+        "ot_hours": round(sum(float(aircraft.get("total_ot_hours") or 0) for aircraft in risk_agenda), 1),
+    }
+    mh_summary["progress_pct"] = (
+        round(mh_summary["actual"] / mh_summary["planned"] * 100, 1)
+        if mh_summary["planned"]
+        else 0
+    )
+    selected_focus = top_risk_rfos[0] if top_risk_rfos else None
+    active_meeting = await _latest_open_meeting(db)
     latest_meeting = await _latest_meeting(db)
+    latest_closed_meeting = await _latest_closed_meeting(db)
     action_items = (
         await db.execute(
             select(ActionItem, User, WorkPackage)
@@ -223,12 +547,70 @@ async def build_meeting_console(
             .order_by(ActionItem.due_date.asc(), ActionItem.id.asc())
         )
     ).all()
+    owner_options = (
+        await db.execute(
+            select(User)
+            .where(User.is_active == True)  # noqa: E712
+            .order_by(User.name.asc(), User.id.asc())
+        )
+    ).scalars().all()
+    shop_options = (
+        await db.execute(select(Shop).order_by(Shop.code.asc(), Shop.id.asc()))
+    ).scalars().all()
+    pending_transfer_options = [
+        {
+            "request_id": rfo["pending_transfer_id"],
+            "label": f"{rfo['ac_reg']} / {rfo['rfo_no']}",
+        }
+        for rfo in all_rfos
+        if rfo.get("pending_transfer_id")
+    ]
+    rfo_options = [
+        {
+            "work_package_id": rfo["work_package_id"],
+            "label": f"{rfo['ac_reg']} / {rfo['rfo_no']} / {rfo['monument']}",
+            "pending_transfer_id": rfo.get("pending_transfer_id"),
+        }
+        for rfo in all_rfos
+    ]
+    latest_summary = (
+        _loads(latest_closed_meeting.summary)
+        if latest_closed_meeting and latest_closed_meeting.summary
+        else None
+    )
     return {
+        "meeting_date": today,
+        "current_session": meeting_session_to_dict(active_meeting) if active_meeting else None,
         "readiness": readiness,
+        "risk_overview": _risk_overview(all_rfos),
+        "aircraft_agenda": risk_agenda,
+        "top_risk_aircraft": risk_agenda[:6],
+        "top_risk_rfos": top_risk_rfos[:10],
+        "active_aircraft_count": len(risk_agenda),
+        "open_rfo_count": sum(1 for rfo in all_rfos if rfo.get("is_open")),
+        "max_aircraft_risk_score": max([aircraft["risk_score"] for aircraft in risk_agenda] + [1]),
+        "overall_status_distribution": _status_segments(overall_counts),
+        "issue_distribution": _issue_distribution(all_rfos),
+        "due_revised_summary": due_revised_summary,
+        "signal_bars": _signal_bars(all_rfos, readiness, due_revised_summary),
+        "mh_summary": mh_summary,
+        "selected_focus": selected_focus,
         "memo_inbox": memo_rows,
         "risk_agenda": risk_agenda,
         "filter_options": board["filter_options"],
-        "latest_summary": _loads(latest_meeting.summary) if latest_meeting and latest_meeting.summary else None,
+        "active_session": meeting_session_to_dict(active_meeting) if active_meeting else None,
+        "latest_session": meeting_session_to_dict(latest_meeting) if latest_meeting else None,
+        "latest_summary": latest_summary,
+        "rfo_options": rfo_options,
+        "owner_options": [
+            {"id": user.id, "name": user.name, "employee_no": user.employee_no}
+            for user in owner_options
+        ],
+        "shop_options": [
+            {"id": shop.id, "label": f"{shop.code} - {shop.name}"}
+            for shop in shop_options
+        ],
+        "pending_transfer_options": pending_transfer_options,
         "action_items": [
             {
                 **action_item_to_dict(item),
@@ -479,15 +861,21 @@ async def _rfo_label(db: AsyncSession, work_package_id: int) -> dict[str, Any]:
     }
 
 
-async def close_meeting_session(
+async def generate_meeting_summary(
     db: AsyncSession,
     actor: dict,
     *,
     meeting_id: int,
+    close: bool = False,
 ) -> dict[str, Any]:
     _require_meeting_role(actor)
     meeting = await _meeting_or_404(db, meeting_id)
-    await ensure_period_editable(db, meeting.meeting_date, actor, "Meeting close")
+    await ensure_period_editable(
+        db,
+        meeting.meeting_date,
+        actor,
+        "Meeting close" if close else "Meeting summary generation",
+    )
     await rebuild_rfo_current_state(db)
 
     changed_ids = (
@@ -537,8 +925,33 @@ async def close_meeting_session(
             .order_by(User.name.asc(), ActionItem.due_date.asc())
         )
     ).all()
+    decision_rows = (
+        await db.execute(
+            select(MeetingDecision, WorkPackage)
+            .join(WorkPackage, WorkPackage.id == MeetingDecision.work_package_id)
+            .where(MeetingDecision.meeting_id == meeting.id)
+            .order_by(MeetingDecision.decided_at.asc(), MeetingDecision.id.asc())
+        )
+    ).all()
+    decisions_by_type: dict[str, int] = {}
+    decision_items: list[dict[str, Any]] = []
+    for decision, work_package in decision_rows:
+        decisions_by_type[decision.decision_type] = decisions_by_type.get(decision.decision_type, 0) + 1
+        decision_items.append(
+            {
+                "id": decision.id,
+                "decision_type": decision.decision_type,
+                "rfo_no": work_package.rfo_no or f"WP-{work_package.id}",
+                "after": _loads(decision.after_json),
+            }
+        )
 
     summary = {
+        "meeting_id": meeting.id,
+        "meeting_date": meeting.meeting_date,
+        "generated_at": _now(),
+        "decisions_by_type": decisions_by_type,
+        "decisions": decision_items,
         "changed_rfos": [await _rfo_label(db, wp_id) for wp_id in changed_ids if wp_id],
         "unresolved_blockers": [
             {**(await _rfo_label(db, issue.work_package_id)), "category": issue.category, "detail": issue.detail}
@@ -570,8 +983,9 @@ async def close_meeting_session(
         )
 
     before = meeting_session_to_dict(meeting)
-    meeting.closed_by = actor["user_id"]
-    meeting.closed_at = _now()
+    if close:
+        meeting.closed_by = actor["user_id"]
+        meeting.closed_at = _now()
     meeting.summary = _json(summary)
     await db.flush()
     await write_audit(
@@ -579,8 +993,17 @@ async def close_meeting_session(
         actor_id=actor["user_id"],
         entity_type="meeting_session",
         entity_id=meeting.id,
-        action="CLOSE",
+        action="CLOSE" if close else "GENERATE_SUMMARY",
         before=before,
         after=meeting_session_to_dict(meeting),
     )
     return summary
+
+
+async def close_meeting_session(
+    db: AsyncSession,
+    actor: dict,
+    *,
+    meeting_id: int,
+) -> dict[str, Any]:
+    return await generate_meeting_summary(db, actor, meeting_id=meeting_id, close=True)
