@@ -1,49 +1,265 @@
-{% extends "base.html" %}
-{% block title %}Lobby | CIS ERP{% endblock %}
-{% block breadcrumb %}Lobby{% endblock %}
-
-{% block content %}
-<main data-page="lobby" class="h-full overflow-y-auto bg-surf-50">
-  <div class="mx-auto flex min-h-full w-full max-w-6xl flex-col justify-center px-4 py-8 lg:px-8">
-    <header class="mb-6">
-      <div class="text-xs font-semibold uppercase tracking-wider text-surf-500">Operational scope</div>
-      <h1 class="mt-1 text-2xl font-semibold text-navy-900">Select parent shop</h1>
-      <p class="mt-2 max-w-2xl text-sm text-surf-500">
-        Choose the parent shop for Aircraft Control. Workshop areas remain inside the selected operational board.
-      </p>
-    </header>
-
-    {% if parent_shops %}
-    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Parent shop selection">
-      {% for shop in parent_shops %}
-      <a href="/lobby/select?parent_shop_id={{ shop.id }}"
-         data-lobby-card="true"
-         data-lobby-card-name="{{ shop.name }}"
-         class="group rounded-lg border border-surf-200 bg-white p-5 shadow-sm transition hover:border-navy-200 hover:bg-surf-50">
-        <div class="flex items-start justify-between gap-4">
-          <div>
-            <div class="font-mono text-xs font-semibold uppercase tracking-wider text-surf-500">{{ shop.code }}</div>
-            <h2 class="mt-2 text-xl font-semibold text-navy-900">{{ shop.name }}</h2>
-          </div>
-          <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-surf-200 text-navy-700 transition group-hover:border-navy-400 group-hover:bg-white" aria-hidden="true">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </span>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lobby | SIAEC Operations Portal</title>
+  <style>
+  :root {
+    --navy-900: #0f1f33;
+    --navy-700: #1e3a5f;
+    --navy-50: #eef2f7;
+    --surf-50: #f5f7fa;
+    --surf-100: #eef1f6;
+    --surf-200: #dee4ed;
+    --surf-500: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background: var(--surf-50);
+    color: var(--navy-900);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .lobby-page {
+    min-height: 100vh;
+  }
+  .lobby-shell {
+    display: flex;
+    min-height: 100vh;
+    width: min(100%, 1024px);
+    margin: 0 auto;
+    flex-direction: column;
+    padding: 24px 32px;
+  }
+  .lobby-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--surf-200);
+    padding-bottom: 16px;
+  }
+  .brand-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .brand-subtitle {
+    margin-top: 2px;
+    color: var(--surf-500);
+    font-size: 12px;
+  }
+  .user-badge {
+    flex: 0 0 auto;
+    border: 1px solid var(--surf-200);
+    border-radius: 6px;
+    background: #fff;
+    padding: 8px 12px;
+    text-align: right;
+  }
+  .user-name {
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .user-team {
+    margin-top: 2px;
+    color: var(--surf-500);
+    font-size: 11px;
+  }
+  .scope-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 0;
+  }
+  .eyebrow {
+    color: var(--surf-500);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 8px 0 0;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .scope-copy {
+    max-width: 680px;
+    margin: 14px 0 0;
+    color: var(--surf-500);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .scope-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 28px;
+  }
+  .scope-card {
+    display: block;
+    border: 1px solid var(--surf-200);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(15, 31, 51, .06);
+    color: inherit;
+    padding: 20px;
+    text-decoration: none;
+    transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+  }
+  .scope-card:hover {
+    border-color: #aebdd2;
+    box-shadow: 0 16px 34px rgba(15, 31, 51, .10);
+    transform: translateY(-1px);
+  }
+  .scope-card-main {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .shop-code {
+    color: var(--surf-500);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .shop-name {
+    margin: 10px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .card-arrow {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--surf-200);
+    border-radius: 6px;
+    color: var(--navy-700);
+  }
+  .card-arrow svg {
+    width: 16px;
+    height: 16px;
+  }
+  .scope-card:hover .card-arrow {
+    border-color: #aebdd2;
+    background: var(--navy-50);
+  }
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--surf-100);
+    margin-top: 24px;
+    padding-top: 16px;
+    color: var(--surf-500);
+    font-size: 12px;
+  }
+  .card-footer strong {
+    color: var(--navy-700);
+  }
+  .empty-state {
+    border: 1px solid var(--surf-200);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(15, 31, 51, .06);
+    margin-top: 28px;
+    padding: 32px;
+    text-align: center;
+  }
+  .empty-state h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .empty-state p {
+    margin: 8px 0 0;
+    color: var(--surf-500);
+    font-size: 14px;
+  }
+  @media (max-width: 720px) {
+    .lobby-shell {
+      padding: 20px;
+    }
+    .lobby-header {
+      align-items: flex-start;
+    }
+    .scope-grid {
+      grid-template-columns: 1fr;
+    }
+    h1 {
+      font-size: 28px;
+    }
+  }
+  </style>
+</head>
+<body>
+  <main data-page="lobby" class="lobby-page">
+    <div class="lobby-shell">
+      <header class="lobby-header">
+        <div>
+          <div class="brand-title">SIAEC Operations Portal</div>
+          <div class="brand-subtitle">Engineering operations</div>
         </div>
-        <div class="mt-5 flex items-center justify-between border-t border-surf-100 pt-4 text-xs">
-          <span class="font-semibold text-navy-700">Aircraft Control</span>
-          <span class="text-surf-500">Open board</span>
+        <div class="user-badge">
+          <div class="user-name">{{ current_user.display_name or current_user.employee_no or 'User' }}</div>
+          <div class="user-team">{{ current_user.team or 'Scope pending' }}</div>
         </div>
-      </a>
-      {% endfor %}
-    </section>
-    {% else %}
-    <section class="rounded-lg border border-surf-200 bg-white p-8 text-center">
-      <h2 class="text-lg font-semibold text-navy-900">No parent shop available</h2>
-      <p class="mt-2 text-sm text-surf-500">Ask an administrator to grant access to a parent shop or child workshop.</p>
-    </section>
-    {% endif %}
-  </div>
-</main>
-{% endblock %}
+      </header>
+
+      <section class="scope-panel">
+        <div>
+          <div class="eyebrow">Operational scope</div>
+          <h1>Select operating scope</h1>
+          <p class="scope-copy">
+            Choose the parent shop before entering Aircraft Control. Child workshop areas remain inside the selected board.
+          </p>
+        </div>
+
+        {% if parent_shops %}
+        <section class="scope-grid" aria-label="Parent shop selection">
+          {% for shop in parent_shops %}
+          <a href="/lobby/select?parent_shop_id={{ shop.id }}"
+             data-lobby-card="true"
+             data-lobby-card-name="{{ shop.name }}"
+             class="scope-card">
+            <div class="scope-card-main">
+              <div>
+                <div class="shop-code">{{ shop.code }}</div>
+                <h2 class="shop-name">{{ shop.name }}</h2>
+              </div>
+              <span class="card-arrow" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+              </span>
+            </div>
+            <div class="card-footer">
+              <strong>Aircraft Control</strong>
+              <span class="text-surf-500">Open board</span>
+            </div>
+          </a>
+          {% endfor %}
+        </section>
+        {% else %}
+        <section class="empty-state">
+          <h2>No parent shop available</h2>
+          <p>Ask an administrator to grant access to a parent shop or child workshop.</p>
+        </section>
+        {% endif %}
+      </section>
+    </div>
+  </main>
+</body>
+</html>
