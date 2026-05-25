@@ -29,7 +29,7 @@ async def test_aircraft_board_read_model_aggregates_mh_and_ot_by_aircraft(db):
 async def test_aircraft_card_renders_mh_and_ot_aggregate_values(async_client, db):
     ids = await seed_product_acceptance_aircraft(db)
 
-    resp = await async_client.get("/control/aircraft")
+    resp = await async_client.get(f"/control/aircraft?aircraft_id={ids['aircraft_id']}")
     assert resp.status_code == 200
     for expected in ("35.0", "22.0", "-13.0", "4.0h", ids["ac_reg"]):
         assert expected in resp.text

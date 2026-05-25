@@ -66,6 +66,24 @@ WORKFLOW_STATUS_COLORS = {
     "COMPLETED": "#2d7a4f",
     "TRANSFER_PENDING": "#c8850a",
 }
+RISK_GROUPS = [
+    (
+        "blocking",
+        "Blocking",
+        {"Waiting", "Material issue", "Paper Works issue", "Pending transfer"},
+    ),
+    (
+        "schedule",
+        "Schedule",
+        {"Due soon", "Revised date", "Overdue", "Needs deadline", "MH over plan"},
+    ),
+    ("data", "Data freshness", {"No update > 72h", "Needs check"}),
+    (
+        "manpower-ot",
+        "Manpower / OT",
+        {"OT threshold risk", "No technician", "Manpower conflict"},
+    ),
+]
 
 
 def _now() -> datetime:
@@ -202,6 +220,99 @@ def _unique(items: list[str]) -> list[str]:
             seen.add(item)
             result.append(item)
     return result
+
+
+def _risk_groups(reasons: list[str]) -> list[dict[str, Any]]:
+    unique_reasons = _unique(reasons)
+    grouped: list[dict[str, Any]] = []
+    assigned: set[str] = set()
+    for key, label, members in RISK_GROUPS:
+        group_items = [reason for reason in unique_reasons if reason in members]
+        assigned.update(group_items)
+        grouped.append({"key": key, "label": label, "items": group_items})
+    other_items = [reason for reason in unique_reasons if reason not in assigned]
+    if other_items:
+        grouped.append({"key": "other", "label": "Other", "items": other_items})
+    return grouped
+
+
+def _risk_level_label(node: dict[str, Any]) -> str:
+    reasons = set(node.get("risk_reasons") or [])
+    if node.get("deadline_risk") == "OVERDUE" or reasons & {
+        "Material issue",
+        "Paper Works issue",
+        "Pending transfer",
+        "No update > 72h",
+    }:
+        return "High"
+    if reasons:
+        return "Watch"
+    return "On Track"
+
+
+def _mh_variance_label(variance: float) -> str:
+    if variance < 0:
+        return "Under plan"
+    if variance > 0:
+        return "Over plan"
+    return "On plan"
+
+
+def _rfo_priority_rank(row: dict[str, Any]) -> int:
+    if row.get("has_pending_transfer"):
+        return 80
+    if row.get("has_issue"):
+        return 70
+    if row.get("has_no_update") or row.get("needs_check"):
+        return 60
+    if row.get("deadline_risk") == "OVERDUE":
+        return 55
+    if row.get("deadline_risk") == "DUE_SOON":
+        return 50
+    if row.get("has_ot_risk"):
+        return 30
+    if row.get("has_manpower_risk"):
+        return 20
+    return 10
+
+
+def _next_action_summary(rfos: list[dict[str, Any]]) -> str:
+    if not rfos:
+        return "No active RFO action"
+    lead = max(rfos, key=_rfo_priority_rank)
+    return f"{lead['next_action']} for {lead['rfo_no']}"
+
+
+def _rfo_risk_level_key(row: dict[str, Any]) -> str:
+    if row.get("has_pending_transfer") or row.get("has_issue") or row.get("has_no_update"):
+        return "high"
+    if row.get("needs_check") or row.get("deadline_risk") in {"OVERDUE", "DUE_SOON"}:
+        return "medium"
+    return "normal"
+
+
+def _rfo_due_freshness_label(row: dict[str, Any]) -> str:
+    if row.get("has_no_update"):
+        return "No update >72h"
+    if row.get("needs_check"):
+        return "Needs check"
+    if row.get("deadline_risk") == "OVERDUE":
+        return "Overdue"
+    if row.get("deadline_risk") == "DUE_SOON":
+        return f"Due {row['days_left']}d" if row.get("days_left") is not None else "Due soon"
+    if row.get("days_left") is not None:
+        return f"Due {row['days_left']}d"
+    return "Needs check"
+
+
+def _decorate_rfo_row(row: dict[str, Any]) -> None:
+    risk_reasons = row.get("risk_reasons") or []
+    row["primary_risk_reason"] = risk_reasons[0] if risk_reasons else "Clear"
+    row["risk_chips"] = risk_reasons[:2] if risk_reasons else ["Clear"]
+    row["risk_more_count"] = max(0, len(risk_reasons) - 2)
+    row["due_freshness_label"] = _rfo_due_freshness_label(row)
+    row["risk_level_key"] = _rfo_risk_level_key(row)
+    row["is_quiet"] = row["risk_level_key"] == "normal" or row.get("workflow_status_key") == "COMPLETED"
 
 
 def _clean(value: str | None) -> str | None:
@@ -374,7 +485,7 @@ async def _rfo_operational_metrics(
     if pending_transfer and pending_transfer.requested_at:
         transfer_age_days = max(0, (_now() - _as_aware(pending_transfer.requested_at)).days)
     if pending_transfer:
-        next_action = "Accept / Reject transfer"
+        next_action = "Accept or reject transfer"
     elif open_issue:
         next_action = "Resolve issue"
     elif stale:
@@ -391,6 +502,8 @@ async def _rfo_operational_metrics(
         risk_reasons.append(issue_label)
     if pending_transfer:
         risk_reasons.append("Pending transfer")
+    if work_package.revised_date:
+        risk_reasons.append("Revised date")
     if deadline_risk == "OVERDUE":
         risk_reasons.append("Overdue")
     elif deadline_risk == "DUE_SOON":
@@ -461,6 +574,14 @@ def _matches_filters(row: dict[str, Any], filters: dict[str, Any]) -> bool:
         return False
     if filters.get("deadline_risk") and row.get("deadline_risk") != filters["deadline_risk"]:
         return False
+    due_window = filters.get("due_window")
+    days_left = row.get("days_left")
+    if due_window == "OVERDUE" and not (days_left is not None and days_left < 0):
+        return False
+    if due_window == "DUE_3" and not (days_left is not None and days_left <= 3):
+        return False
+    if due_window == "DUE_7" and not (days_left is not None and days_left <= 7):
+        return False
     if filters.get("owner_id") and row.get("current_owner_user_id") != filters["owner_id"]:
         return False
     update_filter = filters.get("stale_status")
@@ -477,6 +598,7 @@ async def get_aircraft_control_board(
     actor: dict | None = None,
     filters: dict[str, Any] | None = None,
     selected_rfo_id: int | None = None,
+    selected_aircraft_id: int | None = None,
 ) -> dict[str, Any]:
     """Build the Aircraft Control board with aircraft as the operational unit."""
     if actor and not _has_role(actor, CONTROL_ROLES):
@@ -560,6 +682,7 @@ async def get_aircraft_control_board(
             "next_action": metrics["next_action"],
             **metrics,
         }
+        _decorate_rfo_row(rfo_row)
         if not _matches_filters(rfo_row, filters):
             continue
         all_rfos.append(rfo_row)
@@ -584,13 +707,18 @@ async def get_aircraft_control_board(
                 "total_planned_mh": 0.0,
                 "total_actual_mh": 0.0,
                 "mh_variance": 0.0,
+                "mh_variance_label": "On plan",
                 "total_ot_hours": 0.0,
                 "mh_progress_pct": 0,
+                "days_left": metrics["days_left"],
                 "status_counts": {key: 0 for key in WORKFLOW_STATUS_ORDER},
                 "status_segments": [],
                 "deadline_risk": metrics["deadline_risk"],
                 "deadline_risk_label": metrics["deadline_risk_label"],
+                "risk_level_label": "On Track",
                 "risk_reasons": [],
+                "risk_groups": [],
+                "next_action_summary": "",
             },
         )
         node["rfos"].append(rfo_row)
@@ -616,10 +744,22 @@ async def get_aircraft_control_board(
         candidate_deadline = metrics["effective_deadline"]
         if candidate_deadline and (existing_deadline is None or candidate_deadline < existing_deadline):
             node["target_ops_return"] = candidate_deadline
+        if metrics["days_left"] is not None and (
+            node["days_left"] is None or metrics["days_left"] < node["days_left"]
+        ):
+            node["days_left"] = metrics["days_left"]
 
     aircraft = list(aircraft_map.values())
     for node in aircraft:
+        node["rfos"].sort(
+            key=lambda item: (
+                -_rfo_priority_rank(item),
+                item["effective_deadline"] or date.max,
+                item["rfo_no"],
+            )
+        )
         node["mh_variance"] = round(node["total_actual_mh"] - node["total_planned_mh"], 1)
+        node["mh_variance_label"] = _mh_variance_label(node["mh_variance"])
         node["mh_progress_pct"] = (
             round(node["total_actual_mh"] / node["total_planned_mh"] * 100, 1)
             if node["total_planned_mh"]
@@ -627,13 +767,64 @@ async def get_aircraft_control_board(
         )
         node["status_segments"] = _status_segments(node["status_counts"])
         node["risk_reasons"] = _unique(node["risk_reasons"])
+        node["risk_groups"] = _risk_groups(node["risk_reasons"])
+        node["risk_level_label"] = _risk_level_label(node)
+        node["next_action_summary"] = _next_action_summary(node["rfos"])
+        node["top_risk_reasons"] = node["risk_reasons"][:2]
+        node["risk_more_count"] = max(0, len(node["risk_reasons"]) - 2)
+        node["due_soon_count"] = sum(1 for item in node["rfos"] if item["deadline_risk"] == "DUE_SOON")
+        node["overdue_count"] = sum(1 for item in node["rfos"] if item["deadline_risk"] == "OVERDUE")
+    sort_mode = (filters.get("sort") or "RISK_FIRST").upper()
+    if sort_mode == "DUE_FIRST":
+        aircraft.sort(key=lambda item: (item["target_ops_return"] or date.max, item["ac_reg"]))
+    elif sort_mode == "AC_REG":
+        aircraft.sort(key=lambda item: item["ac_reg"])
+    else:
+        aircraft.sort(
+            key=lambda item: (
+                -max((_rfo_priority_rank(rfo) for rfo in item["rfos"]), default=0),
+                item["target_ops_return"] or date.max,
+                item["ac_reg"],
+            )
+        )
+    if len(aircraft) == 1:
+        for node in aircraft:
+            node["overview_rfos"] = node["rfos"]
+    else:
+        for node in aircraft:
+            node["overview_rfos"] = node["rfos"][:2]
+    if selected_rfo_id and not selected_aircraft_id:
+        selected_row = next(
+            (item for item in all_rfos if item["work_package_id"] == selected_rfo_id),
+            None,
+        )
+        if selected_row:
+            selected_aircraft_id = selected_row["aircraft_id"]
+    selected_aircraft = next(
+        (item for item in aircraft if item["aircraft_id"] == selected_aircraft_id),
+        None,
+    )
+    view_mode = "RFO Detail" if selected_rfo_id else "Selected Aircraft" if selected_aircraft else "Overview"
     kpis = [
-        {"label": "Active Aircraft", "value": len(aircraft)},
-        {"label": "Open RFO", "value": sum(1 for item in all_rfos if item["is_open"])},
-        {"label": "Waiting RFO", "value": sum(1 for item in all_rfos if item["is_waiting"])},
         {
-            "label": "Transfer Pending",
-            "value": sum(1 for item in all_rfos if item["has_pending_transfer"]),
+            "label": "Aircraft at Risk",
+            "value": sum(1 for item in aircraft if item["risk_level_label"] != "On Track"),
+        },
+        {"label": "Open RFO", "value": sum(1 for item in all_rfos if item["is_open"])},
+        {
+            "label": "Blocked RFO",
+            "value": sum(1 for item in all_rfos if item["is_waiting"] or item["has_issue"]),
+        },
+        {
+            "label": "Action Required",
+            "value": sum(
+                1
+                for item in all_rfos
+                if item["is_waiting"]
+                or item["has_issue"]
+                or item["has_pending_transfer"]
+                or item["is_stale"]
+            ),
         },
         {"label": "OT Risk", "value": sum(1 for item in all_rfos if item["has_ot_risk"])},
         {
@@ -656,6 +847,8 @@ async def get_aircraft_control_board(
         "rfo_count": len(all_rfos),
         "filters": filters,
         "filter_options": await _option_sets(db),
+        "selected_aircraft": selected_aircraft,
+        "view_mode": view_mode,
         "workbench": await build_rfo_workbench(
             db,
             actor=actor,
