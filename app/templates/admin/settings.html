@@ -1,73 +1,91 @@
 {% extends "base.html" %}
 
-{% block title %}Settings - CIS ERP{% endblock %}
-{% block breadcrumb %}Admin &rsaquo; Settings{% endblock %}
+{% block title %}Settings / UI Options - CIS ERP{% endblock %}
+{% block breadcrumb %}System Control &rsaquo; Settings / UI Options{% endblock %}
 
 {% block content %}
-<div class="p-4 lg:p-5 w-full overflow-y-auto">
-  <h1 class="text-lg font-semibold text-navy-900 mb-1">Admin Settings</h1>
-  <p class="text-xs text-surf-400 mb-5">Configure system-wide parameters · ADMIN only</p>
+<div class="p-4 lg:p-5 w-full overflow-y-auto" id="system-control-content" data-system-surface="settings">
+  <div class="text-[10px] uppercase tracking-wider text-surf-400 font-semibold">System Control</div>
+  <h1 class="text-lg font-semibold text-navy-900 mb-1">Settings / UI Options</h1>
+  <p class="text-xs text-surf-400 mb-5">Configure safe system labels, display options, notification settings, working week / current period defaults, OT thresholds, and no-update thresholds.</p>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-2 mb-4">
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Issue category labels</span><br><span class="text-surf-400">Material / Paper Works display text</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Monument options</span><br><span class="text-surf-400">Reference display choices</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">OT thresholds</span><br><span class="text-surf-400">50.4h / 68h / 72h policy display</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">No-update threshold</span><br><span class="text-surf-400">RFO freshness indicators</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Working week / current period</span><br><span class="text-surf-400">Calendar defaults</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Notification settings</span><br><span class="text-surf-400">Recipients, templates, readiness</span></div>
+  </div>
 
   <div class="space-y-4">
-
-    {# ── Snapshot Week Configuration ── #}
     <div class="card p-4 space-y-3">
       <h3 class="text-sm font-semibold text-navy-900 flex items-center gap-2">
         <svg class="w-4 h-4 text-navy-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         Snapshot Week Configuration
       </h3>
-      <p class="text-[11px] text-surf-400 -mt-1">Sets the current working week for data entry. Dashboard viewing is separate — this controls which week accepts new data.</p>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Advance On</label>
-          <div class="flex gap-2">
-            <select id="adv-day" class="inp flex-1 h-9 text-sm" onchange="updateSnapshotWeek()">
-              <option value="0" {% if configs.get('snapshot_advance_day') == '0' %}selected{% endif %}>Sunday</option>
-              <option value="1" {% if configs.get('snapshot_advance_day', '1') == '1' %}selected{% endif %}>Monday</option>
-              <option value="2" {% if configs.get('snapshot_advance_day') == '2' %}selected{% endif %}>Tuesday</option>
-              <option value="3" {% if configs.get('snapshot_advance_day') == '3' %}selected{% endif %}>Wednesday</option>
-              <option value="4" {% if configs.get('snapshot_advance_day') == '4' %}selected{% endif %}>Thursday</option>
-              <option value="5" {% if configs.get('snapshot_advance_day') == '5' %}selected{% endif %}>Friday</option>
-              <option value="6" {% if configs.get('snapshot_advance_day') == '6' %}selected{% endif %}>Saturday</option>
-            </select>
-            <select id="adv-time" class="inp w-24 h-9 text-sm shrink-0">
-              <option {% if configs.get('snapshot_advance_time', '00:00') == '00:00' %}selected{% endif %}>00:00</option>
-              <option {% if configs.get('snapshot_advance_time') == '06:00' %}selected{% endif %}>06:00</option>
-              <option {% if configs.get('snapshot_advance_time') == '08:00' %}selected{% endif %}>08:00</option>
-              <option {% if configs.get('snapshot_advance_time') == '12:00' %}selected{% endif %}>12:00</option>
-              <option {% if configs.get('snapshot_advance_time') == '18:00' %}selected{% endif %}>18:00</option>
-            </select>
-          </div>
-        </div>
+      <p class="text-[11px] text-surf-400 -mt-1">Set the saved working week for operational snapshots. Working weeks always start on Monday. Automatic advancement controls when the next Monday week becomes active.</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Current Working Week</label>
           <div class="flex items-center gap-1">
-            <button class="btn-outline w-9 h-9 text-center text-sm shrink-0" onclick="shiftSnapshotWeek(-1)">&lsaquo;</button>
-            <div class="inp flex-1 h-9 text-sm font-mono font-bold text-center flex items-center justify-center" id="snap-week-display">–</div>
-            <button class="btn-outline w-9 h-9 text-center text-sm shrink-0" onclick="shiftSnapshotWeek(1)">&rsaquo;</button>
+            <button class="btn-outline w-9 h-9 text-center text-sm shrink-0" type="button" onclick="shiftSnapshotWeek(-1)">&lsaquo;</button>
+            <div class="inp flex-1 h-9 text-sm font-mono font-bold text-center flex items-center justify-center" id="snap-week-display"></div>
+            <button class="btn-outline w-9 h-9 text-center text-sm shrink-0" type="button" onclick="shiftSnapshotWeek(1)">&rsaquo;</button>
           </div>
-          <div class="text-[10px] text-surf-400 mt-1" id="snap-week-note">Data entry open for this period</div>
+          <div class="text-[10px] text-surf-400 mt-1" id="snap-week-note"></div>
         </div>
-        <div>
-          <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Auto-advance</label>
-          <select id="auto-advance" class="inp w-full h-9 text-sm">
-            <option value="manual" {% if configs.get('auto_advance_week', 'false') != 'true' %}selected{% endif %}>Manual only</option>
-            <option value="auto" {% if configs.get('auto_advance_week', 'false') == 'true' %}selected{% endif %}>Automatic weekly</option>
-          </select>
+
+        <div class="space-y-3">
+          <label class="flex items-center gap-3 p-2 rounded-lg bg-surf-50 cursor-pointer">
+            <input
+              type="checkbox"
+              id="auto-advance"
+              class="w-4 h-4 rounded"
+              {% if configs.get('meeting_auto_advance', 'manual') == 'scheduled' %}checked{% endif %}
+            />
+            <div class="flex-1">
+              <div class="text-sm text-navy-900">Automatic week advancement</div>
+              <div class="text-[11px] text-surf-400">When enabled, the working week advances automatically based on the schedule below.</div>
+            </div>
+          </label>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Advance On</label>
+              <select id="adv-day" class="inp w-full h-9 text-sm">
+                {% set saved_adv_day = configs.get('snapshot_advance_day', 'monday') %}
+                {% for day in ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] %}
+                <option value="{{ day }}" {% if saved_adv_day == day %}selected{% endif %}>{{ day|title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Advance Time</label>
+              <input
+                type="time"
+                id="adv-time"
+                class="inp w-full h-9 text-sm"
+                value="{{ configs.get('snapshot_advance_time', '00:00') }}"
+              />
+            </div>
+          </div>
+
+          <div class="bg-surf-50 rounded-lg p-3 text-xs text-surf-500 flex items-start gap-2">
+            <svg class="w-3.5 h-3.5 text-surf-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="auto-advance-summary"></span>
+          </div>
         </div>
       </div>
-      <div class="bg-surf-50 rounded-lg p-3 text-xs text-surf-500 flex items-start gap-2">
-        <svg class="w-3.5 h-3.5 text-surf-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span>When the week advances, current snapshot data is frozen and a new snapshot week begins. All unsaved changes in Data Entry will be carried over. Previous snapshots remain viewable in read-only mode.</span>
-      </div>
-      <button class="btn-primary btn-sm text-xs" onclick="saveSnapshotConfig()">Save Configuration</button>
+
+      <button class="btn-primary btn-sm text-xs" type="button" onclick="saveSnapshotConfig()">Save Configuration</button>
     </div>
 
-    {# ── Data Entry Badge Threshold ── #}
     <div class="card p-4 space-y-3">
       <h3 class="text-sm font-semibold text-navy-900 flex items-center gap-2">
         <svg class="w-4 h-4 text-navy-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        Data Entry Badge Threshold
+        No-Update Badge Threshold
       </h3>
       <p class="text-[11px] text-surf-400 -mt-1">Controls when "NEEDS UPDATE" badges appear on task entries</p>
       <div class="max-w-xs">
@@ -77,47 +95,59 @@
                  value="{{ configs.get('needs_update_threshold_hours', '72') }}">
           <span class="text-sm text-surf-400 whitespace-nowrap">hours</span>
         </div>
-        <p class="text-xs text-surf-400 mt-1">Default: 72 hours (3 days). Tasks where supervisor_updated_at is older than this threshold will show the badge.</p>
+        <p class="text-xs text-surf-400 mt-1">Default: 72 hours (3 days). Valid range: 1 to 720 hours.</p>
       </div>
-      <button class="btn-primary btn-sm text-xs" onclick="saveThreshold()">Save Threshold</button>
+      <button class="btn-primary btn-sm text-xs" type="button" onclick="saveThreshold()">Save Threshold</button>
     </div>
 
-    {# ── Notifications ── #}
     <div class="card p-4 space-y-3">
       <h3 class="text-sm font-semibold text-navy-900 flex items-center gap-2">
         <svg class="w-4 h-4 text-navy-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
         Notifications
       </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="rounded-lg border {% if notification_status.teams.ready %}border-emerald-200 bg-emerald-50{% else %}border-amber-200 bg-amber-50{% endif %} p-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-navy-900">Teams Webhook</div>
+            <span class="text-[10px] font-semibold uppercase {% if notification_status.teams.ready %}text-emerald-700{% else %}text-amber-700{% endif %}">{{ 'Ready' if notification_status.teams.ready else 'Blocked' }}</span>
+          </div>
+          <div class="text-[11px] text-surf-500 mt-1">{{ notification_status.teams.blocked_reason or 'Configured webhook is available.' }}</div>
+        </div>
+        <div class="rounded-lg border {% if notification_status.outlook.ready %}border-emerald-200 bg-emerald-50{% else %}border-amber-200 bg-amber-50{% endif %} p-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-navy-900">Outlook Graph Mail</div>
+            <span class="text-[10px] font-semibold uppercase {% if notification_status.outlook.ready %}text-emerald-700{% else %}text-amber-700{% endif %}">{{ 'Ready' if notification_status.outlook.ready else 'Blocked' }}</span>
+          </div>
+          <div class="text-[11px] text-surf-500 mt-1">{{ notification_status.outlook.blocked_reason or 'Graph credentials, sender, and recipients are configured.' }}</div>
+        </div>
+      </div>
       <div class="space-y-2">
-
-        {# Teams #}
         <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-surf-50 cursor-pointer">
           <input type="checkbox" id="chk-teams" class="w-4 h-4 rounded"
-                 {% if configs.get('notify_teams', 'false') == 'true' %}checked{% endif %}/>
+                 {% if configs.get('teams_enabled', 'false') == 'true' %}checked{% endif %}/>
           <div class="flex-1">
             <div class="text-sm text-navy-900">Teams Auto-notification</div>
-            <div class="text-[11px] text-surf-400">Send meeting summary to Teams channel every Monday</div>
+            <div class="text-[11px] text-surf-400">Send operational alerts to the configured Teams webhook</div>
           </div>
         </label>
         <div class="ml-9 p-3 bg-surf-50 rounded-lg space-y-2">
           <div>
-            <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Recipients (Teams channel or users)</label>
-            <input id="teams-recipients" class="inp w-full h-8 text-xs" placeholder="e.g. #cis-sheet-metal, @supervisor.lee"
-                   value="{{ configs.get('notify_recipients', '') }}"/>
+            <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Webhook Target Label</label>
+            <input id="teams-recipients" class="inp w-full h-8 text-xs" placeholder="e.g. CIS operations webhook"
+                   value="{{ configs.get('teams_recipients', '') }}"/>
           </div>
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Message Template</label>
-            <textarea id="teams-template" class="inp w-full text-xs h-14 resize-y" placeholder="Use {week}, {shop}, {task_count}, {issues}...">{{ configs.get('notify_template', 'Weekly Summary — {shop} · Week {week}: {task_count} tasks, {issues} issues flagged.') }}</textarea>
+            <textarea id="teams-template" class="inp w-full text-xs h-14 resize-y" placeholder="Use {week}, {shop}, {task_count}, {issues}...">{{ configs.get('teams_message_template', 'Weekly Summary - {shop} - Week {week}: {task_count} tasks, {issues} issues flagged.') }}</textarea>
           </div>
         </div>
 
-        {# Outlook #}
         <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-surf-50 cursor-pointer">
           <input type="checkbox" id="chk-outlook" class="w-4 h-4 rounded"
-                 {% if configs.get('notify_outlook', 'false') == 'true' %}checked{% endif %}/>
+                 {% if configs.get('outlook_enabled', 'false') == 'true' %}checked{% endif %}/>
           <div class="flex-1">
             <div class="text-sm text-navy-900">Outlook Email Reminders</div>
-            <div class="text-[11px] text-surf-400">Send OT approval reminders via Outlook email</div>
+            <div class="text-[11px] text-surf-400">Send operational alerts through Microsoft Graph mail</div>
           </div>
         </label>
         <div class="ml-9 p-3 bg-surf-50 rounded-lg space-y-2">
@@ -129,41 +159,113 @@
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Email Subject Template</label>
             <input id="outlook-subject" class="inp w-full h-8 text-xs"
-                   value="{{ configs.get('outlook_subject', '[CIS ERP] OT Approval Reminder — {date}') }}"/>
+                   value="{{ configs.get('outlook_subject_template', '[CIS ERP] OT Approval Reminder - {date}') }}"/>
           </div>
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Email Body</label>
-            <textarea id="outlook-body" class="inp w-full text-xs h-14 resize-y">{{ configs.get('outlook_body', 'You have {pending_count} pending OT requests awaiting approval for {shop}. Please review at your earliest convenience.') }}</textarea>
+            <textarea id="outlook-body" class="inp w-full text-xs h-14 resize-y">{{ configs.get('outlook_body_template', 'You have {pending_count} pending OT requests awaiting approval for {shop}. Please review at your earliest convenience.') }}</textarea>
           </div>
         </div>
 
-        {# Critical Issue Alerts #}
         <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-surf-50 cursor-pointer">
           <input type="checkbox" id="chk-critical" class="w-4 h-4 rounded"
-                 {% if configs.get('notify_critical', 'false') == 'true' %}checked{% endif %}/>
+                 {% if configs.get('critical_alert_enabled', 'false') == 'true' %}checked{% endif %}/>
           <div class="flex-1">
             <div class="text-sm text-navy-900">Critical Issue Alerts</div>
-            <div class="text-[11px] text-surf-400">Instant alert when critical issue is flagged</div>
+            <div class="text-[11px] text-surf-400">Queue alerts when critical issues, deadline risks, or attendance exceptions are detected</div>
           </div>
         </label>
         <div class="ml-9 p-3 bg-surf-50 rounded-lg space-y-2">
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Alert Recipients</label>
             <input id="critical-recipients" class="inp w-full h-8 text-xs"
-                   value="{{ configs.get('critical_recipients', '') }}"
+                   value="{{ configs.get('critical_alert_recipients', '') }}"
                    placeholder="#cis-alerts, @supervisor.lee, supervisor.lee@siaec.com.sg"/>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Exception Lookback Days</span>
+              <input id="attendance-lookback-days" type="number" min="1" max="366" class="inp w-full h-8 text-xs"
+                     value="{{ configs.get('attendance_exception_lookback_days', '7') }}"/>
+            </label>
+            <label class="block">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Exception Lag Days</span>
+              <input id="attendance-lag-days" type="number" min="0" max="30" class="inp w-full h-8 text-xs"
+                     value="{{ configs.get('attendance_exception_lag_days', '1') }}"/>
+            </label>
           </div>
         </div>
       </div>
-      <button class="btn-primary btn-sm text-xs" onclick="saveNotifications()">Save Notifications</button>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn-primary btn-sm text-xs" type="button" onclick="saveNotifications()">Save Notifications</button>
+        <button class="btn-outline btn-sm text-xs" type="button" onclick="sendTestNotification('teams')">Test Teams</button>
+        <button class="btn-outline btn-sm text-xs" type="button" onclick="sendTestNotification('outlook')">Test Outlook</button>
+      </div>
     </div>
 
-    {# ── Data Export ── #}
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div class="card overflow-hidden">
+        <div class="px-4 py-3 border-b border-surf-100 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-navy-900">Delivery Log</h3>
+          <a href="/api/notifications/deliveries" class="btn-outline btn-sm text-xs" style="text-decoration:none">Raw API</a>
+        </div>
+        <div class="max-w-full overflow-x-auto">
+          <table class="min-w-full text-xs">
+            <thead class="bg-surf-50 text-[10px] uppercase tracking-wider text-surf-400">
+              <tr><th class="text-left px-3 py-2">Created</th><th class="text-left px-3 py-2">Event</th><th class="text-left px-3 py-2">Channel</th><th class="text-left px-3 py-2">Status</th><th class="text-left px-3 py-2">Attempts</th><th class="text-left px-3 py-2">Last Error</th></tr>
+            </thead>
+            <tbody class="divide-y divide-surf-100">
+              {% for delivery in deliveries %}
+              <tr>
+                <td class="px-3 py-2 whitespace-nowrap">{{ delivery.created_at.strftime('%Y-%m-%d %H:%M') if delivery.created_at else '-' }}</td>
+                <td class="px-3 py-2">{{ delivery.event_type }}</td>
+                <td class="px-3 py-2">{{ delivery.channel }}</td>
+                <td class="px-3 py-2"><span class="rounded px-2 py-0.5 text-[10px] font-semibold {% if delivery.status == 'SENT' %}bg-emerald-50 text-emerald-700{% elif delivery.status == 'BLOCKED' %}bg-amber-50 text-amber-700{% elif delivery.status == 'FAILED' %}bg-red-50 text-red-700{% else %}bg-blue-50 text-blue-700{% endif %}">{{ delivery.status }}</span></td>
+                <td class="px-3 py-2">{{ delivery.attempts }}</td>
+                <td class="px-3 py-2 max-w-[240px] truncate" title="{{ delivery.last_error or '' }}">{{ delivery.last_error or '' }}</td>
+              </tr>
+              {% else %}
+              <tr><td class="px-3 py-6 text-center text-surf-400" colspan="6">No delivery records</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="px-4 py-3 border-b border-surf-100 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-navy-900">Background Job Runs</h3>
+          <a href="/api/background-jobs/runs" class="btn-outline btn-sm text-xs" style="text-decoration:none">Raw API</a>
+        </div>
+        <div class="max-w-full overflow-x-auto">
+          <table class="min-w-full text-xs">
+            <thead class="bg-surf-50 text-[10px] uppercase tracking-wider text-surf-400">
+              <tr><th class="text-left px-3 py-2">Started</th><th class="text-left px-3 py-2">Job</th><th class="text-left px-3 py-2">Status</th><th class="text-left px-3 py-2">Details</th><th class="text-left px-3 py-2">Error</th></tr>
+            </thead>
+            <tbody class="divide-y divide-surf-100">
+              {% for run in background_job_runs %}
+              <tr>
+                <td class="px-3 py-2 whitespace-nowrap">{{ run.started_at.strftime('%Y-%m-%d %H:%M') if run.started_at else '-' }}</td>
+                <td class="px-3 py-2">{{ run.job_type }}</td>
+                <td class="px-3 py-2"><span class="rounded px-2 py-0.5 text-[10px] font-semibold {% if run.status == 'SUCCEEDED' %}bg-emerald-50 text-emerald-700{% elif run.status == 'FAILED' %}bg-red-50 text-red-700{% else %}bg-blue-50 text-blue-700{% endif %}">{{ run.status }}</span></td>
+                <td class="px-3 py-2 max-w-[260px] truncate" title="{{ run.details_json or '' }}">{{ run.details_json or '' }}</td>
+                <td class="px-3 py-2 max-w-[220px] truncate" title="{{ run.error or '' }}">{{ run.error or '' }}</td>
+              </tr>
+              {% else %}
+              <tr><td class="px-3 py-6 text-center text-surf-400" colspan="5">No job runs</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <div class="card p-4 space-y-3">
       <h3 class="text-sm font-semibold text-navy-900 flex items-center gap-2">
         <svg class="w-4 h-4 text-navy-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
         Data Export
       </h3>
+      <p class="text-[11px] text-surf-400 -mt-1">Tasks CSV uses the saved working week. If you have previewed another week above, save the configuration first.</p>
       <div class="max-w-sm">
         <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Tasks CSV Shop Scope</label>
         <select id="export-shop" class="inp w-full h-9 text-sm">
@@ -177,51 +279,87 @@
         </select>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <button class="btn-outline h-10 text-sm flex items-center justify-center gap-2" onclick="exportCsv('tasks')">
+        <button class="btn-outline h-10 text-sm flex items-center justify-center gap-2" type="button" onclick="exportCsv('tasks')">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
           Export All Tasks (CSV)
         </button>
-        <button class="btn-outline h-10 text-sm flex items-center justify-center gap-2" onclick="exportCsv('ot')">
+        <button class="btn-outline h-10 text-sm flex items-center justify-center gap-2" type="button" onclick="exportCsv('ot')">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           Export All OT Records (CSV)
         </button>
       </div>
     </div>
-
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-/* ── Snapshot Week Calculator ────────────────────────────── */
-const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const fullDayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const savedMeetingDate = '{{ configs.get("meeting_current_date", "") }}';
+const savedAdvanceDay = '{{ configs.get("snapshot_advance_day", "monday") }}';
+const savedAdvanceTime = '{{ configs.get("snapshot_advance_time", "00:00") }}';
 
-{% if configs.get('meeting_current_date') %}
-  let snapWeekStart = new Date('{{ configs.get("meeting_current_date") }}');
-{% else %}
-  let snapWeekStart = (function() {
-    const today = new Date();
-    const advDay = parseInt(document.getElementById('adv-day')?.value || 1);
-    const ref = new Date(today);
-    while (ref.getDay() !== advDay) ref.setDate(ref.getDate() - 1);
-    return ref;
-  })();
-{% endif %}
-
-function formatSnapDate(d) {
-  return monthNames[d.getMonth()] + ' ' + String(d.getDate()).padStart(2, '0');
+function parseIsoDate(value) {
+  if (!value) return null;
+  const parts = value.split('-');
+  if (parts.length !== 3) return null;
+  const year = Number(parts[0]);
+  const month = Number(parts[1]);
+  const day = Number(parts[2]);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null;
+  return new Date(year, month - 1, day);
 }
 
-function updateSnapshotWeek() {
-  const advDay = parseInt(document.getElementById('adv-day').value);
+function deriveDefaultWeekStart() {
   const today = new Date();
   const ref = new Date(today);
-  while (ref.getDay() !== advDay) ref.setDate(ref.getDate() - 1);
-  snapWeekStart = new Date(ref);
-  renderSnapWeek();
+  while (ref.getDay() !== 1) ref.setDate(ref.getDate() - 1);
+  return ref;
+}
+
+function toIsoDate(dateValue) {
+  return dateValue.getFullYear() + '-' +
+    String(dateValue.getMonth() + 1).padStart(2, '0') + '-' +
+    String(dateValue.getDate()).padStart(2, '0');
+}
+
+function formatSnapDate(dateValue) {
+  return monthNames[dateValue.getMonth()] + ' ' + String(dateValue.getDate()).padStart(2, '0');
+}
+
+const savedWeekStart = parseIsoDate(savedMeetingDate);
+let snapWeekStart = savedWeekStart ? new Date(savedWeekStart) : deriveDefaultWeekStart();
+
+function autoAdvanceEnabled() {
+  return document.getElementById('auto-advance').checked;
+}
+
+function syncAutoAdvanceControls() {
+  const enabled = autoAdvanceEnabled();
+  const dayInput = document.getElementById('adv-day');
+  const timeInput = document.getElementById('adv-time');
+  dayInput.disabled = !enabled;
+  timeInput.disabled = !enabled;
+  dayInput.classList.toggle('opacity-60', !enabled);
+  timeInput.classList.toggle('opacity-60', !enabled);
+}
+
+function renderAutoAdvanceSummary() {
+  const enabled = autoAdvanceEnabled();
+  const day = document.getElementById('adv-day').value || savedAdvanceDay;
+  const time = document.getElementById('adv-time').value || savedAdvanceTime;
+  const summary = document.getElementById('auto-advance-summary');
+
+  if (!enabled) {
+    summary.textContent = 'Automatic advancement is off. Use Save Configuration after previewing another week to change the active working week manually.';
+    return;
+  }
+
+  summary.textContent =
+    'Automatic advancement is on. The active working week will switch to the next Monday week every ' +
+    day.charAt(0).toUpperCase() + day.slice(1) +
+    ' at ' + time + ' (Asia/Singapore).';
 }
 
 function shiftSnapshotWeek(dir) {
@@ -232,52 +370,66 @@ function shiftSnapshotWeek(dir) {
 function renderSnapWeek() {
   const end = new Date(snapWeekStart);
   end.setDate(end.getDate() + 6);
-  const advDay = parseInt(document.getElementById('adv-day').value);
-  const advName = fullDayNames[advDay];
-  const prevDay = fullDayNames[(advDay + 6) % 7];
+  const previewIso = toIsoDate(snapWeekStart);
+  const savedIso = savedWeekStart ? toIsoDate(savedWeekStart) : '';
   document.getElementById('snap-week-display').textContent =
     formatSnapDate(snapWeekStart) + ' \u2013 ' + formatSnapDate(end);
-  document.getElementById('snap-week-note').innerHTML =
-    advName + ' to ' + prevDay + ' \u00b7 Data entry open for this period';
+
+  let note = 'Saved working week used for operational snapshots and task CSV export.';
+  if (!savedIso) {
+    note = 'No saved working week yet. Save Configuration to activate this week.';
+  } else if (previewIso !== savedIso) {
+    note = 'Previewing another week. Save Configuration to make it the active working week.';
+  }
+  document.getElementById('snap-week-note').textContent = note;
+  renderAutoAdvanceSummary();
 }
 
-// Init on load
-document.addEventListener('DOMContentLoaded', renderSnapWeek);
+renderSnapWeek();
+syncAutoAdvanceControls();
 
-/* ── CSRF helper ─────────────────────────────────────────── */
+document.getElementById('auto-advance').addEventListener('change', () => {
+  syncAutoAdvanceControls();
+  renderSnapWeek();
+});
+document.getElementById('adv-day').addEventListener('change', renderAutoAdvanceSummary);
+document.getElementById('adv-time').addEventListener('change', renderAutoAdvanceSummary);
+
 function csrfToken() {
   return document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
 }
 
 function patchConfig(data) {
+  const configs = Object.entries(data).map(([key, value]) => ({
+    key,
+    value: value == null ? '' : String(value),
+  }));
   return fetch('/api/config', {
     method: 'PATCH',
     headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken()},
-    body: JSON.stringify(data)
+    body: JSON.stringify({configs}),
   });
 }
 
-/* ── Save handlers ───────────────────────────────────────── */
 function saveSnapshotConfig() {
-  const end = new Date(snapWeekStart);
-  end.setDate(end.getDate() + 6);
-  const dateStr = snapWeekStart.getFullYear() + '-' +
-    String(snapWeekStart.getMonth()+1).padStart(2,'0') + '-' +
-    String(snapWeekStart.getDate()).padStart(2,'0');
   patchConfig({
-    meeting_current_date: dateStr,
+    meeting_current_date: toIsoDate(snapWeekStart),
+    meeting_auto_advance: autoAdvanceEnabled() ? 'scheduled' : 'manual',
     snapshot_advance_day: document.getElementById('adv-day').value,
     snapshot_advance_time: document.getElementById('adv-time').value,
-    auto_advance_week: document.getElementById('auto-advance').value === 'auto' ? 'true' : 'false',
   }).then(r => {
-    if (r.ok) showToast('Saved', 'Snapshot week configuration updated', 'green');
-    else r.json().then(d => showToast('Error', d.detail || 'Failed', 'red'));
+    if (r.ok) {
+      showToast('Saved', 'Snapshot week configuration updated', 'green');
+      window.location.reload();
+      return;
+    }
+    return r.json().then(d => showToast('Error', d.detail || 'Failed', 'red'));
   }).catch(() => showToast('Error', 'Network error', 'red'));
 }
 
 function saveThreshold() {
   patchConfig({
-    needs_update_threshold_hours: document.getElementById('threshold-hours').value,
+    needs_update_threshold_hours: document.getElementById('threshold-hours').value.trim(),
   }).then(r => {
     if (r.ok) showToast('Saved', 'Threshold updated', 'green');
     else r.json().then(d => showToast('Error', d.detail || 'Failed', 'red'));
@@ -286,18 +438,54 @@ function saveThreshold() {
 
 function saveNotifications() {
   patchConfig({
-    notify_teams: document.getElementById('chk-teams').checked ? 'true' : 'false',
-    notify_recipients: document.getElementById('teams-recipients').value,
-    notify_template: document.getElementById('teams-template').value,
-    notify_outlook: document.getElementById('chk-outlook').checked ? 'true' : 'false',
+    teams_enabled: document.getElementById('chk-teams').checked ? 'true' : 'false',
+    teams_recipients: document.getElementById('teams-recipients').value,
+    teams_message_template: document.getElementById('teams-template').value,
+    outlook_enabled: document.getElementById('chk-outlook').checked ? 'true' : 'false',
     outlook_recipients: document.getElementById('outlook-recipients').value,
-    outlook_subject: document.getElementById('outlook-subject').value,
-    outlook_body: document.getElementById('outlook-body').value,
-    notify_critical: document.getElementById('chk-critical').checked ? 'true' : 'false',
-    critical_recipients: document.getElementById('critical-recipients').value,
+    outlook_subject_template: document.getElementById('outlook-subject').value,
+    outlook_body_template: document.getElementById('outlook-body').value,
+    critical_alert_enabled: document.getElementById('chk-critical').checked ? 'true' : 'false',
+    critical_alert_recipients: document.getElementById('critical-recipients').value,
+    attendance_exception_lookback_days: document.getElementById('attendance-lookback-days').value,
+    attendance_exception_lag_days: document.getElementById('attendance-lag-days').value,
   }).then(r => {
     if (r.ok) showToast('Saved', 'Notification settings updated', 'green');
     else r.json().then(d => showToast('Error', d.detail || 'Failed', 'red'));
+  }).catch(() => showToast('Error', 'Network error', 'red'));
+}
+
+function sendTestNotification(channel) {
+  const recipient = channel === 'outlook'
+    ? document.getElementById('outlook-recipients').value.split(/[,\n;]/).map(v => v.trim()).filter(Boolean)[0]
+    : document.getElementById('teams-recipients').value || 'configured Teams channel';
+  fetch('/api/notifications/test', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken()},
+    body: JSON.stringify({
+      channel,
+      recipient,
+      subject: 'CIS ERP notification test',
+      message: 'CIS ERP notification test from Admin Settings',
+    }),
+  }).then(r => r.json().then(d => ({ok: r.ok, data: d}))).then(({ok, data}) => {
+    if (ok && data.delivery?.status === 'SENT') {
+      showToast('Sent', channel.toUpperCase() + ' test notification sent', 'green');
+      return;
+    }
+    if (ok && data.delivery?.status === 'BLOCKED') {
+      showToast('Blocked by configuration', data.delivery?.last_error || 'Notification channel is not ready', 'red');
+      return;
+    }
+    if (ok && data.delivery?.status === 'FAILED') {
+      showToast('Failed', data.delivery?.last_error || 'Test notification failed', 'red');
+      return;
+    }
+    if (ok) {
+      showToast('Queued', data.delivery?.last_error || 'Test notification queued', 'blue');
+      return;
+    }
+    showToast('Error', data.detail || 'Failed', 'red');
   }).catch(() => showToast('Error', 'Network error', 'red'));
 }
 
@@ -310,20 +498,25 @@ function downloadWithoutNavigation(url) {
 }
 
 function getMeetingDateForExport() {
-  if (snapWeekStart instanceof Date && !Number.isNaN(snapWeekStart.getTime())) {
-    return snapWeekStart.getFullYear() + '-' +
-      String(snapWeekStart.getMonth() + 1).padStart(2, '0') + '-' +
-      String(snapWeekStart.getDate()).padStart(2, '0');
-  }
-  return '{{ configs.get("meeting_current_date", "") }}';
+  return savedMeetingDate;
 }
 
 function exportCsv(type) {
   if (type === 'tasks') {
     const meetingDate = getMeetingDateForExport();
     const shopId = (document.getElementById('export-shop')?.value || '').trim();
-    if (!meetingDate || !shopId) {
-      showToast('Error', 'Select meeting week and shop before exporting tasks CSV', 'red');
+    const previewMeetingDate = toIsoDate(snapWeekStart);
+
+    if (!meetingDate) {
+      showToast('Error', 'Save Configuration before exporting tasks CSV', 'red');
+      return;
+    }
+    if (previewMeetingDate !== meetingDate) {
+      showToast('Save first', 'To export this previewed week, save configuration first. Exports use the saved working week.', 'red');
+      return;
+    }
+    if (!shopId) {
+      showToast('Error', 'Select shop before exporting tasks CSV', 'red');
       return;
     }
     downloadWithoutNavigation('/api/tasks/export/csv?meeting_date=' + encodeURIComponent(meetingDate) + '&shop_id=' + encodeURIComponent(shopId));

@@ -11,12 +11,13 @@ from app.models.ot import OtApproval, OtRequest
 from app.models.user import User
 from app.services.ot_service import MONTHLY_LIMIT_MINUTES
 from app.views import templates
+from app.views.context import build_task_access_context
 
 router = APIRouter(tags=["stats-views"])
 
 LIMIT_HOURS = round(MONTHLY_LIMIT_MINUTES / 60, 1)
 
-# Hex colors for weekly bars (light → dark navy), last week uses gold
+# Hex colors for weekly bars (light ??dark navy), last week uses gold
 _WEEK_HEX = ["#d5dde8", "#aebdd2", "#5a7ba3", "#2e5a8a", "#1e3a5f"]
 _WEEK_GOLD = "#c8850a"
 
@@ -52,6 +53,7 @@ def _month_options() -> list[dict]:
     return opts
 
 
+@router.get("/control/manpower")
 @router.get("/stats/ot")
 async def ot_stats_page(
     request: Request,
@@ -62,27 +64,41 @@ async def ot_stats_page(
 ):
     roles = current_user.get("roles", [])
     is_sup_or_admin = "SUPERVISOR" in roles or "ADMIN" in roles
+    is_admin = "ADMIN" in roles
+    task_access_ctx = await build_task_access_context(db, current_user)
+    if not is_sup_or_admin:
+        return templates.TemplateResponse(request, "stats/ot_dashboard.html", _ctx(
+            request,
+            current_user,
+            **task_access_ctx,
+            error_title="Access denied",
+            error_message="You do not have permission to view the OT dashboard.",
+        ), status_code=403)
 
     first, last = _parse_month(month)
     month_label = first.strftime("%Y-%m")
     month_display = first.strftime("%B %Y")
     months = _month_options()
+    can_filter_team = is_admin
+    effective_team = team if is_admin else current_user.get("team")
+    effective_team_label = effective_team or "All Teams"
 
     # Teams for dropdown
-    team_rows = (await db.execute(
-        select(User.team).where(User.team.isnot(None), User.is_active == True).distinct()  # noqa: E712
-    )).scalars().all()
-    teams = sorted(t for t in team_rows if t)
+    teams: list[str] = []
+    if can_filter_team:
+        team_rows = (await db.execute(
+            select(User.team).where(User.team.isnot(None), User.is_active == True).distinct()  # noqa: E712
+        )).scalars().all()
+        teams = sorted(t for t in team_rows if t)
 
-    # ── OT query (filtered by role & team) ────────────────────
+    # ?? OT query (filtered by role & team) ????????????????????
     q = select(OtRequest).where(OtRequest.date >= first, OtRequest.date <= last)
-    if "ADMIN" not in roles:
+    if not is_admin:
         uids = await _team_user_ids(db, current_user.get("team"))
         q = q.where(OtRequest.user_id.in_(uids))
-    elif team:
-        uids = await _team_user_ids(db, team)
-        if uids:
-            q = q.where(OtRequest.user_id.in_(uids))
+    elif effective_team:
+        uids = await _team_user_ids(db, effective_team)
+        q = q.where(OtRequest.user_id.in_(uids))
 
     rows = (await db.execute(q)).scalars().all()
 
@@ -114,16 +130,16 @@ async def ot_stats_page(
         "avg_turnaround": avg_turnaround,
     }
 
-    # ── Individual Monthly Usage (top 6) ───────────────────────
+    # ?? Individual Monthly Usage (top 6) ???????????????????????
     user_q = select(User).where(User.is_active == True)  # noqa: E712
-    if "ADMIN" not in roles:
+    if not is_admin:
         user_q = user_q.where(User.team == current_user.get("team"))
-    elif team:
-        user_q = user_q.where(User.team == team)
+    elif effective_team:
+        user_q = user_q.where(User.team == effective_team)
 
     user_rows_list = (await db.execute(user_q)).scalars().all()
 
-    usage_list: list[dict] = []
+    usage_rows: list[dict] = []
     for u in user_rows_list:
         used = (await db.execute(
             select(func.coalesce(func.sum(OtRequest.requested_minutes), 0)).where(
@@ -146,7 +162,7 @@ async def ot_stats_page(
             bar_color = "bg-st-blue"
             pct_color = "text-st-blue"
 
-        usage_list.append({
+        usage_rows.append({
             "name": u.name, "employee_no": u.employee_no,
             "used_hours": used_hours,
             "limit_hours": LIMIT_HOURS,
@@ -156,21 +172,22 @@ async def ot_stats_page(
             "bar_color": bar_color,
             "pct_color": pct_color,
         })
-    usage_list.sort(key=lambda x: -x["pct"])
-    usage_list = usage_list[:6]
+    usage_rows.sort(key=lambda x: -x["pct"])
+    usage_scope_count = len(usage_rows)
+    usage_list = usage_rows[:6]
 
     # Usage footer
-    all_used = [u["used_hours"] for u in usage_list]
+    all_used = [u["used_hours"] for u in usage_rows]
     team_avg = round(sum(all_used) / len(all_used), 1) if all_used else 0
     team_avg_pct = round(team_avg / LIMIT_HOURS * 100, 1) if LIMIT_HOURS else 0
-    at_limit_count = sum(1 for u in usage_list if u["pct"] >= 100)
-    above_warning_count = sum(1 for u in usage_list if u["pct"] >= 70)
+    at_limit_count = sum(1 for u in usage_rows if u["pct"] >= 100)
+    above_warning_count = sum(1 for u in usage_rows if u["pct"] >= 70)
     usage_footer = {
         "team_avg": team_avg, "team_avg_pct": team_avg_pct,
         "at_limit": at_limit_count, "above_warning": above_warning_count,
     }
 
-    # ── Approval Pipeline ──────────────────────────────────────
+    # ?? Approval Pipeline ??????????????????????????????????????
     pipeline = {
         "submitted": sum(1 for _ in rows),
         "endorsed": sum(1 for r in rows if r.status == "ENDORSED"),
@@ -180,7 +197,7 @@ async def ot_stats_page(
     pipe_max = max(pipeline["submitted"], 1)
     pipeline["conversion"] = round(pipeline["approved"] / pipeline["submitted"] * 100) if pipeline["submitted"] else 0
 
-    # ── By Reason ──────────────────────────────────────────────
+    # ?? By Reason ??????????????????????????????????????????????
     by_reason: dict[str, int] = {}
     for r in rows:
         if r.status in COUNTABLE_STATUSES:
@@ -192,16 +209,16 @@ async def ot_stats_page(
     ]
     reason_colors = {
         "BACKLOG": "bg-navy-600", "SCHEDULE_PRESSURE": "bg-navy-400",
-        "AOG": "bg-st-red", "MANPOWER_SHORTAGE": "bg-gold-500", "OTHER": "bg-surf-300",
+        "AOG": "bg-st-red", "MANPOWER_SHORTAGE": "bg-gold-500", "OVERTIME": "bg-navy-500", "OTHER": "bg-surf-300",
     }
     reason_text_colors = {
         "BACKLOG": "text-white", "SCHEDULE_PRESSURE": "text-white",
-        "AOG": "text-white", "MANPOWER_SHORTAGE": "text-navy-900", "OTHER": "text-navy-700",
+        "AOG": "text-white", "MANPOWER_SHORTAGE": "text-navy-900", "OVERTIME": "text-white", "OTHER": "text-navy-700",
     }
     leading_reason = reason_bars[0]["code"].replace("_", " ").title() if reason_bars else None
     leading_reason_pct = round(reason_bars[0]["pct"]) if reason_bars else 0
 
-    # ── Weekly Trend ──────────────────────────────────────────
+    # ?? Weekly Trend ??????????????????????????????????????????
     weekly: list[dict] = []
     ws = first
     wk = 1
@@ -249,15 +266,19 @@ async def ot_stats_page(
         "trend_color": trend_color,
     }
 
-    return templates.TemplateResponse("stats/ot_dashboard.html", _ctx(
+    return templates.TemplateResponse(request, "stats/ot_dashboard.html", _ctx(
         request, current_user,
+        **task_access_ctx,
         month_label=month_label,
         month_display=month_display,
         months=months,
-        team_filter=team or "",
+        team_filter=effective_team if can_filter_team else "",
+        can_filter_team=can_filter_team,
+        effective_team_label=effective_team_label,
         teams=teams,
         summary=summary,
         usage_list=usage_list,
+        usage_scope_count=usage_scope_count,
         usage_footer=usage_footer,
         pipeline=pipeline,
         pipe_max=pipe_max,

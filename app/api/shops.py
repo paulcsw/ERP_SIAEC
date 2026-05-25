@@ -13,16 +13,52 @@ from app.services.audit_service import write_audit
 
 router = APIRouter(prefix="/api/shops", tags=["shops"])
 
+VALID_SHOP_LEVELS = {"PARENT", "WORKSHOP"}
+
 
 def _shop_to_dict(shop: Shop) -> dict:
     return {
         "id": shop.id,
         "code": shop.code,
         "name": shop.name,
+        "parent_shop_id": shop.parent_shop_id,
+        "is_lobby_visible": shop.is_lobby_visible,
+        "shop_level": shop.shop_level,
         "created_at": shop.created_at,
         "updated_at": shop.updated_at,
         "created_by": shop.created_by,
     }
+
+
+def _provided_fields(body) -> set[str]:
+    if hasattr(body, "model_fields_set"):
+        return set(body.model_fields_set)
+    return set(getattr(body, "__fields_set__", set()))
+
+
+def _normalize_shop_value(value: str | None, *, field: str) -> str:
+    trimmed = (value or "").strip()
+    if not trimmed:
+        label = "Shop code" if field == "code" else "Shop name"
+        raise APIError(
+            422,
+            f"{label} is required",
+            "VALIDATION_ERROR",
+            field=field,
+        )
+    return trimmed
+
+
+def _validate_shop_level(shop_level: str | None) -> str:
+    normalized = (shop_level or "").strip().upper()
+    if normalized not in VALID_SHOP_LEVELS:
+        raise APIError(
+            422,
+            f"shop_level must be one of: {', '.join(sorted(VALID_SHOP_LEVELS))}",
+            "VALIDATION_ERROR",
+            field="shop_level",
+        )
+    return normalized
 
 
 # ── GET /api/shops ────────────────────────────────────────────────────
@@ -59,18 +95,25 @@ async def create_shop(
     current_user: dict = Depends(require_role("ADMIN")),
     db: AsyncSession = Depends(get_db),
 ):
+    normalized_code = _normalize_shop_value(body.code, field="code")
+    normalized_name = _normalize_shop_value(body.name, field="name")
+    shop_level = _validate_shop_level(body.shop_level)
+
     existing = (
-        await db.execute(select(Shop).where(Shop.code == body.code))
+        await db.execute(select(Shop).where(Shop.code == normalized_code))
     ).scalar_one_or_none()
     if existing:
         raise APIError(
-            422, f"Shop code '{body.code}' already exists",
+            422, f"Shop code '{normalized_code}' already exists",
             "VALIDATION_ERROR", field="code",
         )
 
     shop = Shop(
-        code=body.code,
-        name=body.name,
+        code=normalized_code,
+        name=normalized_name,
+        parent_shop_id=body.parent_shop_id,
+        is_lobby_visible=body.is_lobby_visible,
+        shop_level=shop_level,
         created_by=current_user["user_id"],
     )
     db.add(shop)
@@ -106,21 +149,23 @@ async def update_shop(
         raise APIError(404, "Shop not found", "NOT_FOUND")
 
     before = _shop_to_dict(shop)
+    provided_fields = _provided_fields(body)
 
-    if body.code is not None:
-        dup = (
-            await db.execute(
-                select(Shop).where(Shop.code == body.code, Shop.id != shop_id)
-            )
-        ).scalar_one_or_none()
-        if dup:
-            raise APIError(
-                422, f"Shop code '{body.code}' already exists",
-                "VALIDATION_ERROR", field="code",
-            )
-        shop.code = body.code
-    if body.name is not None:
-        shop.name = body.name
+    if "code" in provided_fields:
+        raise APIError(
+            422,
+            "Shop code cannot be changed after creation",
+            "VALIDATION_ERROR",
+            field="code",
+        )
+    if "name" in provided_fields:
+        shop.name = _normalize_shop_value(body.name, field="name")
+    if "parent_shop_id" in provided_fields:
+        shop.parent_shop_id = body.parent_shop_id
+    if "is_lobby_visible" in provided_fields:
+        shop.is_lobby_visible = bool(body.is_lobby_visible)
+    if "shop_level" in provided_fields and body.shop_level is not None:
+        shop.shop_level = _validate_shop_level(body.shop_level)
 
     shop.updated_at = datetime.now(timezone.utc)
     await db.flush()

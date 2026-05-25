@@ -1,0 +1,13 @@
+P8 RBAC and shop access summary
+
+PASS - RBAC contract
+Command: .venv312/bin/python scripts/verify_rbac_contract.py --phase P8
+Result: PASS: RBAC contract for P8
+
+PASS - Shop access matrix
+Command: .venv312/bin/pytest tests/test_shop_access.py -q
+Result: 3 passed in 0.18s
+
+PASS - Role-aware navigation and System Control access
+Command: .venv312/bin/pytest tests/acceptance/test_navigation_click_contract.py tests/acceptance/test_p7_system_control_navigation.py -q
+Result: Included in full acceptance suite; ADMIN/SUPERVISOR/WORKER route expectations pass.

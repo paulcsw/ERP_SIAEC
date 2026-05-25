@@ -26,6 +26,7 @@ class UserShopAccess(Base):
         BigInteger, ForeignKey("shops.id", ondelete="NO ACTION"), nullable=False
     )
     access: Mapped[str] = mapped_column(Unicode(20), nullable=False)
+    attendance_team_code: Mapped[str | None] = mapped_column(Unicode(1), nullable=True)
     granted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("(GETUTCDATE())")
     )
@@ -39,6 +40,9 @@ class UserShopAccess(Base):
 
     __table_args__ = (
         CheckConstraint("access IN ('VIEW','EDIT','MANAGE')"),
+        CheckConstraint(
+            "attendance_team_code IS NULL OR attendance_team_code IN ('A','B','C','N')",
+            name="ck_user_shop_access_attendance_team_code",
+        ),
         UniqueConstraint("user_id", "shop_id", name="uq_user_shop"),
     )
-

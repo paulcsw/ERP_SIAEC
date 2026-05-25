@@ -122,7 +122,8 @@ def upgrade() -> None:
         end_time          TIME NOT NULL,
         requested_minutes INT NOT NULL CHECK (requested_minutes > 0),
         reason_code       NVARCHAR(30) NOT NULL DEFAULT 'OTHER'
-                         CHECK (reason_code IN ('BACKLOG','AOG','SCHEDULE_PRESSURE','MANPOWER_SHORTAGE','OTHER')),
+                         CONSTRAINT ck_ot_requests_reason_code
+                         CHECK (reason_code IN ('BACKLOG','AOG','SCHEDULE_PRESSURE','MANPOWER_SHORTAGE','OVERTIME','OTHER')),
         reason_text       NVARCHAR(MAX) NULL,
         status            NVARCHAR(20) NOT NULL DEFAULT 'PENDING'
                          CHECK (status IN ('PENDING','ENDORSED','APPROVED','REJECTED','CANCELLED')),

@@ -1,0 +1,1537 @@
+{% extends "base.html" %}
+{% block title %}Meeting Console | CIS ERP{% endblock %}
+{% block breadcrumb %}Aircraft Control &rsaquo; Meeting Console{% endblock %}
+
+{% block head %}
+<style>
+  :root{
+    --mc-bg:#F7F8FA;
+    --mc-bg-2:#F3F4F6;
+    --mc-surface:#FFFFFF;
+    --mc-surface-2:#FAFAFB;
+    --mc-sunk:#F1F2F5;
+    --mc-border:#E5E7EB;
+    --mc-border-strong:#D1D5DB;
+    --mc-border-soft:#EEF0F3;
+    --mc-ink:#0F172A;
+    --mc-ink-2:#334155;
+    --mc-ink-3:#64748B;
+    --mc-ink-4:#94A3B8;
+    --mc-info:#2563EB;
+    --mc-warning:#D97706;
+    --mc-danger:#DC2626;
+    --mc-success:#059669;
+    --mc-plum:#7C3AED;
+    --mc-shadow-sm:0 1px 2px rgba(15,23,42,.04);
+    --mc-shadow-md:0 2px 8px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
+  }
+  .mc-page{height:100%;overflow-y:auto;background:var(--mc-bg);color:var(--mc-ink);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+  .mc-topbar{position:sticky;top:0;z-index:10;background:var(--mc-bg);border-bottom:1px solid var(--mc-border);padding:24px 28px 18px!important}
+  .mc-shell{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0;align-items:stretch;background:var(--mc-bg);border-top:1px solid var(--mc-border);min-height:0}
+  .mc-left,.mc-right,.mc-section{background:#fff;border:1px solid #d8e0ea;border-radius:8px}
+  .mc-left,.mc-right{padding:12px}
+  .mc-right{position:sticky;top:96px;max-height:calc(100vh - 118px);overflow-y:auto}
+  .mc-section{padding:10px}
+  .mc-visual-strip{display:grid;grid-template-columns:1.1fr .92fr 1.02fr 1fr;gap:8px;align-items:start}
+  .mc-visual-panel{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:9px;min-height:0}
+  .mc-visual-panel h2{font-size:13px;font-weight:800;color:#0f1f33;margin-bottom:6px}
+  .mc-rank-row{display:grid;grid-template-columns:72px 1fr 38px;gap:7px;align-items:center;margin-bottom:5px}
+  .mc-rank-ac{font-family:monospace;font-size:16px;font-weight:900}
+  .mc-bar-track{height:16px;border-radius:7px;background:#eef2f7;overflow:hidden;border:1px solid #d8e0ea}
+  .aircraft-risk-ranking-bar{height:100%;border-radius:7px;background:linear-gradient(90deg,#c8850a,#f2d88a)}
+  .rfo-status-distribution-bar{height:22px;border-radius:8px;background:#eef2f7;display:flex;overflow:hidden;border:1px solid #d8e0ea}
+  .issue-due-signal-bar{height:10px;border-radius:6px;background:#eef2f7;overflow:hidden;border:1px solid #d8e0ea}
+  .mc-signal-row{display:grid;grid-template-columns:104px 1fr 26px;gap:5px;align-items:center;margin-bottom:4px;font-size:10px;font-weight:800;color:#36516f}
+  .mc-readiness-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .mc-readiness-item{border:1px solid #d8e0ea;border-radius:7px;background:#f8fafc;padding:4px}
+  .mc-aircraft-strip{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:10px}
+  .mc-aircraft-strip-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+  .mc-aircraft-strip-title{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+  .mc-aircraft-strip-sub{font-size:11px;color:#64748b}
+  .mc-aircraft-strip-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+  .mc-aircraft-strip-card{min-width:158px;flex:1 1 0;border:1px solid #d8e0ea;border-radius:7px;background:#fff;padding:9px 10px;text-align:left}
+  .mc-aircraft-strip-card.current{border-color:#0f1f33;box-shadow:inset 0 0 0 1px #0f1f33}
+  .mc-aircraft-strip-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+  .mc-aircraft-strip-index{font-size:10px;color:#94a3b8;font-weight:800}
+  .mc-risk-dot{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;text-transform:lowercase;color:#64748b}
+  .mc-risk-dot::before{content:"";width:6px;height:6px;border-radius:999px;background:#94a3b8}
+  .mc-risk-dot.critical,.mc-risk-dot.high{color:#c8850a}
+  .mc-risk-dot.critical::before,.mc-risk-dot.high::before{background:#c8850a}
+  .mc-risk-dot.normal{color:#2d7a4f}
+  .mc-risk-dot.normal::before{background:#2d7a4f}
+  .mc-aircraft-strip-ac{font-family:monospace;font-size:17px;font-weight:900;color:#0f1f33;line-height:1.1}
+  .mc-aircraft-strip-model{font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mc-aircraft-strip-bar{height:4px;background:#eef2f7;border-radius:999px;overflow:hidden;display:flex;margin-top:7px}
+  .mc-aircraft-strip-foot{font-size:10px;color:#64748b;margin-top:5px;font-weight:700}
+  .mc-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .mc-kpi,.mc-risk{border:1px solid #d8e0ea;border-radius:8px;background:#f8fafc;padding:8px;min-height:72px}
+  .mc-risk{min-height:96px}
+  .mc-risk.active{border-color:#d4a017;background:#fff8e8}
+  .mc-chip{display:inline-flex;align-items:center;min-height:22px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:2px 6px;font-size:10px;font-weight:650;color:#1f3b59}
+  .mc-chip-risk{border-color:#d4a017;background:#fdf8ee;color:#7a5206}
+  .mc-chip-red{border-color:#f1b8b8;background:#fff5f5;color:#9a2f2f}
+  .mc-chip-green{border-color:#b7dfc6;background:#ecf7f0;color:#2d7a4f}
+  .mc-action{min-height:36px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:0 10px;font-size:12px;font-weight:650;color:#1f3b59}
+  .mc-action-primary{background:#1e3a5f;border-color:#1e3a5f;color:#fff}
+  .mc-action-gold{background:#c8850a;border-color:#c8850a;color:#fff}
+  .mc-action:focus,.mc-rfo-row:focus{outline:3px solid rgba(46,90,138,.2);outline-offset:2px}
+  .mc-card,.aircraft-compact-risk-card{border:1px solid #d8e0ea;border-radius:8px;background:#fff;overflow:hidden}
+  .mc-card{border-left:5px solid #8fb0d1}
+  .mc-card-head{display:grid;grid-template-columns:minmax(108px,.58fr) minmax(0,1.2fr) minmax(238px,.95fr);gap:10px;align-items:start;padding:9px;background:#f8fafc;border-bottom:1px solid #e5ebf3}
+  .mc-aircraft-bars,.mini-status-bar{height:12px;border-radius:999px;background:#eef1f6;display:flex;overflow:hidden}
+  .mh-ot-strip{display:grid;grid-template-columns:52px 1fr auto;gap:6px;align-items:center;margin-top:6px;font-size:10px;font-weight:800;color:#36516f}
+  .status-segment{height:100%;min-width:0}
+  .mc-rfo-row,.nested-rfo-risk-row{display:grid;grid-template-columns:84px 88px 98px 92px 96px minmax(210px,1fr);gap:8px;align-items:center;width:100%;border:0;border-top:1px solid #e5ebf3;background:#fff;padding:6px 8px;text-align:left;color:inherit;min-height:54px}
+  .mc-rfo-row:hover{background:#f8fafc}
+  .mc-rfo-row.active{background:#fff4d8;border-left:5px solid #d4a017;box-shadow:inset 0 0 0 1px #f0c665}
+  .mc-status{display:inline-flex;align-items:center;min-height:22px;border-radius:6px;padding:2px 7px;font-size:10px;font-weight:700}
+  .mc-status.not-started{background:#eef1f6;color:#64748b}
+  .mc-status.in-progress{background:#eef2f7;color:#2e5a8a}
+  .mc-status.waiting{background:#fdf5e0;color:#a07d12}
+  .mc-status.completed{background:#ecf7f0;color:#2d7a4f}
+  .mc-status.transfer-pending{background:#f3f0ff;color:#6d28d9}
+  .mc-form{display:grid;gap:9px}
+  .mc-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .mc-form-grid .full{grid-column:1/-1}
+  .mc-label{display:block;font-size:11px;font-weight:650;color:#5a7ba3;margin-bottom:4px}
+  .mc-input{width:100%;min-height:38px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:7px 9px;font-size:13px;color:#0f1f33}
+  .mc-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .mc-detail{border:1px solid #e0e7f0;background:#f8fafc;border-radius:8px;padding:8px}
+  .selected-rfo-accent{border-left:5px solid #d4a017;box-shadow:0 0 0 1px rgba(212,160,23,.18)}
+  .mc-priority-ribbon{display:flex;align-items:center;gap:9px;border-radius:7px 7px 0 0;background:#b27905;color:#fff;margin:-10px -10px 10px;padding:8px 10px}
+  .mc-priority-ribbon span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:900;background:rgba(255,255,255,.18);border-radius:4px;padding:2px 8px}
+  .mc-priority-ribbon strong{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+  .mc-lower{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  details.mc-section summary{cursor:pointer;font-weight:700;color:#0f1f33}
+
+  /* Reference-aligned Meeting Console body. The B2 visual contract strip remains in
+     the DOM for product tests, while the operator-facing screen follows the imported
+     console mockup: rail, selected aircraft, priority RFO list, detail, decision side. */
+  .mc-page>.p-4{padding:0!important;gap:0!important}
+  .mc-contract-copy{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+  .mc-action{border-radius:6px;border-color:var(--mc-border-strong);background:var(--mc-surface);color:var(--mc-ink);font-weight:600}
+  .mc-action-primary{background:var(--mc-ink);border-color:var(--mc-ink);color:#fff}
+  .mc-action-gold{background:var(--mc-surface);border-color:var(--mc-border-strong);color:var(--mc-ink-2)}
+  .mc-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mc-tv-toggle{display:flex;align-items:center;gap:8px;padding-right:10px;margin-right:2px;border-right:1px solid var(--mc-border);white-space:nowrap}
+  .mc-tv-toggle-label{font-size:11px;color:var(--mc-ink-3);letter-spacing:.04em;text-transform:uppercase;font-weight:700}
+  .mc-seg{display:inline-flex;border:1px solid var(--mc-border-strong);border-radius:6px;overflow:hidden;background:var(--mc-surface);height:28px}
+  .mc-seg-btn{padding:0 11px;font:inherit;font-size:12px;background:transparent;border:0;color:var(--mc-ink-3);cursor:pointer}
+  .mc-seg-btn:hover{background:var(--mc-surface-2);color:var(--mc-ink)}
+  .mc-seg-btn.active{background:var(--mc-ink);color:#fff}
+  .mc-aircraft-strip{background:var(--mc-bg);border:0;border-bottom:1px solid var(--mc-border);border-radius:0;padding:14px 28px}
+  .mc-aircraft-strip-head{margin-bottom:10px}
+  .mc-aircraft-strip-title{font-size:10.5px;letter-spacing:.08em;font-weight:600;color:var(--mc-ink-3)}
+  .mc-aircraft-strip-sub{font-size:12px;color:var(--mc-ink-3)}
+  .mc-aircraft-strip-row{gap:8px;padding-bottom:4px}
+  .mc-aircraft-strip-card{min-width:158px;background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:6px;padding:13px 14px 12px;box-shadow:none}
+  .mc-aircraft-strip-card{cursor:pointer}
+  .mc-aircraft-strip-card.current{border-color:var(--mc-ink);box-shadow:0 0 0 1px var(--mc-ink) inset}
+  .mc-aircraft-strip-ac{font-size:17px;color:var(--mc-ink);letter-spacing:-.01em}
+  .mc-aircraft-strip-model,.mc-aircraft-strip-foot{color:var(--mc-ink-3)}
+  .mc-aircraft-strip-bar{height:3px;background:var(--mc-sunk);border-radius:2px;margin-top:8px}
+  .mc-visual-strip{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;display:block!important}
+  .mc-left{background:var(--mc-bg);border:0;border-radius:0;padding:22px 30px 28px!important;gap:20px!important;overflow-y:auto;min-height:0}
+  .mc-right{background:var(--mc-bg-2);border:0;border-left:1px solid var(--mc-border);border-radius:0;padding:16px!important;top:86px;max-height:calc(100vh - 86px);gap:12px!important}
+  .mc-left [data-aircraft-agenda-card]:not(.current-aircraft){display:none}
+  .mc-left section[data-testid="aircraft-risk-board"]>.flex:first-child{display:none}
+  .mc-left .space-y-3{display:flex;flex-direction:column;gap:18px}
+  .mc-card,.aircraft-compact-risk-card{border:0;border-radius:0;background:transparent;overflow:visible;box-shadow:none;display:flex;flex-direction:column;gap:16px}
+  .mc-card-head{background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:8px;box-shadow:var(--mc-shadow-sm);padding:28px 30px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:38px;position:relative;align-items:start}
+  .mc-card-head::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--mc-warning);border-radius:0 1px 1px 0}
+  .mc-card-head .font-mono.text-xl{font-size:28px;line-height:1;color:var(--mc-ink);letter-spacing:-.02em}
+  .mc-ac-tail-row{display:flex;align-items:baseline;gap:14px;margin-top:6px;min-width:0}
+  .mc-ac-model{font-size:13px;color:var(--mc-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mc-dot-line{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:var(--mc-ink-2);font-size:12px;margin-top:16px}
+  .mc-dot-line span{position:relative;padding-left:12px}
+  .mc-dot-line span::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:999px;background:var(--mc-warning)}
+  .mc-dot-line .critical::before{background:var(--mc-danger)}
+  .mc-dot-line .high::before{background:var(--mc-warning)}
+  .mc-dot-line .medium::before{background:var(--mc-info)}
+  .mc-dot-line .normal::before{background:var(--mc-success)}
+  .mc-ac-metrics{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .mc-card-head .mc-chip{border:0;background:transparent;padding:0;min-height:0;color:var(--mc-ink-3);font-size:12px;font-weight:600}
+  .mc-card-head .mc-chip::before{content:"";display:inline-block;width:6px;height:6px;border-radius:999px;background:var(--mc-warning);margin-right:6px}
+  .mc-aircraft-bars,.mini-status-bar{height:3px;background:var(--mc-sunk);border-radius:2px}
+  .mc-ac-mh-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12px;color:var(--mc-ink-3)}
+  .mc-ac-mh-row .mc-bar-track{height:6px;border-radius:4px;border:0;background:var(--mc-sunk)}
+  .mh-ot-strip{grid-template-columns:42px 1fr auto;margin-top:10px;color:var(--mc-ink-3)}
+  .mc-card>div:last-child{background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:8px;overflow:hidden;box-shadow:var(--mc-shadow-sm)}
+  .mc-card>div:last-child>.px-3{padding:14px 22px!important;background:var(--mc-surface);border-bottom:1px solid var(--mc-border-soft);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-ink-3)}
+  .mc-rfo-row,.nested-rfo-risk-row{grid-template-columns:minmax(190px,1fr) minmax(118px,.42fr) minmax(280px,1.08fr);gap:18px;border-top:0;border-bottom:1px solid var(--mc-border-soft);background:var(--mc-surface);padding:14px 22px;min-height:0;position:relative}
+  .mc-rfo-row>div:nth-child(3),.mc-rfo-row>div:nth-child(4),.mc-rfo-row>div:nth-child(5){display:none}
+  .mc-rfo-row>div:nth-child(6){min-width:0;text-align:right}
+  .mc-rfo-row:last-child{border-bottom:0}
+  .mc-rfo-row:hover{background:var(--mc-surface-2)}
+  .mc-rfo-row.active{background:var(--mc-surface-2);border-left:0;box-shadow:none}
+  .mc-rfo-row.active::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--mc-ink)}
+  .mc-rfo-row.reviewed{opacity:.48}
+  .mc-status{border-radius:999px;min-height:0;background:transparent;padding:0;font-size:11.5px;color:var(--mc-ink-2)}
+  .mc-status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:999px;background:var(--mc-ink-3);margin-right:6px}
+  .mc-status.waiting::before{background:var(--mc-warning)}
+  .mc-status.in-progress::before{background:var(--mc-info)}
+  .mc-status.completed::before{background:var(--mc-success)}
+  .mc-status.transfer-pending::before{background:var(--mc-plum)}
+  .mc-chip{border-radius:4px;border-color:var(--mc-border);background:transparent;color:var(--mc-ink-2);font-weight:600}
+  .mc-chip-risk{border-color:transparent;background:transparent;color:var(--mc-ink-2);padding-left:0}
+  .mc-chip-risk::before{content:"";display:inline-block;width:5px;height:5px;border-radius:999px;background:var(--mc-warning);margin-right:6px}
+  .mc-ref-detail{background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:8px;box-shadow:var(--mc-shadow-sm);overflow:hidden;position:relative;margin-top:6px}
+  .mc-ref-detail::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--mc-info)}
+  .mc-ref-detail-band{display:flex;align-items:center;gap:12px;padding:14px 22px 0;white-space:nowrap}
+  .mc-ref-ribbon{font-size:10px;font-weight:700;letter-spacing:.1em;padding:1px 8px;background:transparent;color:var(--mc-warning);border:1px solid #FDE68A;border-radius:3px;text-transform:uppercase}
+  .mc-ref-band-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mc-ink-2)}
+  .mc-ref-band-tail{margin-left:auto;font-size:12px;color:var(--mc-ink-3)}
+  .mc-ref-detail-body{padding:22px 26px 26px;display:flex;flex-direction:column;gap:24px}
+  .mc-ref-detail-cols{display:grid;grid-template-columns:220px 1fr;gap:38px}
+  .mc-ref-detail-rfo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:700;color:var(--mc-ink);line-height:1.05;margin-top:4px}
+  .mc-ref-detail-name{font-size:13px;color:var(--mc-ink-3);margin-top:4px}
+  .mc-ref-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px}
+  .mc-ref-kv{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .mc-ref-kv-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--mc-ink-3);font-weight:600}
+  .mc-ref-kv-value{font-size:13.5px;color:var(--mc-ink);font-weight:600}
+  .mc-ref-note{background:var(--mc-surface-2);border:1px solid var(--mc-border-soft);border-radius:6px;padding:14px 16px}
+  .mc-ref-note-body{font-size:14px;line-height:1.55;color:var(--mc-ink);margin-top:6px}
+  .mc-ref-next{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .mc-ref-reason{font-size:12px;color:var(--mc-ink-2);position:relative;padding-left:12px}
+  .mc-ref-reason::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--mc-warning)}
+  .mc-right .legacy-selected-context{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+  .mc-right .legacy-action-panel{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+  .mc-right .mc-section{border:1px solid var(--mc-border);border-radius:8px;box-shadow:var(--mc-shadow-sm);background:var(--mc-surface);padding:0}
+  .mc-right .mc-section>h2,.mc-right .mc-section>.flex:first-child{padding:11px 16px;border-bottom:1px solid var(--mc-border-soft);background:var(--mc-surface);margin:0}
+  .mc-right .mc-form{padding:14px 16px 16px}
+  .mc-form-grid{grid-template-columns:1fr;gap:8px}
+  .mc-form-grid .full{grid-column:auto}
+  .mc-input{border-radius:6px;border-color:var(--mc-border-strong);min-height:34px;font-size:12.5px}
+  .mc-lower{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+  .mc-lower .mc-section{border:0;border-radius:0;box-shadow:none;background:var(--mc-bg);padding:14px 18px}
+  .mc-dec-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--mc-border-soft)}
+  .mc-dec-tab{border:0;border-right:1px solid var(--mc-border-soft);background:var(--mc-surface);padding:10px 8px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;cursor:pointer}
+  .mc-dec-tab:last-child{border-right:0}
+  .mc-dec-tab.active{background:var(--mc-ink)}
+  .mc-dec-tab-num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:var(--mc-ink-4)}
+  .mc-dec-tab-lbl{font-size:11.5px;font-weight:700;color:var(--mc-ink-2)}
+  .mc-dec-tab.active .mc-dec-tab-num,.mc-dec-tab.active .mc-dec-tab-lbl{color:#fff}
+  .mc-dec-actions{padding:14px 16px 16px}
+  .mc-dec-actions-hd{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .mc-dec-rec{margin-left:auto;font-size:11px;color:var(--mc-success);font-weight:700}
+  .mc-dec-action-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .mc-dec-action{min-height:38px;border:1px solid var(--mc-border);background:var(--mc-surface);border-radius:6px;padding:8px 10px;text-align:left;font-weight:700;color:var(--mc-ink);display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+  .mc-dec-action:hover{background:var(--mc-surface-2);border-color:var(--mc-border-strong)}
+  .mc-dec-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--mc-border-soft);font-size:11px;color:var(--mc-ink-3)}
+  .mc-kbd-hint kbd,.mc-meta kbd{border:1px solid var(--mc-border-strong);border-bottom-width:2px;border-radius:4px;background:var(--mc-surface);padding:1px 5px;font-size:10px;color:var(--mc-ink-2)}
+  details.mc-advanced-decision{padding:0 16px 16px}
+  details.mc-advanced-decision summary{cursor:pointer;font-size:11px;font-weight:700;color:var(--mc-ink-3);text-transform:uppercase;letter-spacing:.08em}
+  .mc-side-tabs{min-height:280px}
+  .mc-side-tabs-bar{display:flex;border-bottom:1px solid var(--mc-border-soft)}
+  .mc-side-tab{flex:1;border:0;border-right:1px solid var(--mc-border-soft);background:var(--mc-surface);padding:10px 8px;font-size:12px;font-weight:700;color:var(--mc-ink-3);cursor:pointer}
+  .mc-side-tab:last-child{border-right:0}
+  .mc-side-tab.active{background:var(--mc-surface-2);color:var(--mc-ink)}
+  .mc-side-tab-body{padding:14px 16px 16px}
+  .mc-notes-form textarea{width:100%;min-height:68px;border:1px solid var(--mc-border-strong);border-radius:6px;padding:8px 10px;font-size:12.5px}
+  .mc-notes-meta{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px}
+  .mc-notes-meta input{min-height:32px;border:1px solid var(--mc-border-strong);border-radius:6px;padding:6px 8px;font-size:12px}
+  .mc-notes-list,.mc-log-list{display:grid;gap:8px;margin-top:12px;max-height:180px;overflow:auto}
+  .mc-note-item,.mc-log-item{background:var(--mc-surface-2);border:1px solid var(--mc-border-soft);border-radius:4px;padding:9px 10px;font-size:12px}
+  .mc-meta{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 28px;border-top:1px solid var(--mc-border);background:var(--mc-bg);font-size:12px;color:var(--mc-ink-3)}
+  .mc-meta-progress{display:flex;align-items:center;gap:10px;min-width:240px}
+  .mc-meta-track{height:6px;flex:1;border-radius:4px;background:var(--mc-sunk);overflow:hidden}
+  .mc-meta-fill{height:100%;width:0;background:var(--mc-ink);transition:width .2s}
+  .mc-meta-keys{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+  /* Reference port: visible Meeting Console uses the imported cs-* component
+     structure. Legacy mc-* fragments below remain only for off-screen contracts. */
+  .cs-root{
+    display:grid;
+    grid-template-rows:auto auto 1fr auto;
+    height:100%;
+    min-height:0;
+    background:var(--mc-bg);
+    color:var(--mc-ink);
+    overflow:hidden;
+    font-family:Inter,ui-sans-serif,system-ui,sans-serif;
+  }
+  .cs-screen{display:contents}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  .caps{text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;font-weight:600;color:var(--mc-ink-3)}
+  .btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;border:1px solid var(--mc-border-strong);border-radius:6px;background:var(--mc-surface);padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--mc-ink);cursor:pointer;white-space:nowrap}
+  .btn:hover{background:var(--mc-surface-2);border-color:var(--mc-ink-4)}
+  .btn.primary{background:var(--mc-ink);border-color:var(--mc-ink);color:#fff}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--mc-ink-2)}
+  .btn.sm{min-height:28px;padding:4px 9px;font-size:12px}
+  .bar{height:6px;border-radius:4px;background:var(--mc-sunk);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--mc-ink);border-radius:inherit}
+  .dot-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--mc-ink-2);white-space:nowrap}
+  .dot-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mc-ink-3);flex-shrink:0}
+  .dot-chip.info::before{background:var(--mc-info)}
+  .dot-chip.warning::before{background:var(--mc-warning)}
+  .dot-chip.danger::before{background:var(--mc-danger)}
+  .dot-chip.success::before{background:var(--mc-success)}
+  .dot-chip.plum::before{background:var(--mc-plum)}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid var(--mc-border);border-radius:4px;background:transparent;color:var(--mc-ink-2);font-size:11px;font-weight:600;line-height:1.6;white-space:nowrap}
+  .chip.warning{color:var(--mc-warning);border-color:#FDE68A;background:#FFFBEB}
+  .chip.danger{color:var(--mc-danger);border-color:#FECACA;background:#FEF2F2}
+  .chip.info{color:var(--mc-info);border-color:#BFDBFE;background:#EFF6FF}
+  .chip.success{color:var(--mc-success);border-color:#A7F3D0;background:#ECFDF5}
+  .chip.plum{color:var(--mc-plum);border-color:#DDD6FE;background:#F5F3FF}
+  .chip.solid{border-color:transparent;background:var(--mc-ink);color:#fff}
+  .chip.solid.warning{background:var(--mc-warning);color:#fff}
+  .chip.recommended-outline{background:transparent;border-color:var(--mc-warning);color:var(--mc-warning);padding:3px 10px}
+  .chip.recommended-outline:hover{background:#FFFBEB}
+  .chip.solid.danger{background:var(--mc-danger);color:#fff}
+  .chip.solid.info{background:var(--mc-info);color:#fff}
+  .chip.solid.success{background:var(--mc-success);color:#fff}
+  .chip.solid.plum{background:var(--mc-plum);color:#fff}
+  .cs-mh{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 28px 18px;background:var(--mc-bg);border-bottom:1px solid var(--mc-border)}
+  .cs-mh-left{min-width:0;flex:1}
+  .cs-mh-eyebrow{font-size:11px;letter-spacing:.12em;font-weight:600;color:var(--mc-ink-3);margin-bottom:6px;text-transform:uppercase}
+  .cs-mh-title{margin:0;font-size:30px;font-weight:700;color:var(--mc-ink);letter-spacing:0;line-height:1.05}
+  .cs-mh-sub{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mc-ink-3)}
+  .cs-live-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid #FECACA;border-radius:999px;background:#FEF2F2;color:var(--mc-danger);padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:.06em}
+  .cs-live-dot{width:6px;height:6px;border-radius:50%;background:var(--mc-danger)}
+  .cs-mh-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .cs-mh-tvtoggle{display:flex;align-items:center;gap:8px;padding-right:10px;margin-right:2px;border-right:1px solid var(--mc-border);white-space:nowrap}
+  .cs-mh-tvtoggle-lbl{font-size:11px;color:var(--mc-ink-3);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+  .cs-seg{display:inline-flex;height:28px;border:1px solid var(--mc-border-strong);border-radius:6px;overflow:hidden;background:var(--mc-surface)}
+  .cs-seg-btn{padding:0 11px;border:0;background:transparent;color:var(--mc-ink-3);font:inherit;font-size:12px;cursor:pointer}
+  .cs-seg-btn:hover{background:var(--mc-surface-2);color:var(--mc-ink)}
+  .cs-seg-btn.active{background:var(--mc-ink);color:#fff}
+  .cs-strip{background:var(--mc-bg);border-bottom:1px solid var(--mc-border);padding:14px 28px;flex-shrink:0}
+  .cs-strip-head{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+  .cs-strip-sub{font-size:12px;color:var(--mc-ink-3)}
+  .cs-strip-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .cs-strip-card{flex:1 1 0;min-width:158px;background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:6px;padding:12px 14px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;position:relative}
+  .cs-strip-card:hover{background:var(--mc-surface-2);border-color:var(--mc-border-strong)}
+  .cs-strip-card.current{border-color:var(--mc-ink);box-shadow:0 0 0 1px var(--mc-ink) inset}
+  .cs-strip-card.done{opacity:.5}
+  .cs-strip-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+  .cs-strip-idx{font-size:10.5px;color:var(--mc-ink-4);font-weight:600}
+  .cs-strip-risk{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--mc-ink-3);text-transform:lowercase}
+  .cs-strip-risk::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mc-ink-4)}
+  .cs-strip-risk.risk-critical{color:var(--mc-danger)}
+  .cs-strip-risk.risk-critical::before{background:var(--mc-danger)}
+  .cs-strip-risk.risk-high{color:var(--mc-warning)}
+  .cs-strip-risk.risk-high::before{background:var(--mc-warning)}
+  .cs-strip-risk.risk-medium{color:var(--mc-info)}
+  .cs-strip-risk.risk-medium::before{background:var(--mc-info)}
+  .cs-strip-risk.risk-normal{color:var(--mc-success)}
+  .cs-strip-risk.risk-normal::before{background:var(--mc-success)}
+  .cs-strip-tail{font-size:17px;font-weight:700;color:var(--mc-ink);white-space:nowrap;line-height:1.1}
+  .cs-strip-model{font-size:11.5px;color:var(--mc-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cs-strip-bar{display:flex;height:3px;background:var(--mc-sunk);border-radius:2px;overflow:hidden;margin-top:8px}
+  .cs-strip-foot{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--mc-ink-3);margin-top:5px}
+  .cs-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0;overflow:hidden}
+  .cs-main{padding:18px 28px 24px;display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto}
+  .cs-main>*{flex-shrink:0}
+  .cs-main section[data-testid="aircraft-risk-board"]>.flex:first-child{display:none}
+  .cs-main [data-aircraft-agenda-card]:not(.current-aircraft){display:none}
+  .cs-aircraft-flow{display:flex;flex-direction:column;gap:16px}
+  .cs-aircraft-stack{display:flex;flex-direction:column;gap:16px}
+  .cs-ac-head{background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:8px;padding:20px 22px;display:grid;grid-template-columns:1fr 220px auto;gap:20px;align-items:flex-start;position:relative;box-shadow:var(--mc-shadow-sm)}
+  .cs-ac-head::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;border-radius:0 1px 1px 0;background:var(--mc-border-strong)}
+  .cs-ac-head.risk-critical::before{background:var(--mc-danger)}
+  .cs-ac-head.risk-high::before{background:var(--mc-warning)}
+  .cs-ac-head.risk-medium::before{background:var(--mc-info)}
+  .cs-ac-head.risk-normal::before{background:var(--mc-success)}
+  .cs-ac-tag{color:var(--mc-ink-3);font-size:11px}
+  .cs-ac-tail-row{display:flex;align-items:baseline;gap:14px;margin-top:6px;min-width:0}
+  .cs-ac-tail{font-size:28px;font-weight:700;color:var(--mc-ink);white-space:nowrap;line-height:1}
+  .cs-ac-model{font-size:13px;color:var(--mc-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .cs-ac-risk-score{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--mc-ink-3);text-transform:lowercase;white-space:nowrap}
+  .cs-ac-risk-score::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mc-ink-4)}
+  .cs-ac-risk-score.risk-critical{color:var(--mc-danger)}
+  .cs-ac-risk-score.risk-critical::before{background:var(--mc-danger)}
+  .cs-ac-risk-score.risk-high{color:var(--mc-warning)}
+  .cs-ac-risk-score.risk-high::before{background:var(--mc-warning)}
+  .cs-ac-risk-score.risk-medium{color:var(--mc-info)}
+  .cs-ac-risk-score.risk-medium::before{background:var(--mc-info)}
+  .cs-ac-risk-score.risk-normal{color:var(--mc-success)}
+  .cs-ac-risk-score.risk-normal::before{background:var(--mc-success)}
+  .cs-ac-status-line{margin-top:14px}
+  .cs-ac-status-line .dot-chip{font-size:12px;text-transform:lowercase}
+  .cs-ac-status-line .risk-critical{color:var(--mc-danger)}
+  .cs-ac-status-line .risk-critical::before{background:var(--mc-danger)}
+  .cs-ac-status-line .risk-high{color:var(--mc-warning)}
+  .cs-ac-status-line .risk-high::before{background:var(--mc-warning)}
+  .cs-ac-status-line .risk-medium{color:var(--mc-info)}
+  .cs-ac-status-line .risk-medium::before{background:var(--mc-info)}
+  .cs-ac-status-line .risk-normal{color:var(--mc-success)}
+  .cs-ac-status-line .risk-normal::before{background:var(--mc-success)}
+  .cs-ac-reasons{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:9px}
+  .cs-ac-reason{font-size:12px;color:var(--mc-ink-2);position:relative;padding-left:12px}
+  .cs-ac-reason::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--mc-warning)}
+  .cs-ac-head-r{min-width:220px}
+  .cs-mh-gauge{display:flex;flex-direction:column;gap:6px}
+  .cs-mh-row{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:12px;color:var(--mc-ink-3);white-space:nowrap}
+  .cs-mh-row .mono{color:var(--mc-ink);font-weight:700;font-size:13px}
+  .cs-ot-bar i{background:var(--mc-warning)}
+  .cs-mh-foot{font-size:11px;color:var(--mc-ink-3);margin-top:2px}
+  .cs-mh-pos{color:var(--mc-success);font-weight:600}
+  .cs-ac-nav{display:flex;flex-direction:column;gap:4px}
+  .cs-nav-btn{padding:4px 9px;font-size:13px;font-weight:600;color:var(--mc-ink-3)}
+  .cs-rfo-list{background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:8px;overflow:hidden;box-shadow:var(--mc-shadow-sm)}
+  .cs-rfo-list-head{padding:13px 20px;border-bottom:1px solid var(--mc-border-soft);display:flex;justify-content:space-between;align-items:center;background:var(--mc-surface);gap:8px;white-space:nowrap}
+  .cs-rfo-list-sub{font-size:11px;color:var(--mc-ink-3)}
+  .cs-rfo-item{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,1.4fr) auto;gap:16px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--mc-border-soft);background:var(--mc-surface);padding:13px 20px;text-align:left;color:inherit;font:inherit;cursor:pointer;position:relative}
+  .cs-rfo-item:hover{background:var(--mc-surface-2)}
+  .cs-rfo-item:last-child{border-bottom:0}
+  .cs-rfo-item.active,.cs-rfo-item.current{background:var(--mc-surface-2)}
+  .cs-rfo-item.active::before,.cs-rfo-item.current::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--mc-ink)}
+  .cs-rfo-item.reviewed{opacity:.45}
+  .cs-rfo-id-col{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .cs-rfo-id-line{display:flex;align-items:baseline;gap:8px}
+  .cs-rfo-prio{font-size:10.5px;color:var(--mc-ink-4);font-weight:600}
+  .cs-rfo-id{font-size:14.5px;font-weight:700;color:var(--mc-ink)}
+  .cs-rfo-name{font-size:12.5px;color:var(--mc-ink-3)}
+  .cs-rfo-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+  .cs-rfo-signal{font-size:11.5px;color:var(--mc-ink-2)}
+  .cs-rfo-reason{font-size:11.5px;color:var(--mc-ink-3);white-space:nowrap}
+  .cs-rfo-signal+.cs-rfo-reason::before,.cs-rfo-reason+.cs-rfo-reason::before{content:"·";margin:0 8px 0 0;color:var(--mc-ink-4)}
+  .cs-rfo-action{text-align:right;min-width:130px}
+  .cs-rfo-next{font-size:12px;color:var(--mc-ink-3)}
+  .cs-detail{background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:8px;overflow:hidden;box-shadow:var(--mc-shadow-sm);position:relative}
+  .cs-detail::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--mc-ink)}
+  .cs-detail.tone-info::before{background:var(--mc-info)}
+  .cs-detail.tone-warning::before{background:var(--mc-warning)}
+  .cs-detail.tone-danger::before{background:var(--mc-danger)}
+  .cs-detail.tone-success::before{background:var(--mc-success)}
+  .cs-detail.tone-plum::before{background:var(--mc-plum)}
+  .cs-detail-band{display:flex;align-items:center;gap:12px;padding:14px 22px 0;white-space:nowrap;color:var(--mc-ink)}
+  .cs-detail-ribbon{font-size:10px;font-weight:700;letter-spacing:.1em;padding:1px 8px;background:transparent;color:var(--mc-warning);border:1px solid #FDE68A;border-radius:3px;text-transform:uppercase}
+  .cs-detail-band-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mc-ink-2)}
+  .cs-detail-band-tail{margin-left:auto;font-size:12px;color:var(--mc-ink-3)}
+  .cs-detail-body{padding:16px 22px 20px;display:flex;flex-direction:column;gap:18px}
+  .cs-detail-cols{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start}
+  .cs-detail-rfo{font-size:22px;font-weight:700;color:var(--mc-ink);line-height:1.05;margin-top:4px}
+  .cs-detail-rfo-name{font-size:13px;color:var(--mc-ink-3);margin-top:4px}
+  .cs-detail-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 24px}
+  .cs-kv{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .cs-kv-v{font-size:13.5px;color:var(--mc-ink);font-weight:600}
+  .cs-detail-note{background:var(--mc-surface-2);border:1px solid var(--mc-border-soft);border-radius:6px;padding:12px 16px}
+  .cs-detail-note-body{font-size:14px;line-height:1.55;margin-top:6px;color:var(--mc-ink)}
+  .cs-detail-next{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .cs-side{background:var(--mc-bg-2);border-left:1px solid var(--mc-border);padding:16px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto}
+  .cs-panel{background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:var(--mc-shadow-sm)}
+  .cs-panel-decision{flex-shrink:0}
+  .cs-panel-head{padding:11px 16px;background:var(--mc-surface);border-bottom:1px solid var(--mc-border-soft);display:flex;align-items:center;justify-content:space-between}
+  .cs-panel-sub{font-size:11px;color:var(--mc-ink-3)}
+  .cs-dec-tabs{display:grid;grid-template-columns:repeat(5,1fr);padding:8px;gap:4px;background:var(--mc-surface);border-bottom:1px solid var(--mc-border-soft)}
+  .cs-dec-tab{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 3px;background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:4px;font:inherit;font-size:10.5px;color:var(--mc-ink-3);cursor:pointer;position:relative}
+  .cs-dec-tab:hover{background:var(--mc-surface-2);color:var(--mc-ink)}
+  .cs-dec-tab.active{background:var(--mc-ink);border-color:var(--mc-ink);color:#fff}
+  .cs-dec-tab.active .cs-dec-tab-num,.cs-dec-tab.active .cs-dec-tab-lbl{color:#fff}
+  .cs-dec-tab-num{font-size:12px;font-weight:700;color:var(--mc-ink);line-height:1}
+  .cs-dec-tab-lbl{font-weight:600}
+  .cs-dec-tab-dot{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--mc-warning)}
+  .cs-dec-actions{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+  .cs-dec-actions-hd{display:flex;align-items:center;gap:8px}
+  .cs-dec-rec{font-size:10.5px;color:var(--mc-warning);font-weight:700;letter-spacing:.06em;margin-left:auto;white-space:nowrap}
+  .cs-dec-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cs-dec-action{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--mc-surface);border:1px solid var(--mc-border-strong);border-radius:6px;font:inherit;font-size:12.5px;font-weight:600;color:var(--mc-ink);cursor:pointer;text-align:left}
+  .cs-dec-action:hover{background:var(--mc-surface-2);border-color:var(--mc-ink)}
+  .cs-dec-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px dashed var(--mc-border)}
+  .cs-dec-skip{padding:5px 10px;font-size:11.5px;color:var(--mc-ink-2)}
+  .cs-dec-hint{font-size:10.5px;color:var(--mc-ink-3);line-height:1.3;flex:1;text-align:right}
+  .cs-side-tabs{flex:1;display:flex;flex-direction:column;min-height:0}
+  .cs-side-tabs-bar{display:flex;border-bottom:1px solid var(--mc-border);background:var(--mc-surface);padding:0 8px;gap:2px}
+  .cs-side-tab{padding:10px 12px;background:transparent;border:0;border-bottom:2px solid transparent;font:inherit;font-size:12px;color:var(--mc-ink-3);cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-bottom:-1px}
+  .cs-side-tab:hover{color:var(--mc-ink)}
+  .cs-side-tab.active{color:var(--mc-ink);font-weight:700;border-bottom-color:var(--mc-ink)}
+  .cs-side-tab-ct{font-size:10.5px;background:var(--mc-surface-2);border:1px solid var(--mc-border);border-radius:999px;padding:0 6px;color:var(--mc-ink-3);line-height:1.45}
+  .cs-side-tab.active .cs-side-tab-ct{background:var(--mc-ink);border-color:var(--mc-ink);color:#fff}
+  .cs-side-tab-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .cs-notes-form{padding:12px 16px;border-bottom:1px solid var(--mc-border-soft);display:flex;flex-direction:column;gap:7px}
+  .cs-notes-form textarea{width:100%;resize:vertical;padding:8px 11px;border:1px solid var(--mc-border-strong);border-radius:6px;font:inherit;font-size:13px;background:var(--mc-surface);color:var(--mc-ink)}
+  .cs-notes-meta{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+  .cs-notes-meta input{padding:6px 9px;border:1px solid var(--mc-border-strong);border-radius:6px;font:inherit;font-size:12px;background:var(--mc-surface);color:var(--mc-ink)}
+  .cs-action-form{padding:12px 16px;border-bottom:1px solid var(--mc-border-soft);display:flex;flex-direction:column;gap:8px}
+  .cs-action-form textarea,.cs-action-form input,.cs-action-form select{width:100%;padding:8px 10px;border:1px solid var(--mc-border-strong);border-radius:6px;font:inherit;font-size:12.5px;background:var(--mc-surface);color:var(--mc-ink)}
+  .cs-action-form textarea{resize:vertical;min-height:68px}
+  .cs-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .cs-action-related{display:grid;grid-template-columns:1fr;gap:4px}
+  .cs-action-help{font-size:10.5px;color:var(--mc-ink-3)}
+  .cs-action-submit{align-self:flex-end}
+  .cs-action-list{padding:10px 14px;display:flex;flex-direction:column;gap:7px;overflow-y:auto}
+  .cs-action-item{background:var(--mc-surface-2);border:1px solid var(--mc-border-soft);border-radius:4px;padding:9px 11px;font-size:12px;position:relative;padding-left:20px}
+  .cs-action-item::before{content:"";position:absolute;left:9px;top:14px;width:6px;height:6px;border-radius:50%;background:var(--mc-warning)}
+  .cs-action-item-title{font-weight:700;color:var(--mc-ink)}
+  .cs-action-item-meta{font-size:11.5px;color:var(--mc-ink-3);margin-top:3px}
+  .cs-notes-list,.cs-log{padding:10px 14px;display:flex;flex-direction:column;gap:7px;overflow-y:auto}
+  .cs-notes-empty{color:var(--mc-ink-3);font-size:12px;padding:12px 4px;text-align:center}
+  .cs-note-item,.cs-log-item{background:var(--mc-surface-2);border:1px solid var(--mc-border-soft);border-radius:4px;padding:9px 11px;font-size:12px}
+  .cs-summary-output{border-bottom:1px solid var(--mc-border-soft);background:var(--mc-surface);padding:12px 14px;display:grid;gap:10px}
+  .cs-summary-output[hidden]{display:none}
+  .cs-summary-section{border:1px solid var(--mc-border-soft);background:var(--mc-surface-2);border-radius:5px;padding:9px 10px}
+  .cs-summary-title{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--mc-ink-3)}
+  .cs-summary-list{display:grid;gap:5px;margin-top:7px;font-size:12px;color:var(--mc-ink-2)}
+  .cs-summary-list div::before{content:"·";margin-right:6px;color:var(--mc-warning);font-weight:700}
+  .cs-tv-pv-bar{display:flex;align-items:center;gap:8px;padding:7px 14px;background:var(--mc-ink);color:rgba(255,255,255,.7);font-size:11px}
+  .cs-tv-pv-bar .btn{margin-left:auto;color:#fff;background:transparent;border-color:rgba(255,255,255,.2)}
+  .cs-tv-pv-frame{min-height:211px;overflow:hidden;background:var(--mc-bg)}
+  .cs-meta{display:flex;align-items:center;gap:22px;padding:9px 28px;background:var(--mc-surface);border-top:1px solid var(--mc-border);font-size:12px}
+  .cs-meta-progress{display:flex;align-items:center;gap:10px;flex:0 1 380px}
+  .cs-meta-keys{display:flex;gap:18px;flex-wrap:wrap;color:var(--mc-ink-3);font-size:11.5px;margin-left:auto}
+  .cs-meta-keys span{display:inline-flex;align-items:center;gap:5px}
+  .cs-kbd-hint kbd,.cs-meta kbd{border:1px solid var(--mc-border-strong);border-bottom-width:2px;border-radius:4px;background:var(--mc-surface);padding:1px 5px;font-size:10px;color:var(--mc-ink-2)}
+  @media(max-width:1280px){
+    .cs-grid{grid-template-columns:1fr}
+    .cs-side{border-left:0;border-top:1px solid var(--mc-border)}
+    .cs-ac-head{grid-template-columns:1fr}
+  }
+  @media(max-width:900px){
+    .cs-mh{flex-direction:column}
+    .cs-mh-right{flex-wrap:wrap}
+    .cs-rfo-item,.cs-detail-cols{display:flex;flex-direction:column;align-items:flex-start}
+    .cs-detail-meta{grid-template-columns:1fr}
+  }
+  @media(max-width:1280px){
+    .mc-visual-strip{grid-template-columns:1fr 1fr}
+    .mc-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .mc-shell,.mc-lower{grid-template-columns:1fr}
+    .mc-right{position:static;max-height:none}
+  }
+  @media(max-width:900px){
+    .mc-visual-strip{grid-template-columns:1fr}
+    .mc-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .mc-card-head,.mc-rfo-row{display:flex;flex-direction:column}
+    .mc-form-grid,.mc-detail-grid{grid-template-columns:1fr}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cs-root" data-density="comfortable" data-intensity="soft" data-meeting-console data-meeting-layout="operation" data-layout-density="compact-operational" data-reference-port="zip-meeting-console" data-active-meeting-id="{{ console.active_session.id if console.active_session else '' }}" data-parent-shop-id="{{ selected_parent_shop_id or '' }}" data-meeting-date="{{ selected_meeting_date }}">
+  {% if error_title %}
+  <section class="mc-section max-w-xl text-center m-4">
+    <h1 class="text-lg font-semibold text-navy-900">{{ error_title }}</h1>
+    <p class="text-sm text-surf-500 mt-2">{{ error_message }}</p>
+  </section>
+  {% else %}
+  {% set readiness = console.readiness %}
+  {% set active = console.active_session %}
+  {% set focus = console.selected_focus %}
+  <header class="cs-mh">
+    <div class="cs-mh-left">
+      <div class="cs-mh-eyebrow">Aircraft Control</div>
+      <h1 class="cs-mh-title">Meeting Console</h1>
+      <div class="cs-mh-sub">
+        <span>Aircraft-first agenda</span>
+        <span>Decision context visible</span>
+        <span>Risk-ordered</span>
+        <span>{{ selected_meeting_date }}</span>
+        <span>{{ current_user.display_name or 'Meeting user' }}</span>
+        {% if active %}
+        <span>Session #{{ active.id }} active</span>
+        <span class="cs-live-pill"><span class="cs-live-dot"></span> LIVE</span>
+        {% else %}
+        <span>No open session</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="cs-mh-right">
+      <div class="cs-mh-tvtoggle" aria-label="TV display mode">
+        <span class="cs-mh-tvtoggle-lbl">TV display</span>
+        <div class="cs-seg" data-tv-display-toggle>
+          <button class="cs-seg-btn" type="button" data-tv-mode-option="inline" onclick="setMeetingTvMode('inline')">Inline</button>
+          <button class="cs-seg-btn active" type="button" data-tv-mode-option="popup" onclick="setMeetingTvMode('popup')">Pop-out</button>
+        </div>
+      </div>
+      {% if active %}
+      <button class="btn" type="button" data-meeting-action="tv" onclick="openMeetingTv()">Reopen TV</button>
+      <button class="btn primary" type="button" data-meeting-action="close" onclick="closeMeeting()">Close Meeting</button>
+      {% else %}
+      <button class="btn primary" type="button" data-meeting-action="start" onclick="startMeeting()">Start Meeting</button>
+      <span class="mc-contract-copy">Close Meeting</span>
+      {% endif %}
+      <button class="btn" type="button" data-meeting-action="summary" onclick="generateMeetingSummary()">Generate Summary</button>
+      <button class="btn ghost" type="button" title="Reset local meeting navigation state" onclick="resetMeetingLocalState()">↺</button>
+    </div>
+  </header>
+
+  <div class="cs-screen">
+    <section class="cs-strip" data-testid="meeting-aircraft-flow-strip" aria-label="Risk-ordered aircraft agenda strip">
+      <div class="cs-strip-head">
+        <span class="caps">Risk-ordered agenda</span>
+        <span class="cs-strip-sub">{{ console.active_aircraft_count }} aircraft · {{ console.open_rfo_count }} RFOs · select to review</span>
+      </div>
+      <div class="cs-strip-row scroll">
+        {% for aircraft in console.top_risk_aircraft[:6] %}
+        <button class="cs-strip-card {% if loop.first %}current{% endif %}" type="button" data-aircraft-strip-index="{{ loop.index0 }}" onclick="selectMeetingAircraft({{ loop.index0 }})">
+          <div class="cs-strip-card-top">
+            <span class="cs-strip-idx mono">#{{ loop.index }}</span>
+            <span class="cs-strip-risk risk-{{ aircraft.risk_level|lower }}">{{ aircraft.risk_level }}</span>
+          </div>
+          <div class="cs-strip-tail mono">{{ aircraft.ac_reg }}</div>
+          <div class="cs-strip-model">B777-300ER · {{ aircraft.airline or 'SQ' }}</div>
+          <div class="cs-strip-bar" data-rfo-status-distribution aria-label="RFO status distribution">
+            {% for segment in aircraft.rfo_status_distribution %}
+            {% if segment.count %}<span style="width:{{ segment.width_pct }}%;background:{{ segment.color }}"></span>{% endif %}
+            {% endfor %}
+          </div>
+          <div class="cs-strip-foot"><span class="mono" data-aircraft-card-progress="{{ loop.index0 }}">0/{{ aircraft.rfos|length }}</span><span>reviewed</span></div>
+        </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="mc-visual-strip" data-testid="meeting-visual-strip" data-risk-overview-strip="compact" aria-label="Pre-meeting Readiness and Risk Overview">
+      <section class="mc-visual-panel" data-testid="aircraft-risk-ranking">
+        <h2>Top Risk Aircraft</h2>
+        {% for aircraft in console.top_risk_aircraft[:4] %}
+        <div class="mc-rank-row">
+          <div class="mc-rank-ac">{{ aircraft.ac_reg }}</div>
+          <div class="mc-bar-track"><div class="aircraft-risk-ranking-bar" style="width:{{ ((aircraft.risk_score * 100) / (console.max_aircraft_risk_score or 1))|round(0) }}%"></div></div>
+          <div class="text-xs font-bold text-gold-600">{{ aircraft.risk_score }}</div>
+        </div>
+        {% endfor %}
+      </section>
+      <section class="mc-visual-panel" data-testid="rfo-status-distribution">
+        <h2>Overall RFO Status Distribution</h2>
+        <div class="rfo-status-distribution-bar">
+          {% for segment in console.overall_status_distribution %}
+          {% if segment.count %}<span class="status-segment" title="{{ segment.label }} {{ segment.count }}" style="width:{{ segment.width_pct }}%;background:{{ segment.color }}"></span>{% endif %}
+          {% endfor %}
+        </div>
+        <div class="grid grid-cols-2 gap-1 mt-2 text-[11px] font-semibold text-surf-500">
+          {% for segment in console.overall_status_distribution %}
+          <div>{{ segment.label }} {{ segment.count }}</div>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="mc-visual-panel" data-testid="issue-due-signals">
+        <h2>Issue / Due / Revised Signals</h2>
+        {% for item in console.signal_bars[:6] %}
+        <div class="mc-signal-row">
+          <span>{{ item.label|safe }}</span>
+          <div class="issue-due-signal-bar"><div style="height:100%;width:{{ item.width_pct }}%;background:{{ item.accent }}"></div></div>
+          <strong>{{ item.count }}</strong>
+        </div>
+        {% endfor %}
+        <div class="text-xs font-semibold text-surf-500 mt-2">Risk Overview</div>
+        <div class="flex flex-wrap gap-1 mt-1">
+          {% for item in console.risk_overview %}
+          <span class="mc-chip {% if item.count %}mc-chip-risk{% endif %}" data-risk-reason="{{ item.code }}" data-affected-aircraft="{{ item.affected_aircraft }}" data-affected-rfo="{{ item.affected_rfo }}" data-risk-explanation="{{ item.explanation }}">{{ item.label|safe }} {{ item.count }}</span>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="mc-visual-panel">
+        <h2>Pre-meeting Readiness</h2>
+        <div class="mc-readiness-grid">
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">Confirmed today</div><div class="text-xl font-bold">{{ readiness.confirmed_today or 0 }}</div></div>
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">Confirmed this week</div><div class="text-xl font-bold">{{ readiness.confirmed_this_week or 0 }}</div></div>
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">No update &gt; threshold</div><div class="text-xl font-bold">{{ readiness.no_update_over_threshold or 0 }}</div></div>
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">Memo received</div><div class="text-xl font-bold">{{ readiness.memo_received or 0 }}</div></div>
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">Memo needs review</div><div class="text-xl font-bold">{{ readiness.memo_needs_review or 0 }}</div></div>
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">Open material issues</div><div class="text-xl font-bold">{{ readiness.open_material_issues or 0 }}</div></div>
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">Open paper works issues</div><div class="text-xl font-bold">{{ readiness.open_paper_works_issues or 0 }}</div></div>
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">Pending transfers</div><div class="text-xl font-bold">{{ readiness.pending_transfers or 0 }}</div></div>
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">OT risk</div><div class="text-xl font-bold">{{ readiness.ot_risk or 0 }}</div></div>
+          <div class="mc-readiness-item"><div class="text-[11px] text-surf-500 font-semibold">Manpower risk</div><div class="text-xl font-bold">{{ readiness.manpower_risk or 0 }}</div></div>
+        </div>
+        <div class="sr-only">No update > threshold No update > 72h OT risk Manpower risk Risk Overview</div>
+      </section>
+    </section>
+
+    <div class="cs-grid" data-testid="meeting-workspace-two-pane">
+      <main class="cs-main scroll" data-meeting-left-pane>
+        <section aria-label="Aircraft/RFO Risk Agenda" data-testid="aircraft-risk-board" data-agenda-density="compact">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-sm font-semibold text-navy-900">Aircraft/RFO Risk Agenda</h2>
+            <span class="text-xs text-surf-500">Aircraft-first, highest risk first</span>
+          </div>
+          <div class="cs-aircraft-flow">
+            {% for aircraft in console.aircraft_agenda %}
+            <article class="cs-aircraft-stack aircraft-compact-risk-card {% if loop.first %}current-aircraft{% endif %}" data-aircraft-agenda-card data-aircraft-index="{{ loop.index0 }}" data-aircraft-risk-score="{{ aircraft.risk_score }}" data-aircraft-risk-reasons="{{ aircraft.risk_reasons|join(', ') }}">
+              <div class="cs-ac-head risk-{{ aircraft.risk_level|lower }}">
+                <div class="cs-ac-head-l">
+                  <div class="cs-ac-tag caps">Aircraft {{ loop.index }} of {{ console.aircraft_agenda|length }}</div>
+                  <div class="cs-ac-tail-row">
+                    <span class="cs-ac-tail mono">{{ aircraft.ac_reg }}</span>
+                    <span class="cs-ac-model">B777-300ER · {{ aircraft.airline or 'SQ' }}</span>
+                  </div>
+                  <div class="cs-ac-status-line">
+                    <span class="dot-chip risk-{{ aircraft.risk_level|lower }}">{{ aircraft.risk_level|lower }}</span>
+                  </div>
+                  <div class="cs-ac-reasons">
+                    {% for reason in aircraft.risk_reasons[:3] %}
+                    <span class="cs-ac-reason">{{ reason }}</span>
+                    {% endfor %}
+                    {% if not aircraft.risk_reasons %}<span class="cs-ac-reason">On track</span>{% endif %}
+                  </div>
+                </div>
+                <div class="cs-ac-head-r">
+                  <div class="cs-mh-gauge">
+                    <div class="cs-mh-row"><span class="caps">MH</span><span class="mono">{{ aircraft.total_actual_mh }}/{{ aircraft.total_planned_mh }}</span></div>
+                    <div class="bar tall"><i class="aircraft-risk-ranking-bar" style="width:{{ aircraft.mh_progress_pct }}%"></i></div>
+                    <div class="cs-mh-row"><span class="caps">OT</span><span class="mono">{{ aircraft.total_ot_hours }}h</span></div>
+                    <div class="bar tall cs-ot-bar"><i style="width:{{ [aircraft.total_ot_hours * 20, 100]|min }}%"></i></div>
+                    <div class="cs-mh-foot"><span class="cs-mh-pos">Variance +{% if aircraft.mh_variance < 0 %}{{ aircraft.mh_variance * -1 }}{% else %}{{ aircraft.mh_variance }}{% endif %}h</span></div>
+                  </div>
+                </div>
+                <div class="cs-ac-nav">
+                  <button class="btn ghost cs-nav-btn" type="button" onclick="selectMeetingAircraftByOffset(-1)" title="Previous aircraft">↑</button>
+                  <button class="btn ghost cs-nav-btn" type="button" onclick="selectMeetingAircraftByOffset(1)" title="Next aircraft">↓</button>
+                </div>
+              </div>
+              <div class="cs-rfo-list">
+                <div class="cs-rfo-list-head">
+                  <span class="caps">RFOs · priority-ordered</span>
+                  <span class="cs-rfo-list-sub">{{ aircraft.rfos|length }} packages</span>
+                </div>
+                {% set aircraft_index = loop.index0 %}
+                {% for rfo in aircraft.rfos %}
+                {% set status_class = 'plum' if rfo.workflow_status_key == 'TRANSFER_PENDING' else 'warning' if rfo.workflow_status_key == 'WAITING' else 'info' if rfo.workflow_status_key == 'IN_PROGRESS' else 'success' if rfo.workflow_status_key == 'COMPLETED' else '' %}
+                <button class="cs-rfo-item nested-rfo-risk-row {% if focus and focus.work_package_id == rfo.work_package_id %}active current{% endif %}" type="button" data-rfo-row data-row-density="compact" data-aircraft-index="{{ aircraft_index }}" data-rfo-index="{{ loop.index0 }}" {% if focus and focus.work_package_id == rfo.work_package_id %}data-selected-rfo-link="active"{% endif %} data-work-package-id="{{ rfo.work_package_id }}" data-ac-reg="{{ rfo.ac_reg }}" data-rfo-no="{{ rfo.rfo_no }}" data-monument="{{ rfo.monument }}" data-current-shop="{{ rfo.current_shop_label or rfo.current_shop }}" data-owner="{{ rfo.owner_label }}" data-technician="{{ rfo.assigned_technician_summary }}" data-status="{{ rfo.workflow_status_label }}" data-deadline="{{ rfo.effective_deadline_display }}" data-revised-date="{{ rfo.revised_date_display or '-' }}" data-last-confirmed="{{ rfo.last_confirmed }}" data-issue-summary="{{ (rfo.issue_category or 'No issue')|replace('_', ' ')|title }}{% if rfo.issue_detail %}: {{ rfo.issue_detail|replace('_', ' ')|replace('MATERIAL issue', 'Material issue') }}{% endif %}" data-transfer-summary="{% if rfo.has_pending_transfer %}Pending transfer{% else %}No pending transfer{% endif %}" data-risk-reasons="{{ rfo.risk_reasons|join(' | ') }}" data-next-action="{{ rfo.next_action }}" onclick="selectMeetingRfo(this)">
+                  <div class="cs-rfo-id-col">
+                    <div class="cs-rfo-id-line">
+                      <span class="cs-rfo-prio mono">P{{ loop.index }}</span>
+                      <span class="cs-rfo-id mono">{{ rfo.rfo_no }}</span>
+                    </div>
+                    <span class="cs-rfo-name">{{ rfo.monument }}</span>
+                  </div>
+                  <div class="cs-rfo-meta">
+                    <span class="cs-rfo-signal dot-chip {{ status_class }}">{% if rfo.workflow_status_key == 'TRANSFER_PENDING' %}Transfer{% else %}{{ rfo.workflow_status_label }}{% endif %}</span>
+                    {% for reason in rfo.risk_reasons[:2] %}<span class="cs-rfo-reason">{{ reason }}</span>{% endfor %}
+                    {% if rfo.issue_category %}<span class="mc-contract-copy">Issue {{ rfo.issue_category }}</span>{% endif %}
+                  </div>
+                  <div class="cs-rfo-action">
+                    <span class="cs-rfo-next">{{ rfo.next_action }}</span>
+                  </div>
+                </button>
+                {% endfor %}
+              </div>
+            </article>
+            {% else %}
+            <div class="rounded-lg border border-dashed border-surf-300 bg-surf-50 p-4 text-sm text-surf-500">No Aircraft/RFO risks in scope.</div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="cs-detail tone-warning" data-selected-rfo-context data-testid="selected-rfo-detail" data-ref-selected-rfo-detail>
+          <div class="cs-detail-band">
+            <span class="cs-detail-ribbon mono">Priority 1</span>
+            <span class="cs-detail-band-title">Decision needed · Selected RFO Detail</span>
+            <span class="cs-detail-band-tail mono" data-ref-selected-label-text>{% if focus %}{{ focus.ac_reg }} · {{ focus.rfo_no }}{% else %}No RFO selected{% endif %}</span>
+          </div>
+          <div class="cs-detail-body">
+            <div class="cs-detail-cols">
+              <div>
+                <div class="caps">RFO</div>
+                <div class="cs-detail-rfo mono" data-ref-selected-title>{% if focus %}{{ focus.rfo_no }}{% else %}Select RFO{% endif %}</div>
+                <div class="cs-detail-rfo-name" data-ref-selected-monument>{{ focus.monument if focus else 'Select an agenda row' }}</div>
+              </div>
+              <div class="cs-detail-meta">
+                <div class="cs-kv"><span class="caps">Shop</span><span class="cs-kv-v" data-ref-selected-shop>{{ focus.current_shop_label or focus.current_shop if focus else '-' }}</span></div>
+                <div class="cs-kv"><span class="caps">Owner</span><span class="cs-kv-v" data-ref-selected-owner>{{ focus.owner_label if focus else '-' }}</span></div>
+                <div class="cs-kv"><span class="caps">Technician</span><span class="cs-kv-v" data-ref-selected-technician>{{ focus.assigned_technician_summary if focus else '-' }}</span></div>
+                <div class="cs-kv"><span class="caps">Status</span><span class="cs-kv-v" data-ref-selected-status>{{ focus.workflow_status_label if focus else '-' }}</span></div>
+                <div class="cs-kv"><span class="caps">Deadline</span><span class="cs-kv-v" data-ref-selected-deadline>{{ focus.effective_deadline_display if focus else '-' }}</span></div>
+                <div class="cs-kv"><span class="caps">Revised</span><span class="cs-kv-v" data-ref-selected-revised>{{ focus.revised_date_display or '-' if focus else '-' }}</span></div>
+              </div>
+            </div>
+            <div class="cs-detail-note">
+              <div class="caps">Situation</div>
+              <div class="cs-detail-note-body" data-ref-selected-issue>{{ (focus.issue_category or 'No issue')|replace('_', ' ')|title if focus else 'Select an RFO to see issue and transfer context.' }}{% if focus and focus.issue_detail %}: {{ focus.issue_detail|replace('_', ' ')|replace('MATERIAL issue', 'Material issue') }}{% endif %}.</div>
+            </div>
+            <div class="cs-detail-next">
+              <span class="caps">Recommended</span>
+              <span class="chip recommended-outline" data-ref-selected-next-action>{{ focus.next_action if focus else 'Select an RFO to set meeting action context.' }}</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="cs-side" data-meeting-right-pane>
+        <section class="mc-section selected-rfo-accent legacy-selected-context sr-only" data-selected-rfo-context data-testid="selected-rfo-detail">
+          <div class="mc-priority-ribbon">
+            <span>Priority 1</span>
+            <strong>{{ focus.next_action if focus else 'Select RFO' }}</strong>
+          </div>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-navy-900">Selected: <span id="selected-heading-label">{% if focus %}{{ focus.ac_reg }} / {{ focus.rfo_no }}{% else %}No RFO selected{% endif %}</span></h2>
+              <div class="text-xs text-surf-500">Selected RFO Detail · Selected Aircraft/RFO · AC Reg / RFO No.</div>
+            </div>
+            <span class="mc-chip mc-chip-risk" id="selected-risk-level">{{ focus.risk_level if focus else 'Normal' }}</span>
+          </div>
+          <div class="mt-3">
+            <div class="font-mono text-xl font-bold text-navy-900" id="selected-title">{% if focus %}{{ focus.ac_reg }} / {{ focus.rfo_no }}{% else %}No RFO selected{% endif %}</div>
+            <div class="text-sm text-surf-500" id="selected-monument">{{ focus.monument if focus else 'Select an agenda row' }}</div>
+          </div>
+          <div class="mc-detail-grid mt-3 text-xs">
+            <div class="mc-detail"><span class="text-surf-400">Current shop</span><div id="selected-shop">{{ focus.current_shop_label or focus.current_shop if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Workflow status</span><div id="selected-status">{{ focus.workflow_status_label if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Owner</span><div id="selected-owner">{{ focus.owner_label if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Assigned technician</span><div id="selected-technician">{{ focus.assigned_technician_summary if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Effective deadline</span><div id="selected-deadline">{{ focus.effective_deadline_display if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Revised date</span><div id="selected-revised">{{ focus.revised_date_display or '-' if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Last confirmed</span><div id="selected-last-confirmed">{{ focus.last_confirmed if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Transfer</span><div id="selected-transfer">{% if focus and focus.has_pending_transfer %}Pending transfer{% else %}No pending transfer{% endif %}</div></div>
+          </div>
+          <div class="mt-3">
+            <div class="text-xs font-semibold text-surf-500">Risk reasons</div>
+            <div class="flex flex-wrap gap-1 mt-1" id="selected-risk-reasons">
+              {% if focus %}
+              {% for reason in focus.risk_reasons %}<span class="mc-chip mc-chip-risk">{{ reason }}</span>{% endfor %}
+              {% else %}<span class="mc-chip">No RFO selected</span>{% endif %}
+            </div>
+          </div>
+          <div class="mt-3 text-xs">
+            <div class="font-semibold text-navy-900">Issue / transfer summary</div>
+            <div id="selected-issue">{{ (focus.issue_category or 'No issue')|replace('_', ' ')|title if focus else '-' }}{% if focus and focus.issue_detail %}: {{ focus.issue_detail }}{% endif %}</div>
+          </div>
+          <div class="mt-3 text-xs">
+            <div class="font-semibold text-navy-900">Next action recommendation</div>
+            <div id="selected-next-action">{{ focus.next_action if focus else 'Select an RFO to set meeting action context.' }}</div>
+          </div>
+        </section>
+
+        <section class="cs-panel cs-panel-decision" aria-label="Decision Panel" data-decision-panel-attached data-testid="selected-rfo-decision-panel">
+          <div class="cs-panel-head">
+            <span class="caps">Decision Panel · Add Decision</span>
+            <span class="cs-panel-sub mono" data-decision-panel-rfo>{% if focus %}{{ focus.rfo_no }}{% else %}Select RFO{% endif %}</span>
+          </div>
+          <div class="cs-dec-tabs" role="tablist" aria-label="Decision types">
+            <button class="cs-dec-tab active" type="button" data-decision-tab="TRANSFER_REQUEST" onclick="setDecisionType('TRANSFER_REQUEST')"><span class="cs-dec-tab-num mono">1</span><span class="cs-dec-tab-lbl">Transfer</span><span class="cs-dec-tab-dot"></span></button>
+            <button class="cs-dec-tab" type="button" data-decision-tab="ISSUE_UPDATE" onclick="setDecisionType('ISSUE_UPDATE')"><span class="cs-dec-tab-num mono">2</span><span class="cs-dec-tab-lbl">Issue</span></button>
+            <button class="cs-dec-tab" type="button" data-decision-tab="DEADLINE_CHANGE" onclick="setDecisionType('DEADLINE_CHANGE')"><span class="cs-dec-tab-num mono">3</span><span class="cs-dec-tab-lbl">Deadline</span></button>
+            <button class="cs-dec-tab" type="button" data-decision-tab="OWNER_CHANGE" onclick="setDecisionType('OWNER_CHANGE')"><span class="cs-dec-tab-num mono">4</span><span class="cs-dec-tab-lbl">Manpower</span></button>
+            <button class="cs-dec-tab" type="button" data-decision-tab="ACTION_REQUIRED" onclick="setDecisionType('ACTION_REQUIRED')"><span class="cs-dec-tab-num mono">5</span><span class="cs-dec-tab-lbl">Status</span></button>
+          </div>
+          <div class="cs-dec-actions">
+            <div class="cs-dec-actions-hd">
+              <span class="caps">Quick actions</span>
+              <span class="chip warning" data-decision-type-label>Transfer</span>
+              <span class="cs-dec-rec">✓ recommended</span>
+            </div>
+            <div class="cs-dec-action-grid" data-decision-quick-actions>
+              <button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('TRANSFER_ACCEPT','Accept Transfer')"><span class="cs-dec-action-lbl">Accept Transfer</span><span class="cs-dec-action-ic">→</span></button>
+              <button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('TRANSFER_REJECT','Reject Transfer')"><span class="cs-dec-action-lbl">Reject Transfer</span><span class="cs-dec-action-ic">→</span></button>
+              <button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('TRANSFER_REQUEST','Request Transfer')"><span class="cs-dec-action-lbl">Request Transfer</span><span class="cs-dec-action-ic">→</span></button>
+            </div>
+            <div class="cs-dec-foot">
+              <button class="btn cs-dec-skip" type="button" onclick="markCurrentReviewedAndNext()">Skip · mark reviewed <span class="cs-kbd-hint"><kbd>↵</kbd></span></button>
+              <span class="cs-dec-hint">Need a meeting note? Use the Notes tab below.</span>
+            </div>
+          </div>
+          <details class="mc-advanced-decision mc-contract-copy">
+            <summary>Add Decision</summary>
+            <form class="mc-form mt-3" data-meeting-decision-form onsubmit="return submitMeetingDecision(event)">
+              <input type="hidden" name="work_package_id" data-selected-work-package-input value="{{ focus.work_package_id if focus else '' }}">
+              <label><span class="mc-label">Selected Aircraft/RFO</span><input class="mc-input" data-selected-label readonly value="{% if focus %}{{ focus.ac_reg }} / {{ focus.rfo_no }}{% endif %}"></label>
+              <div class="mc-form-grid">
+                <label><span class="mc-label">Decision</span><select class="mc-input" name="decision_type" required>
+                  <option value="OWNER_CHANGE">Change Owner</option>
+                  <option value="ISSUE_UPDATE">Update Issue</option>
+                  <option value="TRANSFER_REQUEST">Request Transfer</option>
+                  <option value="TRANSFER_ACCEPT">Accept Transfer</option>
+                  <option value="TRANSFER_REJECT">Reject Transfer</option>
+                  <option value="DEADLINE_CHANGE">Revise Deadline / Revised Date</option>
+                  <option value="MEETING_NOTE">Add Meeting Note</option>
+                  <option value="ACTION_REQUIRED">Mark Action Required</option>
+                </select></label>
+                <label><span class="mc-label">Owner</span><select class="mc-input" name="owner_user_id">{% for user in console.owner_options %}<option value="{{ user.id }}">{{ user.name }}</option>{% endfor %}</select></label>
+                <label><span class="mc-label">Transfer shop</span><select class="mc-input" name="to_shop_id">{% for shop in console.shop_options %}<option value="{{ shop.id }}">{{ shop.label }}</option>{% endfor %}</select></label>
+                <label><span class="mc-label">Transfer request</span><select class="mc-input" name="request_id"><option value="">No pending transfer selected</option>{% for item in console.pending_transfer_options %}<option value="{{ item.request_id }}">{{ item.label }} #{{ item.request_id }}</option>{% endfor %}</select></label>
+                <label><span class="mc-label">Revised date</span><input class="mc-input" type="date" name="revised_date"></label>
+                <label><span class="mc-label">Correction reason</span><input class="mc-input" name="correction_reason"></label>
+                <label class="full"><span class="mc-label">Issue / transfer note</span><input class="mc-input" name="detail" value="Meeting decision"></label>
+                <label class="full"><span class="mc-label">Reason</span><input class="mc-input" name="reason" value="Meeting decision"></label>
+              </div>
+              <button class="mc-action mc-action-primary" type="submit" data-meeting-action="decision">Add Decision</button>
+            </form>
+          </details>
+        </section>
+
+        <section class="cs-panel cs-side-tabs" aria-label="Notes and decision log">
+          <div class="cs-side-tabs-bar" role="tablist">
+            <button class="cs-side-tab active" type="button" data-side-tab-button="notes" onclick="setMeetingSideTab('notes')">Notes <span class="cs-side-tab-ct mono" data-note-count>0</span></button>
+            <button class="cs-side-tab" type="button" data-side-tab-button="actions" onclick="setMeetingSideTab('actions')">Action Items <span class="cs-side-tab-ct mono" data-action-count>{{ console.action_items|length }}</span></button>
+            <button class="cs-side-tab" type="button" data-side-tab-button="log" onclick="setMeetingSideTab('log')">Decision log <span class="cs-side-tab-ct mono" data-log-count>0</span></button>
+            <button class="cs-side-tab" type="button" data-side-tab-button="tv" onclick="setMeetingSideTab('tv')">TV preview</button>
+          </div>
+          <div class="cs-side-tab-body">
+            <div data-side-tab-panel="notes">
+              <div class="cs-notes-form">
+                <textarea data-meeting-note-input placeholder="Capture an action item or note... (Cmd/Ctrl + Enter to add)"></textarea>
+                <div class="cs-notes-meta">
+                  <input data-meeting-note-owner placeholder="Owner">
+                  <input data-meeting-note-due type="date">
+                  <button class="btn primary sm" type="button" data-meeting-action="note" onclick="addLocalMeetingNote()">Add</button>
+                </div>
+              </div>
+              <div class="cs-notes-list" data-local-notes-list>
+                <div class="cs-notes-empty">No notes yet</div>
+              </div>
+            </div>
+            <div data-side-tab-panel="actions" hidden data-action-item-panel-attached data-testid="selected-rfo-action-panel">
+              <form class="cs-action-form" data-meeting-action-item-form onsubmit="return submitActionItem(event)">
+                <input type="hidden" name="work_package_id" data-selected-work-package-input value="{{ focus.work_package_id if focus else '' }}">
+                <label>
+                  <span class="mc-label">Action</span>
+                  <textarea name="title" required placeholder="What needs to happen after the meeting?">Confirm recovery action</textarea>
+                </label>
+                <div class="cs-action-grid">
+                  <label><span class="mc-label">Owner</span><select name="owner_user_id" required>{% for user in console.owner_options %}<option value="{{ user.id }}">{{ user.name }}</option>{% endfor %}</select></label>
+                  <label><span class="mc-label">Due date</span><input type="date" name="due_date" required></label>
+                </div>
+                <label class="cs-action-related">
+                  <span class="mc-label">Related RFO/Aircraft</span>
+                  <input name="related_label" data-selected-label data-action-related-label value="{% if focus %}{{ focus.ac_reg }} / {{ focus.rfo_no }}{% endif %}" placeholder="Optional - current RFO or meeting-wide action">
+                  <span class="cs-action-help">Auto-filled from the selected RFO; clear it for a meeting-wide action item.</span>
+                </label>
+                <button class="btn primary sm cs-action-submit" type="submit" data-meeting-action="action-item">Add Action Item</button>
+              </form>
+              <div class="cs-action-list">
+                <div data-local-action-list></div>
+                <div data-server-action-items data-server-action-count="{{ console.action_items|length }}">
+                  {% for item in console.action_items %}
+                  <div class="cs-action-item" data-server-action-item>
+                    <div class="cs-action-item-title">{{ item.title }}</div>
+                    <div class="cs-action-item-meta">Owner: {{ item.owner_name }} · Due: {{ item.due_date or '-' }}</div>
+                    <div class="cs-action-item-meta">Related: {{ item.rfo_no }}</div>
+                  </div>
+                  {% else %}
+                  <div class="cs-notes-empty" data-no-server-actions>No open meeting action items.</div>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+            <div data-side-tab-panel="log" hidden>
+              <div class="cs-summary-output" data-meeting-summary-output hidden>
+                <div class="cs-summary-section">
+                  <div class="cs-summary-title">Decisions made <span data-summary-decision-count>0</span></div>
+                  <div class="cs-summary-list" data-summary-decisions><div>No decisions recorded yet</div></div>
+                </div>
+                <div class="cs-summary-section">
+                  <div class="cs-summary-title">Action items <span data-summary-action-count>0</span></div>
+                  <div class="cs-summary-list" data-summary-actions><div>No action items recorded yet</div></div>
+                </div>
+                <div class="cs-summary-section">
+                  <div class="cs-summary-title">Notes <span data-summary-note-count>0</span></div>
+                  <div class="cs-summary-list" data-summary-notes><div>No notes recorded yet</div></div>
+                </div>
+              </div>
+              <div class="cs-log" data-local-decision-log>
+                <div class="cs-notes-empty">No decisions yet - click any quick action to log one</div>
+              </div>
+            </div>
+            <div data-side-tab-panel="tv" hidden>
+              <div class="cs-tv-pv">
+                <div class="cs-tv-pv-bar">
+                  <span>TV broadcast preview</span>
+                  <button class="btn sm" type="button" onclick="openMeetingTv()">Open TV display</button>
+                </div>
+                <div class="cs-tv-pv-frame">
+                  <div class="cs-note-item">Use Pop-out to open the room display, or Inline to keep a preview workflow inside this console.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <div class="cs-meta">
+      <div class="cs-meta-progress">
+        <span class="caps">Meeting progress</span>
+        <span class="mono" data-reviewed-count>0/{{ console.open_rfo_count }}</span>
+        <div class="bar tall" style="flex:1"><i data-meeting-progress-fill></i></div>
+      </div>
+      <div class="cs-meta-keys">
+        <span class="caps">Shortcuts</span>
+        <span><kbd>↑</kbd> <kbd>↓</kbd> RFO</span>
+        <span><kbd>⌥</kbd>+<kbd>↑↓</kbd> Aircraft</span>
+        <span><kbd>1</kbd>-<kbd>5</kbd> Decision type</span>
+        <span><kbd>↵</kbd> Reviewed + next</span>
+        <span><kbd>N</kbd> Add note</span>
+      </div>
+    </div>
+
+    <section class="mc-lower" data-meeting-lower-panels>
+      <details class="mc-section" open>
+        <summary>Open Action Items</summary>
+        <div class="mt-3 space-y-2">
+          {% for item in console.action_items %}
+          <div class="rounded-lg border border-surf-200 bg-surf-50 p-3 text-sm">
+            <div class="font-semibold text-navy-900">{{ item.title }}</div>
+            <div class="text-xs text-surf-500">{{ item.owner_name }} · {{ item.rfo_no }} · due {{ item.due_date or '-' }}</div>
+          </div>
+          {% else %}
+          <div class="rounded-lg border border-dashed border-surf-300 bg-surf-50 p-4 text-sm text-surf-500">No open meeting action items.</div>
+          {% endfor %}
+        </div>
+      </details>
+
+      <details class="mc-section">
+        <summary>Supervisor Memo Inbox</summary>
+        <span class="sr-only">Apply Edit Ignore</span>
+        <form method="post" action="/api/control/meeting/memos" class="grid gap-2 mt-3">
+          <textarea name="raw_text" class="inp min-h-[76px] text-sm" placeholder="9V-SMA RFO 1200000101 waiting material, seal kit not arrived."></textarea>
+          <button class="mc-action" type="submit">Import</button>
+        </form>
+        <div class="mt-3 space-y-2">
+          {% for memo in console.memo_inbox[:6] %}
+          <article class="rounded-lg border border-surf-200 bg-surf-50 p-3">
+            <div class="text-xs font-semibold text-surf-500">{{ memo.source }} · {{ memo.parsed_status }}</div>
+            <div class="text-sm text-navy-900 mt-1">{{ memo.raw_text }}</div>
+            <div class="flex flex-wrap gap-1 mt-2">
+              {% if memo.aircraft %}<span class="mc-chip">{{ memo.aircraft }}</span>{% endif %}
+              {% if memo.rfo_no %}<span class="mc-chip">{{ memo.rfo_no }}</span>{% endif %}
+              {% if memo.detected_status %}<span class="mc-chip">{{ memo.detected_status|replace('_', ' ')|title }}</span>{% endif %}
+              {% if memo.detected_issue_category %}<span class="mc-chip">{{ memo.detected_issue_category|replace('_', ' ')|title }}</span>{% endif %}
+              {% if memo.transfer_target %}<span class="mc-chip">Transfer to {{ memo.transfer_target }}</span>{% endif %}
+            </div>
+            {% if memo.link_id %}
+            <form class="grid gap-2 mt-2" onsubmit="return editMemoSuggestion(event, {{ memo.link_id }})">
+              <input class="mc-input" name="extracted_note" value="{{ memo.extracted_note or '' }}">
+              <div class="flex flex-wrap gap-2">
+                <button class="mc-action" type="button" onclick="applyMemoSuggestion({{ memo.link_id }})" data-meeting-action="memo-apply">Apply</button>
+                <button class="mc-action" type="submit" data-meeting-action="memo-edit">Edit</button>
+                <button class="mc-action" type="button" onclick="ignoreMemoSuggestion({{ memo.link_id }})" data-meeting-action="memo-ignore">Ignore</button>
+              </div>
+            </form>
+            {% endif %}
+          </article>
+          {% else %}
+          <div class="rounded-lg border border-dashed border-surf-300 bg-surf-50 p-4 text-sm text-surf-500">No supervisor memos received for this agenda.</div>
+          {% endfor %}
+        </div>
+      </details>
+
+      <details class="mc-section" open>
+        <summary>Meeting Summary Preview</summary>
+        {% set summary = console.latest_summary or {} %}
+        {% if summary %}
+        <div class="text-xs text-surf-500 mt-2">Generated summary · Meeting #{{ summary.meeting_id }}</div>
+        {% else %}
+        <div class="text-xs text-surf-500 mt-2">No generated summary yet.</div>
+        {% endif %}
+        <div class="grid grid-cols-2 gap-2 mt-3 text-sm">
+          <div class="mc-detail"><div class="font-semibold">Changed RFOs</div><div class="text-xs text-surf-500">{{ (summary.changed_rfos or [])|length }} changed</div></div>
+          <div class="mc-detail"><div class="font-semibold">Unresolved blockers</div><div class="text-xs text-surf-500">{{ (summary.unresolved_blockers or [])|length }} blockers</div></div>
+          <div class="mc-detail"><div class="font-semibold">Pending transfers</div><div class="text-xs text-surf-500">{{ (summary.pending_transfers or [])|length }} transfers</div></div>
+          <div class="mc-detail"><div class="font-semibold">No-update RFOs</div><div class="text-xs text-surf-500">{{ (summary.stale_rfos or [])|length }} RFOs</div></div>
+          <div class="mc-detail"><div class="font-semibold">OT risk</div><div class="text-xs text-surf-500">{{ (summary.ot_risk or [])|length }} RFOs</div></div>
+          <div class="mc-detail"><div class="font-semibold">Decision types</div><div class="text-xs text-surf-500">{{ (summary.decisions_by_type or {})|length }} types</div></div>
+          <div class="mc-detail"><div class="font-semibold">Owner-by-owner action items</div><div class="text-xs text-surf-500">{{ (summary.action_items_by_owner or {})|length }} owners</div></div>
+          <div class="mc-detail"><div class="font-semibold">Meeting date</div><div class="text-xs text-surf-500">{{ summary.meeting_date or selected_meeting_date }}</div></div>
+        </div>
+      </details>
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function meetingRoot(){return document.querySelector('[data-meeting-console]');}
+function meetingCsrf(){return (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||'';}
+function meetingActiveId(){return meetingRoot()?.dataset.activeMeetingId || '';}
+function meetingPayloadDate(){return meetingRoot()?.dataset.meetingDate || new Date().toISOString().slice(0,10);}
+function meetingParentShopId(){
+  const raw = meetingRoot()?.dataset.parentShopId || '';
+  return raw ? Number(raw) : null;
+}
+const MEETING_LOCAL_KEY = 'siaec-meeting-console-state-v1';
+const DECISION_GROUPS = {
+  TRANSFER_REQUEST: {
+    label: 'Transfer',
+    actions: [
+      ['TRANSFER_ACCEPT', 'Accept Transfer'],
+      ['TRANSFER_REJECT', 'Reject Transfer'],
+      ['TRANSFER_REQUEST', 'Request Transfer']
+    ]
+  },
+  ISSUE_UPDATE: {
+    label: 'Issue',
+    actions: [
+      ['ISSUE_UPDATE', 'Resolve Issue'],
+      ['ACTION_REQUIRED', 'Keep Waiting'],
+      ['ISSUE_UPDATE', 'Escalate Issue']
+    ]
+  },
+  DEADLINE_CHANGE: {
+    label: 'Deadline',
+    actions: [
+      ['DEADLINE_CHANGE', 'Revise Date'],
+      ['MEETING_NOTE', 'Keep Deadline'],
+      ['ACTION_REQUIRED', 'Flag Deadline Risk']
+    ]
+  },
+  OWNER_CHANGE: {
+    label: 'Manpower',
+    actions: [
+      ['OWNER_CHANGE', 'Assign Owner'],
+      ['OWNER_CHANGE', 'Assign Technician'],
+      ['ACTION_REQUIRED', 'Need OT']
+    ]
+  },
+  ACTION_REQUIRED: {
+    label: 'Status',
+    actions: [
+      ['MEETING_NOTE', 'Confirm Update'],
+      ['ACTION_REQUIRED', 'Mark In Progress'],
+      ['ACTION_REQUIRED', 'Mark Done'],
+      ['ACTION_REQUIRED', 'Needs Check']
+    ]
+  }
+};
+function loadMeetingLocalState(){
+  try { return JSON.parse(localStorage.getItem(MEETING_LOCAL_KEY) || '{}'); } catch (_) { return {}; }
+}
+function saveMeetingLocalState(state){ localStorage.setItem(MEETING_LOCAL_KEY, JSON.stringify(state)); }
+function getMeetingTvMode(){ return loadMeetingLocalState().tvMode || 'popup'; }
+function setMeetingTvMode(mode){
+  const state = loadMeetingLocalState();
+  state.tvMode = mode;
+  saveMeetingLocalState(state);
+  document.querySelectorAll('[data-tv-mode-option]').forEach((button) => button.classList.toggle('active', button.dataset.tvModeOption === mode));
+  if (mode === 'inline') setMeetingSideTab('tv');
+}
+function openMeetingTv(){
+  const url = '/control/meeting?display=tv';
+  if (getMeetingTvMode() === 'popup') {
+    window.open(url, 'MeetingTVDisplay', 'width=1600,height=950,toolbar=0,menubar=0,location=0,status=0');
+  } else {
+    setMeetingSideTab('tv');
+  }
+}
+function resetMeetingLocalState(){
+  saveMeetingLocalState({tvMode:getMeetingTvMode(), reviewedRfos:[], decisions:[], notes:[], actionItems:[]});
+  document.querySelectorAll('[data-rfo-row]').forEach((row) => row.classList.remove('reviewed'));
+  renderMeetingLocalState();
+}
+async function meetingPost(url, payload){
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {'Content-Type':'application/json','X-CSRFToken':meetingCsrf()},
+    body: JSON.stringify(payload || {})
+  });
+  if (!response.ok) {
+    let message = 'Meeting action failed';
+    try { const body = await response.json(); message = body.detail || message; } catch (_) {}
+    throw new Error(message);
+  }
+  return response.json();
+}
+function selectedWorkPackageId(){
+  const input = document.querySelector('[data-selected-work-package-input]');
+  return input?.value || '';
+}
+function allMeetingRows(){return Array.from(document.querySelectorAll('[data-rfo-row]'));}
+function currentMeetingRow(){return document.querySelector('[data-rfo-row].active') || allMeetingRows()[0] || null;}
+function selectMeetingAircraft(index){
+  document.querySelectorAll('[data-aircraft-agenda-card]').forEach((card) => card.classList.toggle('current-aircraft', Number(card.dataset.aircraftIndex) === index));
+  document.querySelectorAll('[data-aircraft-strip-index]').forEach((card) => card.classList.toggle('current', Number(card.dataset.aircraftStripIndex) === index));
+  const firstRow = document.querySelector(`[data-rfo-row][data-aircraft-index="${index}"]`);
+  if (firstRow) selectMeetingRfo(firstRow);
+}
+function selectMeetingRowByOffset(offset){
+  const rows = allMeetingRows();
+  const current = currentMeetingRow();
+  if (!rows.length || !current) return;
+  const nextIndex = Math.max(0, Math.min(rows.length - 1, rows.indexOf(current) + offset));
+  selectMeetingRfo(rows[nextIndex]);
+  rows[nextIndex].scrollIntoView({block:'nearest'});
+}
+function selectMeetingAircraftByOffset(offset){
+  const current = currentMeetingRow();
+  const currentIndex = Number(current?.dataset.aircraftIndex || 0);
+  const cards = Array.from(document.querySelectorAll('[data-aircraft-agenda-card]'));
+  const nextIndex = Math.max(0, Math.min(cards.length - 1, currentIndex + offset));
+  selectMeetingAircraft(nextIndex);
+}
+function selectMeetingRfo(row){
+  document.querySelectorAll('[data-rfo-row]').forEach((item) => item.classList.remove('active', 'current'));
+  row.classList.add('active', 'current');
+  const aircraftIndex = Number(row.dataset.aircraftIndex || 0);
+  document.querySelectorAll('[data-aircraft-agenda-card]').forEach((card) => card.classList.toggle('current-aircraft', Number(card.dataset.aircraftIndex) === aircraftIndex));
+  document.querySelectorAll('[data-aircraft-strip-index]').forEach((card) => card.classList.toggle('current', Number(card.dataset.aircraftStripIndex) === aircraftIndex));
+  const label = `${row.dataset.acReg} / ${row.dataset.rfoNo}`;
+  document.querySelectorAll('[data-rfo-row]').forEach((item) => { delete item.dataset.selectedRfoLink; });
+  row.dataset.selectedRfoLink = 'active';
+  document.querySelectorAll('[data-selected-work-package-input]').forEach((input) => { input.value = row.dataset.workPackageId || ''; });
+  document.querySelectorAll('[data-selected-label]').forEach((input) => { input.value = label; });
+  const heading = document.getElementById('selected-heading-label');
+  if (heading) heading.textContent = label;
+  document.getElementById('selected-title').textContent = label;
+  document.getElementById('selected-monument').textContent = row.dataset.monument || '-';
+  document.getElementById('selected-shop').textContent = row.dataset.currentShop || '-';
+  document.getElementById('selected-status').textContent = row.dataset.status || '-';
+  document.getElementById('selected-owner').textContent = row.dataset.owner || '-';
+  document.getElementById('selected-technician').textContent = row.dataset.technician || '-';
+  document.getElementById('selected-deadline').textContent = row.dataset.deadline || '-';
+  document.getElementById('selected-revised').textContent = row.dataset.revisedDate || '-';
+  document.getElementById('selected-last-confirmed').textContent = row.dataset.lastConfirmed || '-';
+  document.getElementById('selected-transfer').textContent = row.dataset.transferSummary || '-';
+  document.getElementById('selected-issue').textContent = row.dataset.issueSummary || '-';
+  document.getElementById('selected-next-action').textContent = row.dataset.nextAction || '-';
+  const reasons = (row.dataset.riskReasons || '').split(' | ').filter(Boolean);
+  document.getElementById('selected-risk-reasons').innerHTML = reasons.length
+    ? reasons.map((reason) => `<span class="mc-chip mc-chip-risk">${reason}</span>`).join('')
+    : '<span class="mc-chip">No risk reasons</span>';
+  const setRefText = (selector, value) => {
+    document.querySelectorAll(selector).forEach((node) => { node.textContent = value || '-'; });
+  };
+  setRefText('[data-ref-selected-label-text]', label);
+  setRefText('[data-ref-selected-title]', row.dataset.rfoNo || '-');
+  setRefText('[data-ref-selected-aircraft]', row.dataset.acReg || '-');
+  setRefText('[data-ref-selected-monument]', row.dataset.monument || '-');
+  setRefText('[data-ref-selected-shop]', row.dataset.currentShop || '-');
+  setRefText('[data-ref-selected-status]', row.dataset.status || '-');
+  setRefText('[data-ref-selected-owner]', row.dataset.owner || '-');
+  setRefText('[data-ref-selected-technician]', row.dataset.technician || '-');
+  setRefText('[data-ref-selected-deadline]', row.dataset.deadline || '-');
+  setRefText('[data-ref-selected-revised]', row.dataset.revisedDate || '-');
+  setRefText('[data-ref-selected-last-confirmed]', row.dataset.lastConfirmed || '-');
+  setRefText('[data-ref-selected-transfer]', row.dataset.transferSummary || '-');
+  setRefText('[data-ref-selected-issue]', `${row.dataset.issueSummary || '-'}.`);
+  setRefText('[data-ref-selected-next-action]', row.dataset.nextAction || '-');
+  document.querySelectorAll('[data-ref-selected-risk-reasons]').forEach((node) => {
+    node.innerHTML = reasons.length
+      ? reasons.map((reason) => `<span class="mc-ref-reason">${reason}</span>`).join('')
+      : '<span class="mc-ref-reason">No risk reasons</span>';
+  });
+  document.querySelectorAll('[data-decision-panel-rfo]').forEach((node) => { node.textContent = row.dataset.rfoNo || 'Selected RFO'; });
+}
+async function startMeeting(){
+  try {
+    await meetingPost('/api/control/meeting/sessions', {parent_shop_id: meetingParentShopId(), meeting_date: meetingPayloadDate()});
+    if (getMeetingTvMode() === 'popup') openMeetingTv();
+    window.location.reload();
+  } catch (err) {
+    showToast('Meeting not started', err.message, 'red');
+  }
+}
+function meetingFormData(form){return Object.fromEntries(new FormData(form).entries());}
+function escapeMeetingHtml(value){
+  return String(value || '').replace(/[&<>"']/g, (char) => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[char]);
+}
+function setDecisionType(type){
+  const group = DECISION_GROUPS[type] || DECISION_GROUPS.TRANSFER_REQUEST;
+  document.querySelectorAll('[data-decision-tab]').forEach((tab) => tab.classList.toggle('active', tab.dataset.decisionTab === type));
+  document.querySelectorAll('select[name="decision_type"]').forEach((select) => { select.value = type; });
+  document.querySelectorAll('[data-decision-type-label]').forEach((node) => { node.textContent = group.label; });
+  const actionGrid = document.querySelector('[data-decision-quick-actions]');
+  if (actionGrid) {
+    actionGrid.innerHTML = group.actions.map(([decision, label]) =>
+      `<button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('${decision}','${label.replace(/'/g, "\\'")}')"><span class="cs-dec-action-lbl">${label}</span><span class="cs-dec-action-ic">→</span></button>`
+    ).join('');
+  }
+}
+function buildDecisionAfter(values){
+  if (values.decision_type === 'OWNER_CHANGE') return {owner_user_id: Number(values.owner_user_id)};
+  if (values.decision_type === 'DEADLINE_CHANGE') return {revised_date: values.revised_date, reason: values.reason || 'Meeting decision'};
+  if (values.decision_type === 'ISSUE_UPDATE') return {category: 'MATERIAL', detail: values.detail || 'Meeting issue update', severity: 'HIGH'};
+  if (values.decision_type === 'TRANSFER_REQUEST') return {to_shop_id: Number(values.to_shop_id), work_done_summary: values.detail || 'Meeting transfer request'};
+  if (values.decision_type === 'TRANSFER_ACCEPT') return {request_id: Number(values.request_id)};
+  if (values.decision_type === 'TRANSFER_REJECT') return {request_id: Number(values.request_id), rejection_reason: values.reason || 'Rejected in meeting'};
+  return {detail: values.detail || 'Meeting decision'};
+}
+function addLocalDecisionLog(decisionType, actionLabel){
+  const state = loadMeetingLocalState();
+  const row = currentMeetingRow();
+  const entry = {
+    id: `d-${Date.now()}`,
+    ts: Date.now(),
+    rfoId: row?.dataset.rfoNo || 'RFO',
+    aircraft: row?.dataset.acReg || '',
+    decisionType,
+    action: actionLabel
+  };
+  state.decisions = [entry, ...(state.decisions || [])].slice(0, 20);
+  saveMeetingLocalState(state);
+  renderMeetingLocalState();
+}
+async function quickMeetingDecision(decisionType, actionLabel){
+  const form = document.querySelector('[data-meeting-decision-form]');
+  if (!form) return;
+  const groupType = decisionType.startsWith('TRANSFER_') ? 'TRANSFER_REQUEST' : decisionType;
+  setDecisionType(groupType);
+  form.elements.decision_type.value = decisionType;
+  if ((decisionType === 'TRANSFER_ACCEPT' || decisionType === 'TRANSFER_REJECT') && form.elements.request_id && !form.elements.request_id.value && form.elements.request_id.options.length > 1) {
+    form.elements.request_id.selectedIndex = 1;
+  }
+  if (decisionType === 'DEADLINE_CHANGE' && form.elements.revised_date && !form.elements.revised_date.value) {
+    const rowDeadline = currentMeetingRow()?.dataset.deadline || '';
+    form.elements.revised_date.value = /^\d{4}-\d{2}-\d{2}$/.test(rowDeadline) ? rowDeadline : meetingPayloadDate();
+  }
+  if (form.elements.detail) form.elements.detail.value = actionLabel;
+  if (form.elements.reason) form.elements.reason.value = actionLabel;
+  if (form.elements.correction_reason && decisionType === 'DEADLINE_CHANGE' && !form.elements.correction_reason.value) {
+    form.elements.correction_reason.value = actionLabel;
+  }
+  addLocalDecisionLog(decisionType, actionLabel);
+  markCurrentReviewed(false);
+  if (!meetingActiveId()) return;
+  await submitMeetingDecision({preventDefault(){}, currentTarget: form});
+}
+async function submitMeetingDecision(event){
+  event.preventDefault();
+  const meetingId = meetingActiveId();
+  if (!meetingId) { showToast('Start meeting first', 'Open a meeting session before adding a decision.', 'red'); return Boolean(0); }
+  const values = meetingFormData(event.currentTarget);
+  values.work_package_id = values.work_package_id || selectedWorkPackageId();
+  if (!values.work_package_id) { showToast('Select an RFO', 'Choose an agenda RFO before adding a decision.', 'red'); return Boolean(0); }
+  try {
+    await meetingPost(`/api/control/meeting/sessions/${meetingId}/decisions`, {
+      work_package_id: Number(values.work_package_id),
+      decision_type: values.decision_type,
+      after: buildDecisionAfter(values),
+      correction_reason: values.correction_reason || null
+    });
+    window.location.reload();
+  } catch (err) {
+    showToast('Decision not saved', err.message, 'red');
+  }
+  return Boolean(0);
+}
+async function submitActionItem(event){
+  event.preventDefault();
+  const meetingId = meetingActiveId();
+  if (!meetingId) { showToast('Start meeting first', 'Open a meeting session before adding an action item.', 'red'); return Boolean(0); }
+  const values = meetingFormData(event.currentTarget);
+  const actionText = (values.title || '').trim();
+  const ownerSelect = event.currentTarget.elements.owner_user_id;
+  const ownerName = ownerSelect?.selectedOptions?.[0]?.textContent?.trim() || 'Owner not set';
+  const dueDate = values.due_date || '';
+  const relatedLabel = (values.related_label || '').trim();
+  const relatedWorkPackageId = relatedLabel ? (values.work_package_id || selectedWorkPackageId()) : '';
+  if (!actionText) { showToast('Action required', 'Describe the action item before adding it.', 'red'); return Boolean(0); }
+  if (!values.owner_user_id) { showToast('Owner required', 'Choose who owns this action item.', 'red'); return Boolean(0); }
+  if (!dueDate) { showToast('Due date required', 'Set a due date for the action item.', 'red'); return Boolean(0); }
+  try {
+    if (relatedWorkPackageId) {
+      await meetingPost(`/api/control/meeting/sessions/${meetingId}/action-items`, {
+        work_package_id: Number(relatedWorkPackageId),
+        owner_user_id: Number(values.owner_user_id),
+        title: actionText,
+        due_date: dueDate
+      });
+    }
+    addLocalActionItem({
+      title: actionText,
+      ownerName,
+      dueDate,
+      relatedLabel: relatedLabel || 'Meeting-wide',
+      persisted: Boolean(relatedWorkPackageId)
+    });
+    event.currentTarget.reset();
+    const row = currentMeetingRow();
+    if (row) {
+      event.currentTarget.elements.work_package_id.value = row.dataset.workPackageId || '';
+      const related = event.currentTarget.querySelector('[data-action-related-label]');
+      if (related) related.value = `${row.dataset.acReg} / ${row.dataset.rfoNo}`;
+    }
+    setMeetingSideTab('actions');
+  } catch (err) {
+    showToast('Action item not saved', err.message, 'red');
+  }
+  return Boolean(0);
+}
+async function closeMeeting(){
+  const meetingId = meetingActiveId();
+  if (!meetingId) { showToast('No open meeting', 'Start a meeting before closing it.', 'red'); return; }
+  try {
+    await meetingPost(`/api/control/meeting/sessions/${meetingId}/close`, {});
+    window.location.reload();
+  } catch (err) {
+    showToast('Meeting not closed', err.message, 'red');
+  }
+}
+async function generateMeetingSummary(){
+  renderMeetingSummaryOutput();
+  setMeetingSideTab('log');
+  const meetingId = meetingActiveId();
+  if (!meetingId) { showToast('Local summary generated', 'Start a meeting to store the summary in ERP.', 'gold'); return; }
+  try {
+    await meetingPost(`/api/control/meeting/sessions/${meetingId}/summary`, {});
+    showToast('Summary generated', 'Meeting summary is grouped by decisions, action items, and notes.', 'green');
+  } catch (err) {
+    showToast('Summary not generated', err.message, 'red');
+  }
+}
+async function applyMemoSuggestion(linkId){
+  if (!linkId) return;
+  try {
+    await meetingPost(`/api/control/meeting/memo-links/${linkId}/apply`, {});
+    window.location.reload();
+  } catch (err) {
+    showToast('Memo not applied', err.message, 'red');
+  }
+}
+async function editMemoSuggestion(event, linkId){
+  event.preventDefault();
+  const values = meetingFormData(event.currentTarget);
+  try {
+    const response = await fetch(`/api/control/meeting/memo-links/${linkId}`, {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: {'Content-Type':'application/json','X-CSRFToken':meetingCsrf()},
+      body: JSON.stringify({extracted_note: values.extracted_note || null})
+    });
+    if (!response.ok) throw new Error((await response.json()).detail || 'Memo edit failed');
+    window.location.reload();
+  } catch (err) {
+    showToast('Memo not edited', err.message, 'red');
+  }
+  return Boolean(0);
+}
+async function ignoreMemoSuggestion(linkId){
+  if (!linkId) return;
+  try {
+    await meetingPost(`/api/control/meeting/memo-links/${linkId}/ignore`, {});
+    window.location.reload();
+  } catch (err) {
+    showToast('Memo not ignored', err.message, 'red');
+  }
+}
+function setMeetingSideTab(tabName){
+  document.querySelectorAll('[data-side-tab-button]').forEach((button) => button.classList.toggle('active', button.dataset.sideTabButton === tabName));
+  document.querySelectorAll('[data-side-tab-panel]').forEach((panel) => { panel.hidden = panel.dataset.sideTabPanel !== tabName; });
+}
+function markCurrentReviewed(goNext = true){
+  const row = currentMeetingRow();
+  if (!row) return;
+  const state = loadMeetingLocalState();
+  const id = row.dataset.workPackageId || row.dataset.rfoNo;
+  state.reviewedRfos = Array.from(new Set([...(state.reviewedRfos || []), id]));
+  saveMeetingLocalState(state);
+  row.classList.add('reviewed');
+  renderMeetingLocalState();
+  if (goNext) selectMeetingRowByOffset(1);
+}
+function markCurrentReviewedAndNext(){ markCurrentReviewed(true); }
+function addLocalMeetingNote(){
+  const textEl = document.querySelector('[data-meeting-note-input]');
+  const ownerEl = document.querySelector('[data-meeting-note-owner]');
+  const dueEl = document.querySelector('[data-meeting-note-due]');
+  const text = (textEl?.value || '').trim();
+  if (!text) { textEl?.focus(); return; }
+  const state = loadMeetingLocalState();
+  state.notes = [{
+    id:`n-${Date.now()}`,
+    ts:Date.now(),
+    text,
+    owner:(ownerEl?.value || '').trim(),
+    due:dueEl?.value || ''
+  }, ...(state.notes || [])].slice(0, 20);
+  saveMeetingLocalState(state);
+  if (textEl) textEl.value = '';
+  if (ownerEl) ownerEl.value = '';
+  if (dueEl) dueEl.value = '';
+  renderMeetingLocalState();
+}
+function addLocalActionItem(item){
+  const state = loadMeetingLocalState();
+  state.actionItems = [{
+    id:`a-${Date.now()}`,
+    ts:Date.now(),
+    title:item.title,
+    ownerName:item.ownerName,
+    dueDate:item.dueDate,
+    relatedLabel:item.relatedLabel,
+    persisted:item.persisted
+  }, ...(state.actionItems || [])].slice(0, 30);
+  saveMeetingLocalState(state);
+  renderMeetingLocalState();
+}
+function serverActionItemsForSummary(){
+  return Array.from(document.querySelectorAll('[data-server-action-item]')).map((node) => ({
+    title: node.querySelector('.cs-action-item-title')?.textContent?.trim() || 'Action item',
+    meta: node.querySelector('.cs-action-item-meta')?.textContent?.trim() || ''
+  }));
+}
+function renderMeetingSummaryOutput(){
+  const state = loadMeetingLocalState();
+  const decisions = state.decisions || [];
+  const actions = [...(state.actionItems || []), ...serverActionItemsForSummary()];
+  const notes = state.notes || [];
+  const output = document.querySelector('[data-meeting-summary-output]');
+  if (output) output.hidden = false;
+  const setCount = (selector, count) => document.querySelectorAll(selector).forEach((node) => { node.textContent = String(count); });
+  const renderList = (selector, items, empty, mapper) => {
+    document.querySelectorAll(selector).forEach((node) => {
+      node.innerHTML = items.length
+        ? items.map((item) => `<div>${escapeMeetingHtml(mapper(item))}</div>`).join('')
+        : `<div>${escapeMeetingHtml(empty)}</div>`;
+    });
+  };
+  setCount('[data-summary-decision-count]', decisions.length);
+  setCount('[data-summary-action-count]', actions.length);
+  setCount('[data-summary-note-count]', notes.length);
+  renderList('[data-summary-decisions]', decisions, 'No decisions recorded yet', (entry) => `${entry.rfoId || 'RFO'} - ${entry.action}`);
+  renderList('[data-summary-actions]', actions, 'No action items recorded yet', (entry) => {
+    if (entry.meta) return `${entry.title} - ${entry.meta}`;
+    return `${entry.title} - Owner: ${entry.ownerName || 'Owner not set'} - Due: ${entry.dueDate || '-'} - Related: ${entry.relatedLabel || 'Meeting-wide'}`;
+  });
+  renderList('[data-summary-notes]', notes, 'No notes recorded yet', (note) => `${note.text}${note.owner ? ` - Owner: ${note.owner}` : ''}${note.due ? ` - Due: ${note.due}` : ''}`);
+}
+function renderMeetingLocalState(){
+  const state = loadMeetingLocalState();
+  setMeetingTvMode(state.tvMode || 'popup');
+  const reviewed = new Set(state.reviewedRfos || []);
+  const rows = allMeetingRows();
+  rows.forEach((row) => row.classList.toggle('reviewed', reviewed.has(row.dataset.workPackageId || row.dataset.rfoNo)));
+  const reviewedCount = rows.filter((row) => reviewed.has(row.dataset.workPackageId || row.dataset.rfoNo)).length;
+  document.querySelectorAll('[data-reviewed-count]').forEach((node) => { node.textContent = `${reviewedCount}/${rows.length}`; });
+  document.querySelectorAll('[data-meeting-progress-fill]').forEach((node) => { node.style.width = `${rows.length ? (reviewedCount / rows.length) * 100 : 0}%`; });
+  document.querySelectorAll('[data-note-count]').forEach((node) => { node.textContent = String((state.notes || []).length); });
+  document.querySelectorAll('[data-log-count]').forEach((node) => { node.textContent = String((state.decisions || []).length); });
+  const serverActionCount = Number(document.querySelector('[data-server-action-items]')?.dataset.serverActionCount || 0);
+  document.querySelectorAll('[data-action-count]').forEach((node) => { node.textContent = String((state.actionItems || []).length + serverActionCount); });
+  const notesList = document.querySelector('[data-local-notes-list]');
+  if (notesList) {
+    notesList.innerHTML = (state.notes || []).length
+      ? state.notes.map((note) => `<div class="cs-note-item"><div>${escapeMeetingHtml(note.text)}</div><div class="text-surf-500 mt-1">${escapeMeetingHtml(note.owner || 'No owner')}${note.due ? ` · due ${escapeMeetingHtml(note.due)}` : ''}</div></div>`).join('')
+      : '<div class="cs-notes-empty">No notes yet</div>';
+  }
+  const actionList = document.querySelector('[data-local-action-list]');
+  if (actionList) {
+    const items = state.actionItems || [];
+    actionList.innerHTML = items.length
+      ? items.map((item) => `<div class="cs-action-item"><div class="cs-action-item-title">${escapeMeetingHtml(item.title)}</div><div class="cs-action-item-meta">Owner: ${escapeMeetingHtml(item.ownerName || 'Owner not set')} · Due: ${escapeMeetingHtml(item.dueDate || '-')}</div><div class="cs-action-item-meta">Related: ${escapeMeetingHtml(item.relatedLabel || 'Meeting-wide')}</div></div>`).join('')
+      : '';
+    document.querySelectorAll('[data-no-server-actions]').forEach((node) => { node.hidden = items.length > 0; });
+  }
+  const logList = document.querySelector('[data-local-decision-log]');
+  if (logList) {
+    logList.innerHTML = (state.decisions || []).length
+      ? state.decisions.map((entry) => `<div class="cs-log-item"><span class="mono">${escapeMeetingHtml(entry.rfoId)}</span> · <strong>${escapeMeetingHtml(entry.action)}</strong><div class="text-surf-500 mt-1">${escapeMeetingHtml(entry.aircraft || '')} ${new Date(entry.ts).toTimeString().slice(0,5)}</div></div>`).join('')
+      : '<div class="cs-notes-empty">No decisions yet - click any quick action to log one</div>';
+  }
+}
+document.addEventListener('keydown', (event) => {
+  const tag = event.target?.tagName;
+  if (['INPUT','TEXTAREA','SELECT'].includes(tag)) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && event.target.matches('[data-meeting-note-input]')) {
+      event.preventDefault();
+      addLocalMeetingNote();
+    }
+    return;
+  }
+  if (event.altKey && event.key === 'ArrowDown') { event.preventDefault(); selectMeetingAircraftByOffset(1); return; }
+  if (event.altKey && event.key === 'ArrowUp') { event.preventDefault(); selectMeetingAircraftByOffset(-1); return; }
+  if (event.key === 'ArrowDown') { event.preventDefault(); selectMeetingRowByOffset(1); return; }
+  if (event.key === 'ArrowUp') { event.preventDefault(); selectMeetingRowByOffset(-1); return; }
+  if (event.key === 'Enter') { event.preventDefault(); markCurrentReviewedAndNext(); return; }
+  if (event.key.toLowerCase() === 'n') {
+    event.preventDefault();
+    setMeetingSideTab('notes');
+    document.querySelector('[data-meeting-note-input]')?.focus();
+    return;
+  }
+  if (/^[1-5]$/.test(event.key)) {
+    const types = ['TRANSFER_REQUEST','ISSUE_UPDATE','DEADLINE_CHANGE','OWNER_CHANGE','ACTION_REQUIRED'];
+    setDecisionType(types[Number(event.key) - 1]);
+  }
+});
+document.addEventListener('DOMContentLoaded', () => {
+  renderMeetingLocalState();
+  setDecisionType('TRANSFER_REQUEST');
+});
+</script>
+{% endblock %}

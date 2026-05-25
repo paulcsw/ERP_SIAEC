@@ -1,0 +1,13 @@
+P8 period lock summary
+
+PASS - Period lock contract
+Command: .venv312/bin/python scripts/verify_period_lock_contract.py --phase P8
+Result: PASS: period-lock contract for P8
+
+PASS - Focused period-lock matrix
+Command: .venv312/bin/pytest tests/test_step4_period_locks.py tests/acceptance/test_p2_period_lock_contract.py tests/acceptance/test_p3_supervisor_minimal_input.py tests/acceptance/test_p7_period_lock_enforcement.py tests/acceptance/test_p7_admin_correction.py -q
+Result: 17 passed in 0.96s
+
+PASS - P8 month close scenario
+Command: .venv312/bin/pytest tests/acceptance/test_p8_business_scenarios.py -q
+Result: Included in 6 passed; month close blocks pending OT, locks period after close, blocks normal locked-period write, and requires correction reason for admin correction.

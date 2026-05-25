@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Reference Data - CIS ERP{% endblock %}
-{% block breadcrumb %}Admin &rsaquo; Reference Data{% endblock %}
+{% block title %}Aircraft & RFO Master Data - CIS ERP{% endblock %}
+{% block breadcrumb %}System Control &rsaquo; Aircraft &amp; RFO Master Data{% endblock %}
 
 {% block content %}
 <div id="admin-content" class="p-4 lg:p-5 flex flex-col h-full w-full">
@@ -8,10 +8,16 @@
   {# ?? Header ???????????????????????????????????????????????????????? #}
   <div class="flex items-center justify-between mb-3 shrink-0">
     <div>
-      <h1 class="text-lg font-semibold text-navy-900">Reference Data</h1>
-      <p class="text-xs text-surf-400">Aircraft, Work Packages (RFO), Shop Streams</p>
+      <div class="text-[10px] uppercase tracking-wider text-surf-400 font-semibold">System Control</div>
+      <h1 class="text-lg font-semibold text-navy-900">Aircraft &amp; RFO Master Data</h1>
+      <p class="text-xs text-surf-400">Reference Data for aircraft, RFO/work package, Monument, start date, end date, Revised date, Target OPS return date, Effective deadline inputs, current shop/current owner controlled reference correction, and import row-level errors.</p>
     </div>
     <button class="btn-outline btn-sm text-xs" onclick="showModal('modal-csv')">CSV Import</button>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3 shrink-0">
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Controlled reference correction</span><br><span class="text-surf-400">Current shop/current owner edits are master-data corrections, not movement shortcuts.</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Effective deadline</span><br><span class="text-surf-400">Revised date, target OPS return, then end date.</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Row-level errors</span><br><span class="text-surf-400">Imports return per-row validation messages without hiding successful rows.</span></div>
   </div>
 
   {# ?? Tabs ?????????????????????????????????????????????????????????? #}
@@ -49,22 +55,39 @@
     <div class="flex-1 overflow-y-auto">
       <table class="tbl">
         <thead>
-          <tr><th>RFO No</th><th>Title</th><th>Aircraft</th><th>Start</th><th>End</th><th>Priority</th><th>Status</th></tr>
+          <tr>
+            <th>RFO No</th>
+            <th>Aircraft</th>
+            <th>Monument</th>
+            <th>Title</th>
+            <th>Dates</th>
+            <th>Current Shop</th>
+            <th>Owner</th>
+            <th>Priority</th>
+            <th>Status</th>
+          </tr>
         </thead>
         <tbody>
         {% for wp in work_packages %}
           <tr>
             <td class="font-mono text-xs font-medium">{{ wp.rfo_no }}</td>
-            <td class="text-sm">{{ wp.title }}</td>
             <td class="font-mono text-xs">{{ wp.ac_reg }}</td>
-            <td class="text-xs">{{ wp.start_date }}</td>
-            <td class="text-xs">{{ wp.end_date }}</td>
+            <td class="text-xs">{{ wp.monument or '-' }}</td>
+            <td class="text-sm">{{ wp.title }}</td>
+            <td class="text-xs">
+              <div>Start {{ wp.start_date or '-' }} / End {{ wp.end_date or '-' }}</div>
+              <div class="text-surf-400">Revised date {{ wp.revised_date or '-' }}</div>
+              <div class="text-surf-400">Target OPS return {{ wp.target_ops_return_date or '-' }}</div>
+              <div class="font-medium text-navy-700">Effective {{ wp.effective_deadline or '-' }} <span class="text-surf-400">· Effective deadline</span></div>
+            </td>
+            <td class="text-xs">{{ wp.current_shop or '-' }}</td>
+            <td class="text-xs">{{ wp.current_owner or '-' }}</td>
             <td class="text-xs text-center">{{ wp.priority }}</td>
             <td><span class="badge {% if wp.status == 'ACTIVE' %}bg-st-greenBg text-st-green{% else %}bg-surf-100 text-surf-400{% endif %}">{{ wp.status }}</span></td>
           </tr>
         {% endfor %}
         {% if not work_packages %}
-          <tr><td colspan="7" class="text-center text-sm text-surf-400 py-8">No work packages</td></tr>
+          <tr><td colspan="9" class="text-center text-sm text-surf-400 py-8">No work packages</td></tr>
         {% endif %}
         </tbody>
       </table>
@@ -112,6 +135,10 @@
           <option value="shop_stream">Shop Stream</option>
         </select>
       </div>
+      <div class="text-[11px] text-surf-400 leading-relaxed">
+        RFO CSV supports: aircraft_ac_reg, rfo_no, title, monument, start_date, end_date, revised_date,
+        target_ops_return_date, current_shop_code, current_owner_employee_no, priority, status.
+      </div>
       <div class="border-2 border-dashed border-surf-200 rounded-lg p-8 text-center">
         <input type="file" id="csv-file" accept=".csv" class="hidden" onchange="onCsvFileSelected(this)"/>
         <div class="text-sm text-surf-400">Drop CSV file here or <span class="text-st-blue font-medium cursor-pointer" onclick="document.getElementById('csv-file').click()">browse</span></div>
@@ -119,6 +146,11 @@
       </div>
       <div id="csv-preview" style="display:none" class="card p-3 bg-st-greenBg border-st-green/30">
         <div class="text-xs font-medium text-st-green" id="csv-preview-text"></div>
+      </div>
+      <div id="csv-import-result" style="display:none" class="card p-3 bg-gold-50 border-gold-200/60">
+        <div class="text-xs font-semibold text-gold-700" id="csv-import-result-summary"></div>
+        <ul id="csv-import-errors" class="mt-2 space-y-1 text-xs text-gold-700 list-disc pl-4"></ul>
+        <div id="csv-import-errors-extra" class="mt-2 text-[11px] text-gold-600"></div>
       </div>
       <button class="btn-gold w-full" onclick="importCsv()">Import</button>
     </div>
@@ -147,10 +179,36 @@ function switchRefTab(btn) {
 
 function onCsvFileSelected(inputEl) {
   var f=inputEl.files[0];
+  resetCsvImportResult();
   if(f){
     document.getElementById('csv-preview').style.display='';
     document.getElementById('csv-preview-text').textContent='Selected: '+f.name+' ('+Math.round(f.size/1024)+'KB)';
   }
+}
+
+function resetCsvImportResult() {
+  document.getElementById('csv-import-result').style.display = 'none';
+  document.getElementById('csv-import-result-summary').textContent = '';
+  document.getElementById('csv-import-errors').innerHTML = '';
+  document.getElementById('csv-import-errors-extra').textContent = '';
+}
+
+function renderCsvImportResult(data) {
+  var errors = data.errors || [];
+  var panel = document.getElementById('csv-import-result');
+  var summary = document.getElementById('csv-import-result-summary');
+  var list = document.getElementById('csv-import-errors');
+  var extra = document.getElementById('csv-import-errors-extra');
+
+  summary.textContent = data.created_count + ' created, ' + data.skipped_count + ' skipped, ' + errors.length + ' errors';
+  list.innerHTML = '';
+  errors.slice(0, 5).forEach(function(err) {
+    var li = document.createElement('li');
+    li.textContent = 'Row ' + err.row + ': ' + err.reason;
+    list.appendChild(li);
+  });
+  extra.textContent = errors.length > 5 ? '+' + (errors.length - 5) + ' more row errors' : '';
+  panel.style.display = '';
 }
 
 function importCsv() {
@@ -160,9 +218,21 @@ function importCsv() {
   var fd=new FormData();
   fd.append('file',file);
   var csrf=(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||'';
-  fetch('/api/reference/import/csv?entity_type='+encodeURIComponent(entity),{method:'POST',headers:{'X-CSRFToken':csrf},body:fd})
+  fetch('/api/reference/import/csv?entity_type='+encodeURIComponent(entity),{method:'POST',credentials:'same-origin',headers:{'X-CSRFToken':csrf},body:fd})
     .then(r=>{if(!r.ok)return r.json().then(e=>{throw e});return r.json()})
-    .then(d=>{closeModal('modal-csv');showToast('Imported',d.created_count+' created, '+d.skipped_count+' skipped','green');refreshAdminReference();})
+    .then(d=>{
+      var hasErrors = !!(d.errors && d.errors.length);
+      if(hasErrors){
+        if(d.created_count > 0){ refreshAdminReference(); }
+        renderCsvImportResult(d);
+        showToast('Import Completed', 'Review row errors below', 'red');
+        return;
+      }
+      resetCsvImportResult();
+      closeModal('modal-csv');
+      showToast('Imported',d.created_count+' created, '+d.skipped_count+' skipped','green');
+      refreshAdminReference();
+    })
     .catch(e=>showToast('Error',(e&&e.detail)||'Import failed','red'));
 }
 </script>

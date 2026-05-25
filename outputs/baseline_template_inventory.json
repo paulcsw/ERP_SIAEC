@@ -1,0 +1,261 @@
+{
+  "generated_at": "2026-05-20T15:24:18+00:00",
+  "repository_root": "/Users/paul/Documents/SIAEC_ERP",
+  "schema_version": 1,
+  "template_file_count": 42,
+  "template_files": [
+    {
+      "line_count": 239,
+      "path": "app/templates/admin/reference.html",
+      "sha256": "506041882e899eed3ce831c0a1feb354c291bbef4f4e88211626046381aa7cc5",
+      "size_bytes": 11362
+    },
+    {
+      "line_count": 520,
+      "path": "app/templates/admin/settings.html",
+      "sha256": "681828a4061ff09ac1fa2d2ba5bb81421ab80f92951c41c9928dfbef29a0cbf1",
+      "size_bytes": 28062
+    },
+    {
+      "line_count": 166,
+      "path": "app/templates/admin/shop_access.html",
+      "sha256": "3acbeb84561bb319eb9224643bd54db47ab43ec2dfa2e17b29bcef09cbd10f88",
+      "size_bytes": 7800
+    },
+    {
+      "line_count": 125,
+      "path": "app/templates/admin/shops.html",
+      "sha256": "3a5b37796855e4a923de90e360c070fd79e58d0808f493a9ea450f820f3829bf",
+      "size_bytes": 5865
+    },
+    {
+      "line_count": 368,
+      "path": "app/templates/admin/users.html",
+      "sha256": "8637fbb8ec92320fa48436dc8b2667e753383e3dded0cfcd77a9a2c940dc96e9",
+      "size_bytes": 15223
+    },
+    {
+      "line_count": 846,
+      "path": "app/templates/attendance/index.html",
+      "sha256": "2040aea26f75b67bf55719523bd84fd101852406e21334acff3472c36d17bbcc",
+      "size_bytes": 41954
+    },
+    {
+      "line_count": 73,
+      "path": "app/templates/auth/login.html",
+      "sha256": "90c3e015b4e0b08177f439c5f610f82f3040f68f364a587d5312a001d4e4df26",
+      "size_bytes": 2800
+    },
+    {
+      "line_count": 582,
+      "path": "app/templates/base.html",
+      "sha256": "2cd250f0b1a0cb5b0846d8d06869c70960e57e300f32ca954518ba5af26ea799",
+      "size_bytes": 58017
+    },
+    {
+      "line_count": 0,
+      "path": "app/templates/components/endorse_buttons.html",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "line_count": 0,
+      "path": "app/templates/components/nav.html",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "line_count": 0,
+      "path": "app/templates/components/pagination.html",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "line_count": 0,
+      "path": "app/templates/components/status_badge.html",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "line_count": 208,
+      "path": "app/templates/dashboard.html",
+      "sha256": "bcf6b78acf09a48f97ed93b3b1fa861bf086f3c799aa2c27a7233b192ae9e6da",
+      "size_bytes": 10902
+    },
+    {
+      "line_count": 59,
+      "path": "app/templates/more/account.html",
+      "sha256": "f0ae163f9f034c2a4753717b55d009080cab84cace13bcd8db62e0229de59456",
+      "size_bytes": 2390
+    },
+    {
+      "line_count": 57,
+      "path": "app/templates/more/font_size.html",
+      "sha256": "5556d3701d9717c65d95f1ec6358cda180dff4fc3282bda5890ac5330890b858",
+      "size_bytes": 2309
+    },
+    {
+      "line_count": 79,
+      "path": "app/templates/more/help.html",
+      "sha256": "e742dad102b3681871d3035814373d69f6889bdabac8a69b77ffcbf9b469d629",
+      "size_bytes": 4613
+    },
+    {
+      "line_count": 113,
+      "path": "app/templates/more/index.html",
+      "sha256": "88ebcd2d941881bf748a4c0061eb781a2ca69f14a5ff0cfb526759b19499d1a4",
+      "size_bytes": 5877
+    },
+    {
+      "line_count": 90,
+      "path": "app/templates/more/rfo_summary.html",
+      "sha256": "ba992407e670379d6e9f371d55b6046d2f7a7b738003f5c41a165176472fb319",
+      "size_bytes": 4154
+    },
+    {
+      "line_count": 147,
+      "path": "app/templates/more/search.html",
+      "sha256": "501c443a49580c52a0e684b498db2f672074745459d1f318e52e9d313164632e",
+      "size_bytes": 6490
+    },
+    {
+      "line_count": 270,
+      "path": "app/templates/notifications/compose.html",
+      "sha256": "f3d867479cdd22530ddf83bb442cf0921bc93aaaa450e00e2655b0c59ed164a9",
+      "size_bytes": 12428
+    },
+    {
+      "line_count": 171,
+      "path": "app/templates/ot/approve.html",
+      "sha256": "eb776c2193324372f61855d1fe0b86eb7fcc268ca27fe9de3af9fa61c65e0fc8",
+      "size_bytes": 6830
+    },
+    {
+      "line_count": 301,
+      "path": "app/templates/ot/detail.html",
+      "sha256": "33fca4efdd4c412b3143eb20d2a6c24d72e40eb72278e64b6832b5bf8f97eb82",
+      "size_bytes": 12726
+    },
+    {
+      "line_count": 0,
+      "path": "app/templates/ot/form.html",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "line_count": 222,
+      "path": "app/templates/ot/list.html",
+      "sha256": "482d21b3ea737a73ebb91829cd663f9241aca4880168d64806803e14988e4dee",
+      "size_bytes": 9735
+    },
+    {
+      "line_count": 237,
+      "path": "app/templates/ot/partials/_o1_submit.html",
+      "sha256": "eca20d279b655057ee687a5f5ffca127e2880335201e3531b12cae680d9f5251",
+      "size_bytes": 8682
+    },
+    {
+      "line_count": 167,
+      "path": "app/templates/ot/partials/_o2_detail.html",
+      "sha256": "e7c56a57cd9cd8a8f0805c8d87f92a94e8622a7779370c8883ddb7666eaded5a",
+      "size_bytes": 6778
+    },
+    {
+      "line_count": 78,
+      "path": "app/templates/ot/partials/_o2_list.html",
+      "sha256": "5a9881dad8272b4bfd3bb4cf8fe0ce87bac7ea5d201c9c8a64ae8d2c82fc9801",
+      "size_bytes": 4276
+    },
+    {
+      "line_count": 220,
+      "path": "app/templates/ot/partials/_o3_approve.html",
+      "sha256": "a1dd283fb7a7d537317b14bed9eb5c68724ae8a2b690a159f32d47c15cb44d53",
+      "size_bytes": 10434
+    },
+    {
+      "line_count": 294,
+      "path": "app/templates/ot/submit.html",
+      "sha256": "5453d44479afb599fffd16eb326f95f6869ddc78c467019c14c098b08f816db0",
+      "size_bytes": 12926
+    },
+    {
+      "line_count": 0,
+      "path": "app/templates/ot/table.html",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "line_count": 406,
+      "path": "app/templates/rfo/detail.html",
+      "sha256": "c5ddfd6654a72141b296c8b24f7d283bc003c358a871f71544277198a69275ee",
+      "size_bytes": 24528
+    },
+    {
+      "line_count": 191,
+      "path": "app/templates/stats/ot_dashboard.html",
+      "sha256": "b44b1105d905c26dca60ec67023631ed677973e2478225b6e56caacfe0e068a1",
+      "size_bytes": 9738
+    },
+    {
+      "line_count": 194,
+      "path": "app/templates/tasks/detail.html",
+      "sha256": "a6c4337c0845e7a5c46994a2fd9f83ed3f98c5693f67424f3e5b5426835640fe",
+      "size_bytes": 9101
+    },
+    {
+      "line_count": 965,
+      "path": "app/templates/tasks/entry.html",
+      "sha256": "d3719281a3dbe00d2636bc4c172778a6cfa5a6dd5ac3c4d485d84f974686af45",
+      "size_bytes": 45379
+    },
+    {
+      "line_count": 1449,
+      "path": "app/templates/tasks/manager.html",
+      "sha256": "a4152f18c3c88edf3d3ed2204b1886f9e991bb6c3fb7f32873c0772992728f31",
+      "size_bytes": 73323
+    },
+    {
+      "line_count": 0,
+      "path": "app/templates/tasks/meeting.html",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "line_count": 124,
+      "path": "app/templates/tasks/partials/_m1_aircraft.html",
+      "sha256": "13a1413a00210fb2134b1d27ab4dbf373c0ef98bcccda117a9669dca7bd5d0df",
+      "size_bytes": 9564
+    },
+    {
+      "line_count": 122,
+      "path": "app/templates/tasks/partials/_m2_tasks.html",
+      "sha256": "315aff24734ca6fd2bfd76dba6f626eb4ca0e4b9c890a4281f2e401838bc3809",
+      "size_bytes": 8950
+    },
+    {
+      "line_count": 301,
+      "path": "app/templates/tasks/partials/_m3_update.html",
+      "sha256": "cd142dbc601f0d29d0dbed6cb20a68da691d5b604ec21193ce3ac201952e90f7",
+      "size_bytes": 15153
+    },
+    {
+      "line_count": 286,
+      "path": "app/templates/tasks/partials/_m4_add_task.html",
+      "sha256": "5ee7c5d50582b9e547184e9a4ed7a296eb904804db66ff1379512a8eb33439ff",
+      "size_bytes": 12012
+    },
+    {
+      "line_count": 133,
+      "path": "app/templates/tasks/partials/_m5_detail.html",
+      "sha256": "04d6e343e51e79fdfcb7832a0e54cebc0450a1e9ba3dbd4495bedbbed6cf8938",
+      "size_bytes": 5538
+    },
+    {
+      "line_count": 98,
+      "path": "app/templates/tasks/partials/_manager_detail_body.html",
+      "sha256": "a3e3e8e61457b475fa349aefcd40b6af83164d2566f05bdaea55ce34d1fc9e73",
+      "size_bytes": 4611
+    }
+  ],
+  "templates_root": "app/templates"
+}

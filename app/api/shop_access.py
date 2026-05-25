@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.deps import get_db, require_role
 from app.models.shop import Shop
@@ -21,6 +22,7 @@ def _access_to_dict(a: UserShopAccess) -> dict:
         "user_id": a.user_id,
         "shop_id": a.shop_id,
         "access": a.access,
+        "attendance_team_code": a.attendance_team_code,
         "granted_at": a.granted_at,
         "granted_by": a.granted_by,
     }
@@ -33,6 +35,43 @@ def _validate_access(access: str) -> None:
             f"Invalid access level '{access}'. Must be one of: {', '.join(sorted(VALID_ACCESS))}",
             "VALIDATION_ERROR",
             field="access",
+        )
+
+
+def _normalize_attendance_team_code(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip().upper()
+    if not cleaned:
+        return None
+    if cleaned not in {"A", "B", "C", "N"}:
+        raise APIError(
+            422,
+            "Attendance roster team must be A, B, C, or N",
+            "VALIDATION_ERROR",
+            field="attendance_team_code",
+        )
+    return cleaned
+
+
+def _is_admin_user(user: User) -> bool:
+    return any(role.name == "ADMIN" for role in user.roles)
+
+
+def _validate_target_user(user: User) -> None:
+    if not user.is_active:
+        raise APIError(
+            422,
+            "Inactive users cannot be managed in Shop Access",
+            "VALIDATION_ERROR",
+            field="user_id",
+        )
+    if _is_admin_user(user):
+        raise APIError(
+            422,
+            "ADMIN users have global task access and cannot be managed in Shop Access",
+            "VALIDATION_ERROR",
+            field="user_id",
         )
 
 
@@ -76,10 +115,15 @@ async def create_shop_access(
 
     # FK validation
     user = (
-        await db.execute(select(User).where(User.id == body.user_id))
+        await db.execute(
+            select(User)
+            .options(selectinload(User.roles))
+            .where(User.id == body.user_id)
+        )
     ).scalar_one_or_none()
     if not user:
         raise APIError(422, "User not found", "VALIDATION_ERROR", field="user_id")
+    _validate_target_user(user)
 
     shop = (
         await db.execute(select(Shop).where(Shop.id == body.shop_id))
@@ -107,6 +151,7 @@ async def create_shop_access(
         user_id=body.user_id,
         shop_id=body.shop_id,
         access=body.access,
+        attendance_team_code=_normalize_attendance_team_code(body.attendance_team_code),
         granted_by=current_user["user_id"],
     )
     db.add(access)
@@ -135,16 +180,32 @@ async def update_shop_access(
     current_user: dict = Depends(require_role("ADMIN")),
     db: AsyncSession = Depends(get_db),
 ):
-    _validate_access(body.access)
+    if not body.model_fields_set:
+        raise APIError(422, "No update fields provided", "VALIDATION_ERROR")
+    if "access" in body.model_fields_set and body.access is not None:
+        _validate_access(body.access)
 
     row = (
         await db.execute(select(UserShopAccess).where(UserShopAccess.id == access_id))
     ).scalar_one_or_none()
     if not row:
         raise APIError(404, "Shop access not found", "NOT_FOUND")
+    user = (
+        await db.execute(
+            select(User)
+            .options(selectinload(User.roles))
+            .where(User.id == row.user_id)
+        )
+    ).scalar_one_or_none()
+    if not user:
+        raise APIError(422, "User not found", "VALIDATION_ERROR", field="user_id")
+    _validate_target_user(user)
 
     before = _access_to_dict(row)
-    row.access = body.access
+    if "access" in body.model_fields_set and body.access is not None:
+        row.access = body.access
+    if "attendance_team_code" in body.model_fields_set:
+        row.attendance_team_code = _normalize_attendance_team_code(body.attendance_team_code)
     await db.flush()
 
     await write_audit(

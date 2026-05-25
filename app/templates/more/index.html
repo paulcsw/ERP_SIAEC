@@ -9,17 +9,35 @@
 
 {% block mobile_content %}
 <div class="mob-page active" id="mob-more">
-  <div class="flex flex-col h-full">
+  <div class="flex flex-col h-full min-h-0">
     <div id="more-stage">
       {# More: Main List #}
-      <div class="flex flex-col h-full">
+      <div class="flex flex-col h-full min-h-0">
         <div class="p-4 bg-white border-b border-surf-200 shrink-0">
           <h1 class="text-lg font-bold text-navy-900">More</h1>
         </div>
-        <div class="flex-1 overflow-y-auto">
+        <div class="flex-1 min-h-0 overflow-y-auto">
           <div class="divide-y divide-surf-100">
             {# RFO Summary — SUP+ only #}
             {% if 'SUPERVISOR' in current_user.roles or 'ADMIN' in current_user.roles %}
+            <a href="/attendance" class="px-4 py-4 bg-white cursor-pointer active:bg-surf-50 flex items-center justify-between" style="text-decoration:none">
+              <div class="flex items-center gap-3">
+                <span class="text-xl">&#128197;</span>
+                <span class="text-base font-medium text-navy-900">Attendance</span>
+              </div>
+              <svg class="w-4 h-4 text-surf-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+              </svg>
+            </a>
+            <a href="/notifications" class="px-4 py-4 bg-white cursor-pointer active:bg-surf-50 flex items-center justify-between" style="text-decoration:none">
+              <div class="flex items-center gap-3">
+                <span class="text-xl">&#9993;</span>
+                <span class="text-base font-medium text-navy-900">Notifications</span>
+              </div>
+              <svg class="w-4 h-4 text-surf-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+              </svg>
+            </a>
             <a href="/more/rfo-summary" class="px-4 py-4 bg-white cursor-pointer active:bg-surf-50 flex items-center justify-between" style="text-decoration:none">
               <div class="flex items-center gap-3">
                 <span class="text-xl">&#128202;</span>
@@ -70,14 +88,20 @@
           <script>
           async function mobLogout(btn) {
             btn.disabled = true;
-            btn.textContent = 'Logging out...';
+            btn.textContent = 'Logging out\u2026';
             try {
-              await fetch('/logout', {
+              var resp = await fetch('/logout', {
                 method: 'POST',
+                credentials: 'same-origin',
+                redirect: 'manual',
                 headers: {'X-CSRFToken': (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''},
               });
-            } catch(_) {}
-            window.location.href = '/login';
+              /* 302 with redirect:manual becomes opaqueredirect (type=opaqueredirect, status=0) */
+              window.location.replace('/login');
+            } catch(e) {
+              /* Network error — still navigate away so stale UI is not shown */
+              window.location.replace('/login');
+            }
           }
           </script>
         </div>

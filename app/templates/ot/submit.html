@@ -26,7 +26,7 @@
             <select name="work_package_id" class="inp w-full h-9 text-sm">
               <option value="">&mdash; None &mdash;</option>
               {% for wp in rfo_options %}
-              <option value="{{ wp.id }}">{{ wp.rfo_no }}</option>
+              <option value="{{ wp.id }}" {% if selected_work_package_id == wp.id %}selected{% endif %}>{{ wp.rfo_no }}</option>
               {% endfor %}
             </select>
           </div>
@@ -53,6 +53,7 @@
             <option value="AOG">AOG</option>
             <option value="SCHEDULE_PRESSURE">Schedule Pressure</option>
             <option value="MANPOWER_SHORTAGE">Manpower Shortage</option>
+            <option value="OVERTIME">Overtime</option>
             <option value="OTHER">Other</option>
           </select>
         </div>
@@ -153,8 +154,8 @@
 
 {% block scripts %}
 <script>
-const csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-let otSubmitInFlight = false;
+var csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+var otSubmitInFlight = false;
 
 function getOtErrorMessage(payload, fallback) {
   if (!payload) return fallback;
@@ -238,7 +239,7 @@ function refreshOtDesktop(path) {
 }
 
 // Roster search
-const searchInput = document.getElementById('roster-search');
+var searchInput = document.getElementById('roster-search');
 if (searchInput) {
   searchInput.addEventListener('input', function() {
     const q = this.value.toLowerCase();
