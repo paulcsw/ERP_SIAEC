@@ -54,6 +54,7 @@
         </label>
         <label class="text-xs text-surf-500 sm:col-span-3">Reason
           <select class="p6-field mt-1" name="reason_code">
+            <option value="OVERTIME" {% if ot_context.default_reason == 'OVERTIME' %}selected{% endif %}>Overtime</option>
             <option value="MANPOWER_SHORTAGE" {% if ot_context.default_reason == 'MANPOWER_SHORTAGE' %}selected{% endif %}>Manpower Shortage</option>
             <option value="SCHEDULE_PRESSURE">Schedule Pressure</option>
             <option value="BACKLOG">Backlog</option>

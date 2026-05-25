@@ -121,7 +121,7 @@ async def test_p3_floor_checkin_is_supervisor_daily_landing_screen(sup_client, d
     assert date.today().isoformat() in body
     assert "Test Supervisor" in body
     assert "Required check-ins" in body
-    assert "Stale RFOs" in body
+    assert "Needs update RFOs" in body
     assert "Open issues" in body
     assert "Transfers incoming" in body
     assert "No Change for All Visible" in body

@@ -103,6 +103,40 @@ def _absence_label(event: AttendanceEvent | None) -> str:
     return reason.title()
 
 
+async def _available_replacement_candidates_by_shop(
+    db: AsyncSession,
+    actor: dict,
+    *,
+    shop_ids: list[int],
+    target_date: date,
+    requested_minutes: int = 120,
+) -> dict[int, list[dict[str, Any]]]:
+    candidates: dict[int, list[dict[str, Any]]] = {}
+    for shop_id in shop_ids:
+        shop_candidates = []
+        for user in await get_available_users(db, actor, shop_id, target_date):
+            if not user["is_available"]:
+                continue
+            used = await _monthly_used_minutes(db, user["user_id"], target_date)
+            warning = ot_warning_for_minutes(used, requested_minutes)
+            warning_text = ""
+            if warning["block_submit"]:
+                warning_text = "Over 72h if OT is added"
+            elif warning["warning_level"] == "red":
+                warning_text = "Red OT warning"
+            elif warning["warning_level"] == "orange":
+                warning_text = "Orange OT warning"
+            shop_candidates.append(
+                {
+                    **user,
+                    **warning,
+                    "ot_warning_text": warning_text,
+                }
+            )
+        candidates[shop_id] = shop_candidates
+    return candidates
+
+
 async def _assignments_for_dates(
     db: AsyncSession,
     *,
@@ -367,6 +401,9 @@ async def get_today_board(
         )
     ).scalar() or 0
     attendance_rate = round(week_present / week_scheduled * 100, 1) if week_scheduled else 0
+    capacity_minutes = len(available_user_ids) * 8 * 60
+    assigned_minutes = sum(item.get("planned_minutes") or 0 for item in assigned_rfo_by_user.values())
+    capacity_pct = round(min(100, assigned_minutes / capacity_minutes * 100), 1) if capacity_minutes else 0
     task_mh = (
         await db.execute(
             select(
@@ -378,6 +415,63 @@ async def get_today_board(
         )
     ).one()
     planned_mh, actual_mh = task_mh
+    rfo_status_counts = {
+        "active": len(rfos),
+        "waiting": sum(1 for row in rfos if row["is_waiting"]),
+        "needs_update": sum(1 for row in rfos if row["is_stale"]),
+    }
+    status_total = max(1, rfo_status_counts["active"])
+    clear_count = max(
+        0,
+        rfo_status_counts["active"]
+        - rfo_status_counts["waiting"]
+        - rfo_status_counts["needs_update"],
+    )
+    rfo_status_segments = [
+        {
+            "key": "waiting",
+            "label": "Issue / waiting",
+            "count": rfo_status_counts["waiting"],
+            "pct": round(rfo_status_counts["waiting"] / status_total * 100, 1),
+        },
+        {
+            "key": "needs_update",
+            "label": "Needs update",
+            "count": rfo_status_counts["needs_update"],
+            "pct": round(rfo_status_counts["needs_update"] / status_total * 100, 1),
+        },
+        {
+            "key": "clear",
+            "label": "Clear",
+            "count": clear_count,
+            "pct": round(clear_count / status_total * 100, 1),
+        },
+    ]
+    available_by_shop: dict[int, int] = {}
+    scheduled_by_shop: dict[int, int] = {}
+    present_by_shop: dict[int, int] = {}
+    for row in available_rows:
+        if row["is_available"]:
+            available_by_shop[row["shop_id"]] = available_by_shop.get(row["shop_id"], 0) + 1
+    for assignment, _template, _user, shop in scheduled_rows:
+        scheduled_by_shop[shop.id] = scheduled_by_shop.get(shop.id, 0) + 1
+        if assignment.user_id in present_events:
+            present_by_shop[shop.id] = present_by_shop.get(shop.id, 0) + 1
+    team_capacity_strip = [
+        {
+            "shop_id": shop.id,
+            "shop_code": shop.code,
+            "available": available_by_shop.get(shop.id, 0),
+            "scheduled": scheduled_by_shop.get(shop.id, 0),
+            "present": present_by_shop.get(shop.id, 0),
+            "available_pct": (
+                round(available_by_shop.get(shop.id, 0) / scheduled_by_shop[shop.id] * 100, 1)
+                if scheduled_by_shop.get(shop.id, 0)
+                else 0
+            ),
+        }
+        for shop in shops
+    ]
 
     return {
         "target_date": target_date,
@@ -406,15 +500,19 @@ async def get_today_board(
         },
         "this_week": {
             "attendance_rate": attendance_rate,
+            "attendance_rate_pct": min(100, attendance_rate),
             "leave_plan": week_absences,
             "shift_pattern": ", ".join(sorted({row["shift_code"] for row in scheduled if row["shift_code"]})) or "-",
-            "capacity_minutes": len(available_user_ids) * 8 * 60,
-            "assigned_minutes": sum(item.get("planned_minutes") or 0 for item in assigned_rfo_by_user.values()),
+            "capacity_minutes": capacity_minutes,
+            "assigned_minutes": assigned_minutes,
+            "capacity_pct": capacity_pct,
             "rfo_count_by_status": {
-                "active": len(rfos),
-                "waiting": sum(1 for row in rfos if row["is_waiting"]),
-                "stale": sum(1 for row in rfos if row["is_stale"]),
+                "active": rfo_status_counts["active"],
+                "waiting": rfo_status_counts["waiting"],
+                "needs_update": rfo_status_counts["needs_update"],
             },
+            "rfo_status_segments": rfo_status_segments,
+            "team_capacity_strip": team_capacity_strip,
             "planned_mh": round(float(planned_mh or 0), 1),
             "actual_mh": round(float(actual_mh or 0), 1),
         },
@@ -444,6 +542,12 @@ async def get_assignment_exceptions(
         if row.date == target_date - timedelta(days=1) and row.work_package_id
     }
     rfos = await _rfo_rows(db, shop_ids=shop_ids)
+    replacement_candidates_by_shop = await _available_replacement_candidates_by_shop(
+        db,
+        actor,
+        shop_ids=shop_ids,
+        target_date=target_date,
+    )
     user_ids = {row.user_id for row in assignments}
     users = await _users_by_id(db, user_ids)
     rows = []
@@ -453,6 +557,11 @@ async def get_assignment_exceptions(
         user = users.get(assignment.user_id) if assignment else None
         conflict_event = absences.get(assignment.user_id) if assignment else None
         conflict = conflict_event is not None
+        replacement_candidates = [
+            candidate
+            for candidate in replacement_candidates_by_shop.get(rfo["current_shop_id"], [])
+            if candidate["user_id"] != (assignment.user_id if assignment else None)
+        ]
         rows.append(
             {
                 **rfo,
@@ -467,6 +576,8 @@ async def get_assignment_exceptions(
                 "conflict_reason": _absence_label(conflict_event),
                 "is_present": bool(assignment and assignment.user_id in present),
                 "needs_action": conflict or assignment is None or carried,
+                "replacement_candidates": replacement_candidates,
+                "can_keep_with_warning": bool(conflict and assignment is not None),
             }
         )
     return {
@@ -542,8 +653,20 @@ async def reassign_rfo(
     await enforce_shop_access(db, actor, work_package.current_shop_id, "EDIT")
     await ensure_period_editable(db, assignment_date, actor, "Workshop assignment")
     stream = await _shop_stream_for_assignment(db, work_package=work_package, shop_id=work_package.current_shop_id)
-    if not await check_shop_access(db, {"user_id": user_id, "roles": []}, work_package.current_shop_id, "VIEW"):
-        raise APIError(422, "Technician is not authorized for this shop.", "VALIDATION_ERROR", field="user_id")
+    availability_rows = await get_available_users(db, actor, work_package.current_shop_id, assignment_date)
+    target_availability = next((row for row in availability_rows if row["user_id"] == user_id), None)
+    if target_availability is None:
+        if not await check_shop_access(db, {"user_id": user_id, "roles": []}, work_package.current_shop_id, "VIEW"):
+            raise APIError(422, "Technician is not authorized for this shop.", "VALIDATION_ERROR", field="user_id")
+        raise APIError(422, "Technician is not scheduled for this shop/date.", "VALIDATION_ERROR", field="user_id")
+    if not target_availability["is_available"]:
+        reasons = ", ".join(target_availability.get("unavailable_reasons") or ["UNAVAILABLE"])
+        raise APIError(
+            422,
+            f"Technician is not available for this shop/date ({reasons}).",
+            "VALIDATION_ERROR",
+            field="user_id",
+        )
     existing = (
         await db.execute(
             select(DailyAssignment).where(
@@ -694,7 +817,7 @@ async def get_rfo_ot_context(
         "current_shop": shop.code if shop else "",
         "current_shop_label": f"{shop.code} - {shop.name}" if shop else "",
         "technician_candidates": candidates,
-        "default_reason": "MANPOWER_SHORTAGE",
+        "default_reason": "OVERTIME",
         "requested_minutes": requested_minutes,
         "default_start_time": time(18, 0),
         "default_end_time": time(20, 0),

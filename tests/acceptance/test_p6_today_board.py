@@ -27,7 +27,7 @@ async def test_p6_floor_today_renders_today_and_week_sections(sup_client, db):
         "Leave / no-show / training",
         "RFOs scheduled or active today",
         "Unassigned RFOs",
-        "Stale RFOs",
+        "Needs update RFOs",
         "Issue / waiting RFOs",
         "Incoming transfers",
         "OT risk",

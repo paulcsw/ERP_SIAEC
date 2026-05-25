@@ -50,7 +50,7 @@
           <div class="text-xl font-semibold text-navy-900">{{ required_checkins }}</div>
         </div>
         <div class="p3-metric">
-          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Stale RFOs</div>
+          <div class="text-[11px] uppercase tracking-wider text-surf-400 font-semibold">Needs update RFOs</div>
           <div class="text-xl font-semibold text-navy-900">{{ stale_count }}</div>
         </div>
         <div class="p3-metric">
@@ -90,7 +90,7 @@
           <span class="p3-badge p3-badge-ok">Confirmed Today</span>
           {% endif %}
           {% if rfo.is_stale %}
-          <span class="p3-badge p3-badge-stale">Stale</span>
+          <span class="p3-badge p3-badge-stale">Needs update</span>
           {% endif %}
           {% if rfo.open_issue_id %}
           <span class="p3-badge p3-badge-issue">Issue</span>
@@ -196,7 +196,7 @@
     <div class="text-sm text-surf-500">{{ rfo.monument }} &middot; {{ rfo.current_shop }}</div>
     <div class="flex flex-wrap gap-1">
       {% if rfo.confirmed_today %}<span class="p3-badge p3-badge-ok">Confirmed Today</span>{% endif %}
-      {% if rfo.is_stale %}<span class="p3-badge p3-badge-stale">Stale</span>{% endif %}
+      {% if rfo.is_stale %}<span class="p3-badge p3-badge-stale">Needs update</span>{% endif %}
       {% if rfo.open_issue_id %}<span class="p3-badge p3-badge-issue">Issue</span>{% endif %}
       {% if rfo.pending_transfer_id %}<span class="p3-badge p3-badge-transfer">Transfer</span>{% endif %}
     </div>

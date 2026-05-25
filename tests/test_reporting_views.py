@@ -431,7 +431,7 @@ class TestDimOtReason:
 
     def test_all_reasons(self):
         sql = self._get_sql()
-        for r in ["BACKLOG", "AOG", "SCHEDULE_PRESSURE", "MANPOWER_SHORTAGE", "OTHER"]:
+        for r in ["BACKLOG", "AOG", "SCHEDULE_PRESSURE", "MANPOWER_SHORTAGE", "OVERTIME", "OTHER"]:
             assert f"'{r}'" in sql, f"Missing reason: {r}"
 
     def test_output_column(self):

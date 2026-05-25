@@ -13,7 +13,7 @@ from app.services.audit_service import write_audit
 MONTHLY_LIMIT_MINUTES = 4320  # 72 hours
 
 VALID_REASON_CODES = {
-    "BACKLOG", "AOG", "SCHEDULE_PRESSURE", "MANPOWER_SHORTAGE", "OTHER"
+    "BACKLOG", "AOG", "SCHEDULE_PRESSURE", "MANPOWER_SHORTAGE", "OVERTIME", "OTHER"
 }
 
 

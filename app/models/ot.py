@@ -59,7 +59,8 @@ class OtRequest(Base):
     __table_args__ = (
         CheckConstraint("requested_minutes > 0"),
         CheckConstraint(
-            "reason_code IN ('BACKLOG','AOG','SCHEDULE_PRESSURE','MANPOWER_SHORTAGE','OTHER')"
+            "reason_code IN ('BACKLOG','AOG','SCHEDULE_PRESSURE','MANPOWER_SHORTAGE','OVERTIME','OTHER')",
+            name="ck_ot_requests_reason_code",
         ),
         CheckConstraint(
             "status IN ('PENDING','ENDORSED','APPROVED','REJECTED','CANCELLED')"
@@ -98,4 +99,3 @@ class OtApproval(Base):
         Index("idx_ota_approver", "approver_id"),
         Index("idx_ota_stage", "stage"),
     )
-
