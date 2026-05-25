@@ -1,0 +1,75 @@
+{
+  "final_login": {
+    "route": "/login",
+    "auth_mode": "azure",
+    "status_code": 307,
+    "location": "https://login.microsoftonline.com//oauth2/v2.0/authorize?client_id=&redirect_uri=&response_type=code&scope=openid+profile+email&state=f32e66b9023c1bb67a8a0a4b42032f19",
+    "html": "outputs/dom/final_login.html"
+  },
+  "final_root": {
+    "route": "/",
+    "final_url": "http://test/lobby",
+    "status_code": 401,
+    "html": "outputs/dom/final_root.html"
+  },
+  "final_dashboard": {
+    "route": "/dashboard",
+    "final_url": "http://test/control/aircraft",
+    "status_code": 401,
+    "html": "outputs/dom/final_dashboard.html"
+  },
+  "final_lobby": {
+    "route": "/lobby",
+    "final_url": "http://test/lobby",
+    "status_code": 200,
+    "html": "outputs/dom/final_lobby.html"
+  },
+  "final_aircraft_overview": {
+    "route": "/control/aircraft",
+    "final_url": "http://test/control/aircraft",
+    "status_code": 200,
+    "html": "outputs/dom/final_aircraft_overview.html"
+  },
+  "final_rfo_drawer": {
+    "route": "/control/aircraft?rfo_id=1",
+    "final_url": "http://test/control/aircraft?rfo_id=1",
+    "status_code": 200,
+    "html": "outputs/dom/final_rfo_drawer.html"
+  },
+  "final_meeting_console": {
+    "route": "/control/meeting",
+    "final_url": "http://test/control/meeting",
+    "status_code": 200,
+    "html": "outputs/dom/final_meeting_console.html"
+  },
+  "final_meeting_tv": {
+    "route": "/control/meeting?display=tv",
+    "final_url": "http://test/control/meeting?display=tv",
+    "status_code": 200,
+    "html": "outputs/dom/final_meeting_tv.html"
+  },
+  "final_workshop_checkin": {
+    "route": "/floor/check-in?shop_id=14",
+    "final_url": "http://test/floor/check-in?shop_id=14",
+    "status_code": 200,
+    "html": "outputs/dom/final_workshop_checkin.html"
+  },
+  "final_assignment_dropdown": {
+    "route": "/floor/assignments?shop_id=14",
+    "final_url": "http://test/floor/assignments?shop_id=14",
+    "status_code": 200,
+    "html": "outputs/dom/final_assignment_dropdown.html"
+  },
+  "final_ot_overtime_reason": {
+    "route": "/floor/ot?shop_id=14&work_package_id=13",
+    "final_url": "http://test/floor/ot?shop_id=14&work_package_id=13",
+    "status_code": 200,
+    "html": "outputs/dom/final_ot_overtime_reason.html"
+  },
+  "final_system_periods": {
+    "route": "/system/periods",
+    "final_url": "http://test/system/periods",
+    "status_code": 200,
+    "html": "outputs/dom/final_system_periods.html"
+  }
+}
