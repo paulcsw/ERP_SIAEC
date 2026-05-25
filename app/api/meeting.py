@@ -13,6 +13,7 @@ from app.services.meeting_console_service import (
     action_item_to_dict,
     close_meeting_session,
     create_meeting_action_item,
+    generate_meeting_summary,
     meeting_decision_to_dict,
     meeting_session_to_dict,
     record_meeting_decision,
@@ -206,5 +207,16 @@ async def close_meeting(
     db: AsyncSession = Depends(get_db),
 ):
     summary = await close_meeting_session(db, current_user, meeting_id=meeting_id)
+    await db.commit()
+    return {"summary": summary}
+
+
+@router.post("/sessions/{meeting_id}/summary")
+async def generate_summary(
+    meeting_id: int,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    summary = await generate_meeting_summary(db, current_user, meeting_id=meeting_id)
     await db.commit()
     return {"summary": summary}
