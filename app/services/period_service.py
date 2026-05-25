@@ -406,7 +406,7 @@ async def build_month_close_preview(
                 "STALE_RFO_UPDATES",
                 "WARNING",
                 stale_rfo_updates,
-                "Aircraft Control has stale or missing RFO confirmations.",
+                "Aircraft Control has RFO confirmations with no update over threshold or missing check-ins.",
             )
         )
     if blocked_notifications or notification_readiness_warnings:

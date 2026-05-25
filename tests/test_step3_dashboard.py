@@ -65,7 +65,7 @@ async def test_dashboard_rfo_progress_uses_aircraft_rfo_tree(async_client, db):
         )
         await session.commit()
 
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
 
     assert resp.status_code == 200
     body = resp.text

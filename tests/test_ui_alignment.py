@@ -200,7 +200,7 @@ async def test_dashboard_uses_latest_snapshot_only(async_client, db):
     await _seed_snapshot(db, task_id=task.id, meeting_date=date(2026, 3, 18),
                          status="IN_PROGRESS", mh=8.0, has_issue=True)
 
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     html = resp.text
 
@@ -244,7 +244,7 @@ async def test_dashboard_non_admin_ot_widgets_use_same_team_scope(sup_client, db
     await _seed_ot(db, user_id=2, status="ENDORSED", minutes=180)
     await _seed_ot(db, user_id=4, status="PENDING", minutes=240)
 
-    resp = await sup_client.get("/dashboard")
+    resp = await sup_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     html = resp.text
 
@@ -278,7 +278,7 @@ async def test_dashboard_admin_shop_filter_scopes_ot_widgets_by_shop_aliases(asy
     await _seed_ot(db, user_id=2, status="PENDING", minutes=120)
     await _seed_ot(db, user_id=4, status="ENDORSED", minutes=240)
 
-    resp = await async_client.get(f"/dashboard?shop_id={sheet_metal.id}")
+    resp = await async_client.get(f"/legacy/dashboard?shop_id={sheet_metal.id}")
     assert resp.status_code == 200
     html = resp.text
 
@@ -305,7 +305,7 @@ async def test_dashboard_admin_shop_filter_scopes_ot_widgets_by_shop_aliases(asy
 @pytest.mark.asyncio
 async def test_dashboard_accepts_blank_shop_filter_as_all_shops(async_client, db):
     """Dashboard should treat ?shop_id= as All Shops instead of returning a 422 parser error."""
-    resp = await async_client.get("/dashboard?shop_id=")
+    resp = await async_client.get("/legacy/dashboard?shop_id=")
     assert resp.status_code == 200
     assert "Dashboard" in resp.text
     assert "All Shops" in resp.text
@@ -318,7 +318,7 @@ async def test_dashboard_admin_shop_filter_uses_explicit_shop_access(async_clien
     await _grant_shop_access(db, user_id=4, shop_id=shop.id)
     await _seed_ot(db, user_id=4, status="PENDING", minutes=180)
 
-    resp = await async_client.get(f"/dashboard?shop_id={shop.id}")
+    resp = await async_client.get(f"/legacy/dashboard?shop_id={shop.id}")
     assert resp.status_code == 200
     html = resp.text
 
@@ -332,7 +332,7 @@ async def test_dashboard_admin_shop_filter_uses_explicit_shop_access(async_clien
 @pytest.mark.asyncio
 async def test_dashboard_monthly_quota_uses_internal_scroll(async_client, db):
     """Monthly quota roster should scroll inside its card instead of expanding the dashboard frame."""
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     html = resp.text
 
@@ -343,7 +343,7 @@ async def test_dashboard_monthly_quota_uses_internal_scroll(async_client, db):
 @pytest.mark.asyncio
 async def test_dashboard_rfo_progress_uses_internal_scroll(async_client, db):
     """RFO progress list should scroll inside its card instead of expanding the dashboard frame."""
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     html = resp.text
 
@@ -704,7 +704,7 @@ async def test_dashboard_rfo_links_use_path_route(async_client, db):
     await _seed_snapshot(db, task_id=task.id, meeting_date=date(2026, 3, 18),
                          status="IN_PROGRESS", mh=5.0)
 
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     html = resp.text
     assert f"/rfo/{wp.id}" in html, "Dashboard should use /rfo/{id} path links"

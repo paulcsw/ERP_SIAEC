@@ -31,7 +31,7 @@ async def test_p7_period_close_ui_shows_preview_blockers_warnings_and_archive_fl
         "Missing attendance",
         "Pending transfers",
         "Unresolved issues",
-        "Stale RFO updates",
+        "No update > 72h RFO",
         "Notification readiness warnings",
     ):
         assert label in body

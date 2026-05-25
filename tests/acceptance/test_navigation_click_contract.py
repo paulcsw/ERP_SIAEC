@@ -213,7 +213,7 @@ async def test_shell_does_not_500_when_session_display_fields_are_missing(async_
         ),
     )
 
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
 
     assert resp.status_code == 200
     assert "Internal Server Error" not in resp.text

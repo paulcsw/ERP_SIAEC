@@ -39,7 +39,7 @@
             <th>RFO</th>
             <th>Shop</th>
             <th>Status</th>
-            <th>Staleness</th>
+            <th>Freshness</th>
             <th>Last Note</th>
             <th>Worker</th>
           </tr>
@@ -59,7 +59,9 @@
               <span class="ml-1 text-[11px] font-semibold text-green-700">Confirmed Today</span>
               {% endif %}
             </td>
-            <td class="text-xs">{{ state.update_staleness }}</td>
+            <td class="text-xs">
+              {% if state.update_staleness == 'STALE' %}No update &gt; 72h{% elif state.update_staleness == 'NO_CHECKIN' %}Needs check{% elif state.update_staleness == 'FRESH' %}Recently confirmed{% else %}{{ state.update_staleness }}{% endif %}
+            </td>
             <td class="text-xs max-w-[260px] truncate">{{ state.last_note or '-' }}</td>
             <td class="text-xs">{{ state.assigned_worker_summary or '-' }}</td>
           </tr>
@@ -98,7 +100,9 @@
     {% for state in current_states %}
     <div class="px-4 py-3 border-b border-surf-100 last:border-b-0">
       <div class="font-mono text-sm font-semibold text-navy-900">{{ state.ac_reg }} / {{ state.rfo_no }}</div>
-      <div class="text-sm text-surf-400 mt-1">{{ state.current_status }} · {{ state.update_staleness }}{% if state.confirmed_today %} · Confirmed Today{% endif %}</div>
+      <div class="text-sm text-surf-400 mt-1">
+        {{ state.current_status }} · {% if state.update_staleness == 'STALE' %}No update &gt; 72h{% elif state.update_staleness == 'NO_CHECKIN' %}Needs check{% elif state.update_staleness == 'FRESH' %}Recently confirmed{% else %}{{ state.update_staleness }}{% endif %}{% if state.confirmed_today %} · Confirmed Today{% endif %}
+      </div>
       <div class="text-sm text-navy-700 mt-1">{{ state.last_note or '-' }}</div>
     </div>
     {% endfor %}

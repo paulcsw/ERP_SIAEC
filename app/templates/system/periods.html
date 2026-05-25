@@ -60,7 +60,7 @@
       <div class="p7-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Missing attendance</div><div class="text-2xl font-bold">{{ preview.counts.missing_attendance if preview else 0 }}</div></div>
       <div class="p7-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Pending transfers</div><div class="text-2xl font-bold">{{ preview.counts.pending_transfers if preview else 0 }}</div></div>
       <div class="p7-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Unresolved issues</div><div class="text-2xl font-bold">{{ (preview.counts.unresolved_issues + preview.counts.open_rfo_issues + preview.counts.critical_rfo_issues) if preview else 0 }}</div></div>
-      <div class="p7-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Stale RFO updates</div><div class="text-2xl font-bold">{{ preview.counts.stale_rfo_updates if preview else 0 }}</div></div>
+      <div class="p7-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">No update > 72h RFO</div><div class="text-2xl font-bold">{{ preview.counts.stale_rfo_updates if preview else 0 }}</div></div>
       <div class="p7-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Notification readiness warnings</div><div class="text-2xl font-bold">{{ preview.counts.notification_readiness_warnings if preview else 0 }}</div></div>
       <div class="p7-metric"><div class="text-[11px] uppercase text-surf-500 font-semibold">Open RFO</div><div class="text-2xl font-bold">{{ preview.counts.open_rfos if preview else 0 }}</div></div>
     </div>

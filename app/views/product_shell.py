@@ -62,7 +62,7 @@ async def control_queues_page(
             db,
             axis="Aircraft Control",
             title="Issue & Transfer Queue",
-            description="Aircraft-level RFO exception, transfer, stale update and escalation queue.",
+            description="Aircraft-level RFO exception, transfer, no-update and escalation queue.",
             page="control_queues",
             links=[
                 {

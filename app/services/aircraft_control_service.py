@@ -841,10 +841,16 @@ async def get_aircraft_control_board(
             ),
         },
     ]
+    risk_reason_legend = _unique(
+        reason
+        for rfo in all_rfos
+        for reason in (rfo.get("risk_reasons") or [])
+    )
     return {
         "kpis": kpis,
         "aircraft": aircraft,
         "rfo_count": len(all_rfos),
+        "risk_reason_legend": risk_reason_legend,
         "filters": filters,
         "filter_options": await _option_sets(db),
         "selected_aircraft": selected_aircraft,

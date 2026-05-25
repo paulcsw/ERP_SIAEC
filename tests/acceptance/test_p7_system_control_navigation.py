@@ -10,7 +10,7 @@ SYSTEM_ROUTES = {
     "/system/shops": ("Shops / Teams / Access", "CIS parent shop", "Child workshops", "VIEW", "EDIT", "MANAGE", "Attendance team code", "ADMIN bypass"),
     "/system/reference": ("Aircraft & RFO Master Data", "Monument", "Revised date", "Target OPS return", "Effective deadline", "Controlled reference correction", "Row-level errors"),
     "/system/periods": ("Period Close / Archive", "Current period", "Month close preview", "Confirm close", "Archive summary"),
-    "/system/settings": ("Settings / UI Options", "Issue category labels", "Monument options", "OT thresholds", "Needs update / stale threshold", "Working week / current period", "Notification settings"),
+    "/system/settings": ("Settings / UI Options", "Issue category labels", "Monument options", "OT thresholds", "No-update threshold", "Working week / current period", "Notification settings"),
     "/system/notifications": ("System Notification Control", "Readiness", "Recipients", "Templates", "Delivery Log"),
     "/system/audit": ("Audit / Maintenance", "Audit search", "App version", "Migration head", "Failed imports", "Background job state", "Backup / restore status"),
 }

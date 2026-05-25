@@ -209,6 +209,14 @@
         <h2 class="text-sm font-semibold text-navy-900">Aircraft Priority</h2>
         <div class="text-xs text-surf-500">Compare aircraft and open the one that needs attention</div>
       </div>
+      <div class="mb-3 rounded-lg border border-surf-200 bg-white px-3 py-2 text-xs text-surf-600">
+        <span class="font-semibold text-navy-900">Risk reasons:</span>
+        {% for reason in board.risk_reason_legend %}
+        <span class="ml-1">{{ reason }}</span>{% if not loop.last %}<span class="text-surf-300">·</span>{% endif %}
+        {% else %}
+        <span class="ml-1">Clear</span>
+        {% endfor %}
+      </div>
       <div class="ac-overview-grid">
       {% for aircraft in board.aircraft %}
       <article id="aircraft-card-{{ aircraft.ac_reg }}" class="ac-aircraft-overview-card {% if aircraft.risk_level_label == 'High' %}high{% elif aircraft.risk_level_label == 'Watch' %}watch{% else %}normal{% endif %}" data-aircraft-card="{{ aircraft.ac_reg }}" data-aircraft-overview-card="true" data-risk-level="{{ aircraft.risk_level_label|lower }}">
@@ -274,6 +282,7 @@
               <div>
                 <div class="font-mono font-bold text-navy-900">{{ rfo.rfo_no }}</div>
                 <div class="text-surf-500">{{ rfo.monument }}</div>
+                {% if rfo.issue_category %}<span class="sr-only">Issue {{ rfo.issue_category }}</span>{% endif %}
               </div>
               <span class="ac-chip {% if rfo.workflow_status_label in ['Waiting','Transfer Pending'] %}ac-chip-yellow{% elif rfo.workflow_status_label == 'Completed' %}ac-chip-green{% endif %}" data-workflow-status="{{ rfo.workflow_status_label }}">{{ rfo.workflow_status_label }}</span>
               <div>
@@ -378,6 +387,7 @@
               <div>
                 <div class="font-mono font-bold text-navy-900">{{ rfo.rfo_no }}</div>
                 <div class="text-surf-500">{{ rfo.monument }}</div>
+                {% if rfo.issue_category %}<span class="sr-only">Issue {{ rfo.issue_category }}</span>{% endif %}
               </div>
               <span class="ac-chip {% if rfo.workflow_status_label in ['Waiting','Transfer Pending'] %}ac-chip-yellow{% elif rfo.workflow_status_label == 'Completed' %}ac-chip-green{% endif %}" data-workflow-status="{{ rfo.workflow_status_label }}">{{ rfo.workflow_status_label }}</span>
               <div>
@@ -431,9 +441,6 @@
         {% if quick_transfer.id %}
         <button type="button" class="ac-action ac-action-primary" onclick="acceptRfoTransfer({{ quick_transfer.id }})">Accept Transfer</button>
         <button type="button" class="ac-action" onclick="const input=document.getElementById('reject-reason-{{ quick_transfer.id }}'); input?.scrollIntoView({block:'center'}); input?.focus();">Reject</button>
-        {% else %}
-        <button type="button" class="ac-action" disabled aria-disabled="true" title="No incoming transfer">Accept Transfer</button>
-        <button type="button" class="ac-action" disabled aria-disabled="true" title="No incoming transfer">Reject</button>
         {% endif %}
         <button type="button" class="ac-action" onclick="const input=document.getElementById('resolve-issue-select'); input?.scrollIntoView({block:'center'}); input?.focus();">Resolve Issue</button>
         <button type="button" class="ac-action" onclick="const input=document.getElementById('assign-tech-select'); input?.scrollIntoView({block:'center'}); input?.focus();">Assign Tech</button>
@@ -496,11 +503,15 @@
                 {% if not w.is_forecast %}<div class="absolute inset-x-0 bottom-0 rounded-t" style="height:{{ w.actual_px }}px;background:#2e5a8a"></div>{% endif %}
               </div>
               <span class="text-[9px] text-surf-500">{{ w.label }}</span>
+              {% if not w.is_forecast %}<span class="text-[9px] text-navy-700">{{ w.actual }}h</span>{% endif %}
             </div>
             {% endfor %}
           </div>
           {% else %}
           <div class="text-sm text-surf-400 py-6 text-center">No snapshot data</div>
+          {% endif %}
+          {% if burndown %}
+          <div class="mt-2 pt-2 border-t border-surf-100 text-xs text-surf-400">Remaining: <strong class="text-navy-700">{{ burndown.remaining_mh }} MH</strong> - Pace: <span class="{% if burndown.pace == 'on track' %}text-st-green{% elif burndown.pace == 'behind' %}text-st-yellow{% else %}text-st-red{% endif %} font-medium">{{ burndown.pace }}</span></div>
           {% endif %}
         </div>
       </section>
@@ -591,7 +602,7 @@
           <div class="grid sm:grid-cols-2 gap-3">
             <form class="space-y-2" onsubmit="return submitControlIssue(event)">
               <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
-              <input type="hidden" name="shop_id" value="{{ rfo.current_shop_id }}">
+              <input type="hidden" name="shop_id" value="{{ rfo.current_shop_id or '' }}">
               <label class="text-xs text-surf-500">Raise Issue
                 <select name="category" class="inp w-full h-9 text-sm mt-1">
                   <option value="MATERIAL">Material</option>

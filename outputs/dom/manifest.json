@@ -1,0 +1,42 @@
+{
+  "aircraft_board_final": {
+    "route": "/control/aircraft",
+    "status_code": 200,
+    "html": "outputs/dom/aircraft_board_final.html"
+  },
+  "rfo_detail_drawer_final": {
+    "route": "/control/aircraft?rfo_id=1",
+    "status_code": 200,
+    "html": "outputs/dom/rfo_detail_drawer_final.html"
+  },
+  "meeting_console_final": {
+    "route": "/control/meeting",
+    "status_code": 200,
+    "html": "outputs/dom/meeting_console_final.html"
+  },
+  "meeting_tv_final": {
+    "route": "/control/meeting?display=tv",
+    "status_code": 200,
+    "html": "outputs/dom/meeting_tv_final.html"
+  },
+  "lobby_final": {
+    "route": "/lobby",
+    "status_code": 200,
+    "html": "outputs/dom/lobby_final.html"
+  },
+  "workshop_checkin_final": {
+    "route": "/floor/check-in",
+    "status_code": 200,
+    "html": "outputs/dom/workshop_checkin_final.html"
+  },
+  "assignment_dropdown_final": {
+    "route": "/floor/assignments?shop_id=14",
+    "status_code": 200,
+    "html": "outputs/dom/assignment_dropdown_final.html"
+  },
+  "ot_overtime_reason_final": {
+    "route": "/floor/ot?shop_id=14&work_package_id=13",
+    "status_code": 200,
+    "html": "outputs/dom/ot_overtime_reason_final.html"
+  }
+}
