@@ -23,8 +23,8 @@ def _upgrade_body(path: Path) -> str:
 
 def test_p8_fresh_upgrade_has_single_alembic_head():
     script = ScriptDirectory.from_config(Config(str(ALEMBIC_CFG)))
-    assert script.get_heads() == ["012"]
-    assert script.get_current_head() == "012"
+    assert script.get_heads() == ["013"]
+    assert script.get_current_head() == "013"
 
 
 def test_p8_existing_db_upgrade_migrations_are_additive():
@@ -33,6 +33,7 @@ def test_p8_existing_db_upgrade_migrations_are_additive():
         VERSIONS / "010_meeting_console.py",
         VERSIONS / "011_workshop_floor_integration.py",
         VERSIONS / "012_ot_overtime_reason.py",
+        VERSIONS / "013_meeting_lifecycle_phase1.py",
     ]
     for path in migration_paths:
         body = _upgrade_body(path).upper()
@@ -59,3 +60,9 @@ def test_p8_existing_db_upgrade_migrations_are_additive():
     p12 = _upgrade_body(migration_paths[3])
     assert "OVERTIME" in p12
     assert "ck_ot_requests_reason_code" in p12
+
+    p13 = _upgrade_body(migration_paths[4])
+    assert "COL_LENGTH('meeting_sessions', 'status')" in p13
+    assert "ck_meeting_sessions_status" in p13
+    assert "IF OBJECT_ID('meeting_notes', 'U') IS NULL" in p13
+    assert "idx_meeting_notes_meeting" in p13

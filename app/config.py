@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     AZURE_CLIENT_SECRET: str = ""
     AZURE_TENANT_ID: str = ""
     AZURE_REDIRECT_URI: str = ""
-    AUTH_MODE: str = "azure"
+    AUTH_MODE: str = "local"
 
     TEAMS_WEBHOOK_URL: str = ""
     GRAPH_MAIL_SENDER: str = ""
@@ -40,9 +40,9 @@ class Settings(BaseSettings):
     @field_validator("AUTH_MODE", mode="before")
     @classmethod
     def normalize_auth_mode(cls, value):
-        normalized = (value or "azure").strip().lower()
+        normalized = (value or "local").strip().lower()
         if normalized not in {"azure", "local", "hybrid"}:
-            return "azure"
+            return "local"
         return normalized
 
 

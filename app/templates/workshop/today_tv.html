@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="refresh" content="60">
   <title>Workshop Today Board TV</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    body{margin:0;background:#08111f;color:#eef6ff;font-family:Arial,sans-serif}
+    :root{--font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Monaco,monospace}
+    body{margin:0;background:#08111f;color:#eef6ff;font-family:var(--font-sans)}
+    .rfo-id,.aircraft-reg,.timestamp{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
     .tv-board{min-height:100vh;padding:32px;display:grid;grid-template-rows:auto 1fr;gap:26px}
     .tv-header{display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #30445f;padding-bottom:18px}
     .tv-title{font-size:46px;font-weight:800;letter-spacing:0}
@@ -27,9 +32,9 @@
     <header class="tv-header">
       <div>
         <div class="tv-title">Today Board</div>
-        <div class="tv-subtitle">{{ board.shop_label }} · {{ board.target_date }}</div>
+        <div class="tv-subtitle">{{ board.shop_label }} · <span class="timestamp">{{ board.target_date }}</span></div>
       </div>
-      <div class="tv-subtitle">Auto-refresh ready · 60s</div>
+      <div class="tv-subtitle">Auto-refresh ready · <span class="timestamp">60s</span></div>
     </header>
     <section class="tv-grid">
       <div class="tv-panel" aria-label="Today">
@@ -45,7 +50,7 @@
         <div style="margin-top:20px">
           {% for rfo in board.today.rfos[:6] %}
           <div class="tv-rfo">
-            <span>{{ rfo.aircraft }} / {{ rfo.rfo_no }}</span>
+            <span><span class="aircraft-reg">{{ rfo.aircraft }}</span> / <span class="rfo-id">{{ rfo.rfo_no }}</span></span>
             <span>
               {% if rfo.is_waiting %}<span class="tv-chip">Waiting</span>{% endif %}
               {% if rfo.is_stale %}<span class="tv-chip">Needs update</span>{% endif %}

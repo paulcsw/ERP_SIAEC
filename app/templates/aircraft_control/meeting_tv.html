@@ -5,9 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="refresh" content="60">
   <title>Meeting Room Display | CIS ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
+    :root{--font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Monaco,monospace}
     *{box-sizing:border-box}
-    body{margin:0;background:#f5f7fa;color:#0f1f33;font-family:Arial,Helvetica,sans-serif}
+    body{margin:0;background:#f5f7fa;color:#0f1f33;font-family:var(--font-sans)}
+    .rfo-id,.aircraft-reg,.timestamp{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
     .meeting-tv{min-height:100vh;padding:22px 32px 18px;display:flex;flex-direction:column;gap:16px;background:#f7f8fa}
     .tv-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:0;border-bottom:0;font-size:13px}
     .tv-title{font-size:18px;line-height:1;font-weight:700;letter-spacing:-.015em;color:#0f172a}
@@ -21,7 +26,7 @@
     .tv-review-card.now{flex:2.1 1 0;border-color:#0f1f33;box-shadow:inset 0 0 0 1px #0f1f33}
     .tv-review-label{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#64748b}
     .tv-review-card.now .tv-review-label{color:#0f1f33}
-    .tv-review-ac{font-family:monospace;font-size:28px;font-weight:900;color:#0f1f33;line-height:1.05;margin-top:3px}
+    .tv-review-ac{font-family:var(--font-mono);font-size:28px;font-weight:900;color:#0f1f33;line-height:1.05;margin-top:3px}
     .tv-review-card.now .tv-review-ac{font-size:38px}
     .tv-review-sub{font-size:14px;color:#36516f;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .tv-review-reasons{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;color:#36516f;font-size:14px;font-weight:800}
@@ -37,7 +42,7 @@
     .tv-panel h2{font-size:24px;margin:0 0 10px;color:#0f1f33;letter-spacing:0}
     .tv-ranking{display:grid;gap:9px}
     .tv-rank-row{display:grid;grid-template-columns:100px 1fr 64px 78px;gap:9px;align-items:center}
-    .tv-rank-ac{font-family:monospace;font-size:25px;font-weight:900;color:#0f1f33}
+    .tv-rank-ac{font-family:var(--font-mono);font-size:25px;font-weight:900;color:#0f1f33}
     .tv-bar-track{height:24px;border-radius:7px;background:#eef2f7;overflow:hidden;border:1px solid #cbd5e1}
     .risk-score-bar,.aircraft-risk-ranking-bar{height:100%;background:linear-gradient(90deg,#c8850a,#f2d88a);border-radius:7px}
     .tv-rank-score{font-size:22px;font-weight:900;color:#7a5206;text-align:right}
@@ -63,7 +68,7 @@
     .tv-aircraft-ranked-row.critical{border-left-color:#d4a017;background:#fffaf0}
     .tv-aircraft-row-top{display:grid;grid-template-columns:130px 1fr 250px;gap:10px;align-items:center}
     .tv-ac-line{display:flex;align-items:center;gap:8px}
-    .tv-ac{font-family:monospace;font-size:30px;font-weight:900;color:#0f1f33}
+    .tv-ac{font-family:var(--font-mono);font-size:30px;font-weight:900;color:#0f1f33}
     .tv-level{font-size:16px;color:#7a5206;font-weight:900;text-align:right}
     .tv-count-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:7px}
     .tv-count{border:1px solid #d8e0ea;border-radius:7px;background:#f8fafc;padding:6px}
@@ -77,7 +82,7 @@
     .tv-rfo{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:9px}
     .tv-rfo-head{display:grid;grid-template-columns:38px 1fr 142px;gap:10px;align-items:center}
     .tv-rfo-rank{width:30px;height:30px;border-radius:999px;background:#1e3a5f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900}
-    .tv-rfo-title{font-family:monospace;font-size:25px;font-weight:900;color:#0f1f33}
+    .tv-rfo-title{font-family:var(--font-mono);font-size:25px;font-weight:900;color:#0f1f33}
     .tv-rfo-glance{display:grid;grid-template-columns:92px 1fr 120px;gap:8px;align-items:center;margin-top:4px;font-size:16px;color:#36516f;font-weight:900}
     .tv-rfo-problem{color:#7a5206}
     .tv-rfo-due{color:#1e3a5f}
@@ -117,7 +122,7 @@
     .tv-hero-left-ref{padding:16px 28px 26px;display:flex;flex-direction:column;gap:16px}
     .tv-hero-right-ref{padding:18px 22px 22px;display:flex;flex-direction:column;gap:10px;background:#fafafb;border-left:1px solid #eef0f3}
     .tv-hero-loc-ref{font-size:14px;color:#64748b}
-    .tv-hero-rfo-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:44px;font-weight:800;color:#0f172a;letter-spacing:-.025em;line-height:1}
+    .tv-hero-rfo-ref{font-family:var(--font-mono);font-size:44px;font-weight:800;color:#0f172a;letter-spacing:-.025em;line-height:1}
     .tv-hero-shop-ref{font-size:13px;color:#64748b}
     .tv-hero-note-ref{background:#f9fafb;border:1px solid #eef0f3;border-radius:6px;padding:12px 14px}
     .tv-hero-note-lbl-ref{font-size:10.5px;letter-spacing:.1em;color:#64748b;text-transform:uppercase;font-weight:700;margin-bottom:6px}
@@ -133,16 +138,16 @@
     .tv-risk-ot-ref{border-left:2px solid #dc2626}
     .tv-risk-confirm-ref{border-left:2px solid #64748b}
     .tv-risk-lbl-ref{font-size:10.5px;color:#64748b;letter-spacing:.06em;text-transform:uppercase;font-weight:700;white-space:nowrap}
-    .tv-risk-val-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:18px;font-weight:700;color:#0f172a;margin-top:2px;line-height:1.05;white-space:nowrap}
+    .tv-risk-val-ref{font-family:var(--font-mono);font-size:18px;font-weight:700;color:#0f172a;margin-top:2px;line-height:1.05;white-space:nowrap}
     .tv-hero-reasons-ref{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:6px;margin-top:6px}
     .tv-hero-reason-ref{font-size:11.5px;color:#334155;position:relative;padding-left:11px}
     .tv-hero-reason-ref::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:#d97706}
     .tv-next-ref,.tv-log-ref{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:20px 22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
     .tv-next-lbl-ref,.tv-log-lbl-ref{font-size:10.5px;letter-spacing:.12em;color:#64748b;text-transform:uppercase;font-weight:700}
-    .tv-next-tail-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:30px;font-weight:800;color:#0f172a;margin-top:8px;line-height:1;letter-spacing:-.02em}
+    .tv-next-tail-ref{font-family:var(--font-mono);font-size:30px;font-weight:800;color:#0f172a;margin-top:8px;line-height:1;letter-spacing:-.02em}
     .tv-next-model-ref{font-size:13px;color:#64748b;margin-top:5px}
     .tv-next-divider-ref{height:1px;background:#e5e7eb;margin:16px 0}
-    .tv-next-rfo-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;font-weight:800;color:#0f172a}
+    .tv-next-rfo-ref{font-family:var(--font-mono);font-size:16px;font-weight:800;color:#0f172a}
     .tv-next-rfo-name-ref{font-size:12.5px;color:#64748b;margin-top:3px}
     .tv-next-action-ref{font-size:12px;color:#334155;margin-top:10px}
     .tv-log-ref{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -151,7 +156,7 @@
     .tv-bottom-ref{display:flex;flex-direction:column;gap:8px;padding-top:6px}
     .tv-bottom-track-ref{position:relative;height:4px;background:#f1f2f5;border-radius:2px;overflow:hidden}
     .tv-bottom-fill-ref{position:absolute;left:0;top:0;bottom:0;background:#0f172a;width:18%}
-    .tv-bottom-labels-ref{display:flex;justify-content:space-between;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:#94a3b8;white-space:nowrap}
+    .tv-bottom-labels-ref{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;color:#94a3b8;white-space:nowrap}
     .tv-bottom-labels-ref span:first-child{color:#0f172a;font-weight:800}
     @media(max-width:1450px){
       .tv-summary{grid-template-columns:repeat(3,1fr)}
@@ -177,7 +182,7 @@
       <div>
         <div class="tv-title">Weekly Aircraft Review</div>
         <span class="tv-contract-copy">Meeting Room Display</span>
-        <div class="tv-subtitle">{{ selected_meeting_date }} · Auto-refresh 60s · Risk overview · Aircraft/RFO Risk Agenda</div>
+        <div class="tv-subtitle"><span class="timestamp">{{ selected_meeting_date }}</span> · Auto-refresh <span class="timestamp">60s</span> · Risk overview · Aircraft/RFO Risk Agenda</div>
       </div>
       <div class="tv-view-state"><strong>0/{{ console.open_rfo_count }}</strong> RFOs reviewed</div>
       <span class="tv-contract-copy">View: All Aircraft · Risk-first · Due window 7 days</span>
@@ -195,7 +200,7 @@
       {% for aircraft in console.top_risk_aircraft[:5] %}
       <article class="tv-review-card {% if loop.first %}now{% endif %}">
         <div class="tv-review-label">{% if loop.first %}Now · #1{% else %}Up next · #{{ loop.index }}{% endif %}</div>
-        <div class="tv-review-ac">{{ aircraft.ac_reg }}</div>
+        <div class="tv-review-ac aircraft-reg">{{ aircraft.ac_reg }}</div>
         <div class="tv-review-sub">B777-300ER · {{ aircraft.airline or 'SQ' }} · {{ aircraft.open_rfo_count }} open</div>
         <div class="tv-review-reasons">
           {% for reason in aircraft.risk_reasons[:3] %}<span>{{ reason }}</span>{% endfor %}
@@ -219,14 +224,14 @@
           <div class="tv-hero-grid-ref">
             <div class="tv-hero-left-ref">
               {% if top_rfo %}
-              <div class="tv-hero-loc-ref">{{ top_rfo.ac_reg }} · {{ top_rfo.monument }} · {{ top_rfo.current_shop_label or top_rfo.current_shop }}</div>
-              <div class="tv-hero-rfo-ref">{{ top_rfo.rfo_no }}</div>
+              <div class="tv-hero-loc-ref"><span class="aircraft-reg">{{ top_rfo.ac_reg }}</span> · {{ top_rfo.monument }} · {{ top_rfo.current_shop_label or top_rfo.current_shop }}</div>
+              <div class="tv-hero-rfo-ref rfo-id">{{ top_rfo.rfo_no }}</div>
               <div class="tv-hero-shop-ref">Owner {{ top_rfo.owner_label }} · Tech {{ top_rfo.assigned_technician_summary }}</div>
               <div class="tv-hero-note-ref">
                 <div class="tv-hero-note-lbl-ref">Situation</div>
                 <div class="tv-hero-note-body-ref">
                   {% if top_rfo.issue_category %}{{ top_rfo.issue_category|replace('_', ' ')|title }}: {% endif %}
-                  {{ (top_rfo.issue_detail or 'Requires meeting decision.')|replace('_', ' ')|replace('MATERIAL issue', 'Material issue') }} Deadline {{ top_rfo.effective_deadline_display }}{% if top_rfo.revised_date %}; revised date exists{% endif %}.
+                  {{ (top_rfo.issue_detail or 'Requires meeting decision.')|replace('_', ' ')|replace('MATERIAL issue', 'Material issue') }} Deadline <span class="timestamp">{{ top_rfo.effective_deadline_display }}</span>{% if top_rfo.revised_date %}; revised date exists{% endif %}.
                 </div>
               </div>
               <div class="tv-hero-actions-ref">
@@ -248,10 +253,10 @@
               {% endif %}
             </div>
             <div class="tv-hero-right-ref">
-              <div class="tv-risk-ref tv-risk-due-ref"><div><div class="tv-risk-lbl-ref">Due</div><div class="tv-risk-val-ref">{{ top_rfo.effective_deadline_display if top_rfo else '-' }}</div></div></div>
+              <div class="tv-risk-ref tv-risk-due-ref"><div><div class="tv-risk-lbl-ref">Due</div><div class="tv-risk-val-ref timestamp">{{ top_rfo.effective_deadline_display if top_rfo else '-' }}</div></div></div>
               <div class="tv-risk-ref tv-risk-mh-ref"><div><div class="tv-risk-lbl-ref">MH</div><div class="tv-risk-val-ref">{% if top_rfo %}{{ top_rfo.actual_mh }}/{{ top_rfo.planned_mh }}{% else %}-{% endif %}</div></div></div>
               <div class="tv-risk-ref tv-risk-ot-ref"><div><div class="tv-risk-lbl-ref">OT</div><div class="tv-risk-val-ref">{{ top_rfo.ot_hours if top_rfo else 0 }} h</div></div></div>
-              <div class="tv-risk-ref tv-risk-confirm-ref"><div><div class="tv-risk-lbl-ref">Last update</div><div class="tv-risk-val-ref">{{ top_rfo.last_confirmed if top_rfo else '-' }}</div></div></div>
+              <div class="tv-risk-ref tv-risk-confirm-ref"><div><div class="tv-risk-lbl-ref">Last update</div><div class="tv-risk-val-ref timestamp">{{ top_rfo.last_confirmed if top_rfo else '-' }}</div></div></div>
               <div class="tv-hero-reasons-ref">
                 {% if top_rfo %}
                 {% for reason in top_rfo.risk_reasons[:6] %}<span class="tv-hero-reason-ref">{{ reason }}</span>{% endfor %}
@@ -265,14 +270,14 @@
         <section class="tv-next-ref">
           <div class="tv-next-lbl-ref">Next up</div>
           {% if next_rfo %}
-          <div class="tv-next-tail-ref">{{ next_rfo.ac_reg }}</div>
+          <div class="tv-next-tail-ref aircraft-reg">{{ next_rfo.ac_reg }}</div>
           <div class="tv-next-model-ref">{{ next_rfo.current_shop_label or next_rfo.current_shop }}</div>
           <div class="tv-next-divider-ref"></div>
-          <div class="tv-next-rfo-ref">{{ next_rfo.rfo_no }}</div>
+          <div class="tv-next-rfo-ref rfo-id">{{ next_rfo.rfo_no }}</div>
           <div class="tv-next-rfo-name-ref">{{ next_rfo.monument }}</div>
           <div class="tv-next-action-ref">{{ next_rfo.next_action }}</div>
           {% elif next_aircraft %}
-          <div class="tv-next-tail-ref">{{ next_aircraft.ac_reg }}</div>
+          <div class="tv-next-tail-ref aircraft-reg">{{ next_aircraft.ac_reg }}</div>
           <div class="tv-next-model-ref">{{ next_aircraft.airline or 'Customer not set' }}</div>
           <div class="tv-next-action-ref">{{ next_aircraft.risk_reasons[:2]|join(' · ') }}</div>
           {% else %}
@@ -284,7 +289,7 @@
           <div class="tv-log-list-ref">
             {% set summary_decisions = (console.latest_summary.decisions if console.latest_summary else []) %}
             {% for decision in summary_decisions[:4] %}
-            <div class="tv-log-item-ref"><span>{{ decision.rfo_no or 'RFO' }}</span><strong>{{ decision.decision_type }}</strong></div>
+            <div class="tv-log-item-ref"><span class="rfo-id">{{ decision.rfo_no or 'RFO' }}</span><strong>{{ decision.decision_type }}</strong></div>
             {% else %}
             <div class="tv-log-item-ref">No decisions recorded yet — start of meeting</div>
             {% endfor %}
@@ -312,7 +317,7 @@
           {% for aircraft in console.top_risk_aircraft[:8] %}
           <div>
             <div class="tv-rank-row">
-              <div class="tv-rank-ac">{{ aircraft.ac_reg }}</div>
+              <div class="tv-rank-ac aircraft-reg">{{ aircraft.ac_reg }}</div>
               <div class="tv-bar-track"><div class="risk-score-bar aircraft-risk-ranking-bar" style="width:{{ ((aircraft.risk_score * 100) / top_score)|round(0) }}%"></div></div>
               <div class="tv-rank-score">{{ aircraft.risk_score }}</div>
               <div class="tv-rank-open">{{ aircraft.open_rfo_count }} open</div>
@@ -375,7 +380,7 @@
             <div class="tv-aircraft-row-top">
               <div>
                 <div class="tv-ac-line">
-                  <div class="tv-ac">{{ aircraft.ac_reg }}</div>
+                  <div class="tv-ac aircraft-reg">{{ aircraft.ac_reg }}</div>
                 </div>
                 <div class="tv-level">{{ aircraft.risk_level }}</div>
               </div>
@@ -400,7 +405,7 @@
             <div class="tv-card-rfos">
               {% for rfo in aircraft.rfos[:2] %}
               <div class="nested-rfo-risk-row">
-                <strong>{{ rfo.rfo_no }}</strong>
+                <strong class="rfo-id">{{ rfo.rfo_no }}</strong>
                 <span class="tv-status-badge">{{ rfo.workflow_status_label }}</span>
                 <span>{{ rfo.next_action }}</span>
               </div>
@@ -419,11 +424,11 @@
             <div class="tv-rfo-head">
               <div class="tv-rfo-rank">{{ loop.index }}</div>
               <div>
-                <div class="tv-rfo-title">{{ rfo.ac_reg }} · {{ rfo.rfo_no }}</div>
+                <div class="tv-rfo-title"><span class="aircraft-reg">{{ rfo.ac_reg }}</span> · <span class="rfo-id">{{ rfo.rfo_no }}</span></div>
                 <div class="tv-rfo-glance">
                   <span class="tv-status-badge">{{ rfo.workflow_status_label }}</span>
                   <span class="tv-rfo-problem">{% if rfo.issue_category %}{{ rfo.issue_category }}{% elif rfo.risk_reasons %}{{ rfo.risk_reasons[0] }}{% else %}No issue{% endif %}</span>
-                  <span class="tv-rfo-due">{{ rfo.effective_deadline_display }}{% if rfo.revised_date %} · Revised{% endif %}</span>
+                  <span class="tv-rfo-due timestamp">{{ rfo.effective_deadline_display }}{% if rfo.revised_date %} · Revised{% endif %}</span>
                 </div>
                 <div class="tv-reasons">
                   {% for reason in rfo.risk_reasons[:3] %}<span class="tv-chip hot">{{ reason }}</span>{% endfor %}
@@ -443,7 +448,7 @@
           <h3>Top Risk Item</h3>
           {% if top_rfo %}
           <div class="tv-detail-body">
-            {{ top_rfo.ac_reg }} / {{ top_rfo.rfo_no }} · {{ top_rfo.workflow_status_label }} · {{ top_rfo.effective_deadline_display }}{% if top_rfo.revised_date %} · Revised{% endif %}<br>
+            <span class="aircraft-reg">{{ top_rfo.ac_reg }}</span> / <span class="rfo-id">{{ top_rfo.rfo_no }}</span> · {{ top_rfo.workflow_status_label }} · <span class="timestamp">{{ top_rfo.effective_deadline_display }}{% if top_rfo.revised_date %} · Revised{% endif %}</span><br>
             Next action {{ top_rfo.next_action }}
           </div>
           <div class="tv-reasons">
@@ -458,7 +463,7 @@
     <div class="tv-bottom-ref" aria-label="Meeting progress">
       <div class="tv-bottom-track-ref"><div class="tv-bottom-fill-ref"></div></div>
       <div class="tv-bottom-labels-ref">
-        {% for aircraft in console.top_risk_aircraft[:8] %}<span>{{ aircraft.ac_reg }}</span>{% endfor %}
+        {% for aircraft in console.top_risk_aircraft[:8] %}<span class="aircraft-reg">{{ aircraft.ac_reg }}</span>{% endfor %}
       </div>
     </div>
   </main>

@@ -83,27 +83,8 @@
           <div class="p-4">
             <button type="button" class="btn-outline w-full h-12 text-base flex items-center justify-center"
                     style="color:#b93a3a;border-color:#b93a3a"
-                    onclick="mobLogout(this)">Log out</button>
+                    data-logout-action>Log out</button>
           </div>
-          <script>
-          async function mobLogout(btn) {
-            btn.disabled = true;
-            btn.textContent = 'Logging out\u2026';
-            try {
-              var resp = await fetch('/logout', {
-                method: 'POST',
-                credentials: 'same-origin',
-                redirect: 'manual',
-                headers: {'X-CSRFToken': (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''},
-              });
-              /* 302 with redirect:manual becomes opaqueredirect (type=opaqueredirect, status=0) */
-              window.location.replace('/login');
-            } catch(e) {
-              /* Network error — still navigate away so stale UI is not shown */
-              window.location.replace('/login');
-            }
-          }
-          </script>
         </div>
       </div>
     </div>

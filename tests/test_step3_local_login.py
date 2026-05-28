@@ -5,6 +5,16 @@ from app.config import settings
 
 
 @pytest.mark.asyncio
+async def test_login_defaults_to_local_form(client):
+    resp = await client.get("/login")
+
+    assert resp.status_code == 200
+    assert "Sign in" in resp.text
+    assert "/api/auth/local-login" in resp.text
+    assert "/login/azure" not in resp.text
+
+
+@pytest.mark.asyncio
 async def test_login_keeps_azure_redirect_when_auth_mode_is_azure(client, monkeypatch):
     monkeypatch.setattr(settings, "AUTH_MODE", "azure")
 

@@ -21,11 +21,17 @@
     --mc-warning:#D97706;
     --mc-danger:#DC2626;
     --mc-success:#059669;
+    --mc-danger-bg:#FEF2F2;
+    --mc-danger-border:#FECACA;
+    --mc-warning-bg:#FFFBEB;
+    --mc-warning-border:#FDE68A;
+    --mc-success-bg:#ECFDF5;
+    --mc-success-border:#A7F3D0;
     --mc-plum:#7C3AED;
     --mc-shadow-sm:0 1px 2px rgba(15,23,42,.04);
     --mc-shadow-md:0 2px 8px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
   }
-  .mc-page{height:100%;overflow-y:auto;background:var(--mc-bg);color:var(--mc-ink);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+  .mc-page{height:100%;overflow-y:auto;background:var(--mc-bg);color:var(--mc-ink);font-family:var(--font-sans)}
   .mc-topbar{position:sticky;top:0;z-index:10;background:var(--mc-bg);border-bottom:1px solid var(--mc-border);padding:24px 28px 18px!important}
   .mc-shell{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0;align-items:stretch;background:var(--mc-bg);border-top:1px solid var(--mc-border);min-height:0}
   .mc-left,.mc-right,.mc-section{background:#fff;border:1px solid #d8e0ea;border-radius:8px}
@@ -36,7 +42,7 @@
   .mc-visual-panel{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:9px;min-height:0}
   .mc-visual-panel h2{font-size:13px;font-weight:800;color:#0f1f33;margin-bottom:6px}
   .mc-rank-row{display:grid;grid-template-columns:72px 1fr 38px;gap:7px;align-items:center;margin-bottom:5px}
-  .mc-rank-ac{font-family:monospace;font-size:16px;font-weight:900}
+  .mc-rank-ac{font-family:var(--font-mono);font-size:16px;font-weight:900}
   .mc-bar-track{height:16px;border-radius:7px;background:#eef2f7;overflow:hidden;border:1px solid #d8e0ea}
   .aircraft-risk-ranking-bar{height:100%;border-radius:7px;background:linear-gradient(90deg,#c8850a,#f2d88a)}
   .rfo-status-distribution-bar{height:22px;border-radius:8px;background:#eef2f7;display:flex;overflow:hidden;border:1px solid #d8e0ea}
@@ -59,7 +65,7 @@
   .mc-risk-dot.critical::before,.mc-risk-dot.high::before{background:#c8850a}
   .mc-risk-dot.normal{color:#2d7a4f}
   .mc-risk-dot.normal::before{background:#2d7a4f}
-  .mc-aircraft-strip-ac{font-family:monospace;font-size:17px;font-weight:900;color:#0f1f33;line-height:1.1}
+  .mc-aircraft-strip-ac{font-family:var(--font-mono);font-size:17px;font-weight:900;color:#0f1f33;line-height:1.1}
   .mc-aircraft-strip-model{font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mc-aircraft-strip-bar{height:4px;background:#eef2f7;border-radius:999px;overflow:hidden;display:flex;margin-top:7px}
   .mc-aircraft-strip-foot{font-size:10px;color:#64748b;margin-top:5px;font-weight:700}
@@ -146,8 +152,8 @@
   .mc-dot-line span{position:relative;padding-left:12px}
   .mc-dot-line span::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:999px;background:var(--mc-warning)}
   .mc-dot-line .critical::before{background:var(--mc-danger)}
-  .mc-dot-line .high::before{background:var(--mc-warning)}
-  .mc-dot-line .medium::before{background:var(--mc-info)}
+  .mc-dot-line .high::before{background:var(--mc-danger)}
+  .mc-dot-line .medium::before{background:var(--mc-warning)}
   .mc-dot-line .normal::before{background:var(--mc-success)}
   .mc-ac-metrics{display:flex;flex-direction:column;gap:8px;min-width:0}
   .mc-card-head .mc-chip{border:0;background:transparent;padding:0;min-height:0;color:var(--mc-ink-3);font-size:12px;font-weight:600}
@@ -183,7 +189,7 @@
   .mc-ref-band-tail{margin-left:auto;font-size:12px;color:var(--mc-ink-3)}
   .mc-ref-detail-body{padding:22px 26px 26px;display:flex;flex-direction:column;gap:24px}
   .mc-ref-detail-cols{display:grid;grid-template-columns:220px 1fr;gap:38px}
-  .mc-ref-detail-rfo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:700;color:var(--mc-ink);line-height:1.05;margin-top:4px}
+  .mc-ref-detail-rfo{font-family:var(--font-mono);font-size:22px;font-weight:700;color:var(--mc-ink);line-height:1.05;margin-top:4px}
   .mc-ref-detail-name{font-size:13px;color:var(--mc-ink-3);margin-top:4px}
   .mc-ref-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px}
   .mc-ref-kv{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -208,7 +214,7 @@
   .mc-dec-tab{border:0;border-right:1px solid var(--mc-border-soft);background:var(--mc-surface);padding:10px 8px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;cursor:pointer}
   .mc-dec-tab:last-child{border-right:0}
   .mc-dec-tab.active{background:var(--mc-ink)}
-  .mc-dec-tab-num{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:var(--mc-ink-4)}
+  .mc-dec-tab-num{font-family:var(--font-mono);font-size:10px;color:var(--mc-ink-4)}
   .mc-dec-tab-lbl{font-size:11.5px;font-weight:700;color:var(--mc-ink-2)}
   .mc-dec-tab.active .mc-dec-tab-num,.mc-dec-tab.active .mc-dec-tab-lbl{color:#fff}
   .mc-dec-actions{padding:14px 16px 16px}
@@ -241,16 +247,17 @@
      structure. Legacy mc-* fragments below remain only for off-screen contracts. */
   .cs-root{
     display:grid;
-    grid-template-rows:auto auto 1fr auto;
+    grid-template-rows:auto auto minmax(0,1fr) auto;
     height:100%;
     min-height:0;
     background:var(--mc-bg);
     color:var(--mc-ink);
     overflow:hidden;
-    font-family:Inter,ui-sans-serif,system-ui,sans-serif;
+    position:relative;
+    font-family:var(--font-sans);
   }
   .cs-screen{display:contents}
-  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+  .mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
   .caps{text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;font-weight:600;color:var(--mc-ink-3)}
   .btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;border:1px solid var(--mc-border-strong);border-radius:6px;background:var(--mc-surface);padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--mc-ink);cursor:pointer;white-space:nowrap}
   .btn:hover{background:var(--mc-surface-2);border-color:var(--mc-ink-4)}
@@ -288,8 +295,8 @@
   .cs-live-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid #FECACA;border-radius:999px;background:#FEF2F2;color:var(--mc-danger);padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:.06em}
   .cs-live-dot{width:6px;height:6px;border-radius:50%;background:var(--mc-danger)}
   .cs-mh-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
-  .cs-mh-tvtoggle{display:flex;align-items:center;gap:8px;padding-right:10px;margin-right:2px;border-right:1px solid var(--mc-border);white-space:nowrap}
-  .cs-mh-tvtoggle-lbl{font-size:11px;color:var(--mc-ink-3);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+  .cs-mh-tv-actions{display:flex;align-items:center;gap:8px;padding-right:10px;margin-right:2px;border-right:1px solid var(--mc-border);white-space:nowrap}
+  .cs-mh-tv-actions-lbl{font-size:11px;color:var(--mc-ink-3);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
   .cs-seg{display:inline-flex;height:28px;border:1px solid var(--mc-border-strong);border-radius:6px;overflow:hidden;background:var(--mc-surface)}
   .cs-seg-btn{padding:0 11px;border:0;background:transparent;color:var(--mc-ink-3);font:inherit;font-size:12px;cursor:pointer}
   .cs-seg-btn:hover{background:var(--mc-surface-2);color:var(--mc-ink)}
@@ -302,23 +309,39 @@
   .cs-strip-card:hover{background:var(--mc-surface-2);border-color:var(--mc-border-strong)}
   .cs-strip-card.current{border-color:var(--mc-ink);box-shadow:0 0 0 1px var(--mc-ink) inset}
   .cs-strip-card.done{opacity:.5}
+  .cs-strip-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:6px 6px 0 0;background:var(--mc-border-strong);opacity:0}
+  .cs-strip-card.risk-critical{background:var(--mc-danger-bg);border-color:var(--mc-danger-border)}
+  .cs-strip-card.risk-critical::before,.cs-strip-card.risk-high::before{background:var(--mc-danger);opacity:1}
+  .cs-strip-card.risk-watch::before,.cs-strip-card.risk-medium::before{background:var(--mc-warning);opacity:1}
+  .cs-strip-card.risk-normal::before{background:var(--mc-success);opacity:1}
+  .cs-strip-card.current{border-color:var(--mc-ink);box-shadow:0 0 0 1px var(--mc-ink) inset}
   .cs-strip-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
   .cs-strip-idx{font-size:10.5px;color:var(--mc-ink-4);font-weight:600}
   .cs-strip-risk{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--mc-ink-3);text-transform:lowercase}
   .cs-strip-risk::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mc-ink-4)}
   .cs-strip-risk.risk-critical{color:var(--mc-danger)}
   .cs-strip-risk.risk-critical::before{background:var(--mc-danger)}
-  .cs-strip-risk.risk-high{color:var(--mc-warning)}
-  .cs-strip-risk.risk-high::before{background:var(--mc-warning)}
-  .cs-strip-risk.risk-medium{color:var(--mc-info)}
-  .cs-strip-risk.risk-medium::before{background:var(--mc-info)}
+  .cs-strip-risk.risk-high{color:var(--mc-danger)}
+  .cs-strip-risk.risk-high::before{background:var(--mc-danger)}
+  .cs-strip-risk.risk-medium,.cs-strip-risk.risk-watch{color:var(--mc-warning)}
+  .cs-strip-risk.risk-medium::before,.cs-strip-risk.risk-watch::before{background:var(--mc-warning)}
   .cs-strip-risk.risk-normal{color:var(--mc-success)}
   .cs-strip-risk.risk-normal::before{background:var(--mc-success)}
+  .cs-status-pill{display:inline-flex;align-items:center;gap:5px;border:1px solid transparent;border-radius:4px;padding:4px 8px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1;white-space:nowrap}
+  .cs-status-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px}
+  .cs-status-pill.critical{background:var(--mc-danger);border-color:var(--mc-danger);color:#fff}
+  .cs-status-pill.critical .cs-status-dot{background:#fff}
+  .cs-status-pill.high{background:#fff;border-color:var(--mc-danger);color:var(--mc-danger)}
+  .cs-status-pill.high .cs-status-dot{background:var(--mc-danger)}
+  .cs-status-pill.watch,.cs-status-pill.medium{background:var(--mc-warning-bg);border-color:var(--mc-warning-border);color:var(--mc-warning)}
+  .cs-status-pill.watch .cs-status-dot,.cs-status-pill.medium .cs-status-dot{background:var(--mc-warning)}
+  .cs-status-pill.normal{background:var(--mc-success-bg);border-color:var(--mc-success-border);color:var(--mc-success)}
+  .cs-status-pill.normal .cs-status-dot{background:var(--mc-success)}
   .cs-strip-tail{font-size:17px;font-weight:700;color:var(--mc-ink);white-space:nowrap;line-height:1.1}
   .cs-strip-model{font-size:11.5px;color:var(--mc-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cs-strip-bar{display:flex;height:3px;background:var(--mc-sunk);border-radius:2px;overflow:hidden;margin-top:8px}
   .cs-strip-foot{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--mc-ink-3);margin-top:5px}
-  .cs-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0;overflow:hidden}
+  .cs-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0;overflow:hidden;position:relative}
   .cs-main{padding:18px 28px 24px;display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto}
   .cs-main>*{flex-shrink:0}
   .cs-main section[data-testid="aircraft-risk-board"]>.flex:first-child{display:none}
@@ -327,9 +350,10 @@
   .cs-aircraft-stack{display:flex;flex-direction:column;gap:16px}
   .cs-ac-head{background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:8px;padding:20px 22px;display:grid;grid-template-columns:1fr 220px auto;gap:20px;align-items:flex-start;position:relative;box-shadow:var(--mc-shadow-sm)}
   .cs-ac-head::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;border-radius:0 1px 1px 0;background:var(--mc-border-strong)}
+  .cs-ac-head.risk-critical{background:var(--mc-danger-bg);border-color:var(--mc-danger-border)}
   .cs-ac-head.risk-critical::before{background:var(--mc-danger)}
-  .cs-ac-head.risk-high::before{background:var(--mc-warning)}
-  .cs-ac-head.risk-medium::before{background:var(--mc-info)}
+  .cs-ac-head.risk-high::before{background:var(--mc-danger)}
+  .cs-ac-head.risk-medium::before,.cs-ac-head.risk-watch::before{background:var(--mc-warning)}
   .cs-ac-head.risk-normal::before{background:var(--mc-success)}
   .cs-ac-tag{color:var(--mc-ink-3);font-size:11px}
   .cs-ac-tail-row{display:flex;align-items:baseline;gap:14px;margin-top:6px;min-width:0}
@@ -339,20 +363,20 @@
   .cs-ac-risk-score::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mc-ink-4)}
   .cs-ac-risk-score.risk-critical{color:var(--mc-danger)}
   .cs-ac-risk-score.risk-critical::before{background:var(--mc-danger)}
-  .cs-ac-risk-score.risk-high{color:var(--mc-warning)}
-  .cs-ac-risk-score.risk-high::before{background:var(--mc-warning)}
-  .cs-ac-risk-score.risk-medium{color:var(--mc-info)}
-  .cs-ac-risk-score.risk-medium::before{background:var(--mc-info)}
+  .cs-ac-risk-score.risk-high{color:var(--mc-danger)}
+  .cs-ac-risk-score.risk-high::before{background:var(--mc-danger)}
+  .cs-ac-risk-score.risk-medium,.cs-ac-risk-score.risk-watch{color:var(--mc-warning)}
+  .cs-ac-risk-score.risk-medium::before,.cs-ac-risk-score.risk-watch::before{background:var(--mc-warning)}
   .cs-ac-risk-score.risk-normal{color:var(--mc-success)}
   .cs-ac-risk-score.risk-normal::before{background:var(--mc-success)}
   .cs-ac-status-line{margin-top:14px}
   .cs-ac-status-line .dot-chip{font-size:12px;text-transform:lowercase}
   .cs-ac-status-line .risk-critical{color:var(--mc-danger)}
   .cs-ac-status-line .risk-critical::before{background:var(--mc-danger)}
-  .cs-ac-status-line .risk-high{color:var(--mc-warning)}
-  .cs-ac-status-line .risk-high::before{background:var(--mc-warning)}
-  .cs-ac-status-line .risk-medium{color:var(--mc-info)}
-  .cs-ac-status-line .risk-medium::before{background:var(--mc-info)}
+  .cs-ac-status-line .risk-high{color:var(--mc-danger)}
+  .cs-ac-status-line .risk-high::before{background:var(--mc-danger)}
+  .cs-ac-status-line .risk-medium,.cs-ac-status-line .risk-watch{color:var(--mc-warning)}
+  .cs-ac-status-line .risk-medium::before,.cs-ac-status-line .risk-watch::before{background:var(--mc-warning)}
   .cs-ac-status-line .risk-normal{color:var(--mc-success)}
   .cs-ac-status-line .risk-normal::before{background:var(--mc-success)}
   .cs-ac-reasons{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:9px}
@@ -430,14 +454,15 @@
   .cs-dec-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px dashed var(--mc-border)}
   .cs-dec-skip{padding:5px 10px;font-size:11.5px;color:var(--mc-ink-2)}
   .cs-dec-hint{font-size:10.5px;color:var(--mc-ink-3);line-height:1.3;flex:1;text-align:right}
-  .cs-side-tabs{flex:1;display:flex;flex-direction:column;min-height:0}
+  .cs-side-tabs{flex:0 0 auto;display:flex;flex-direction:column;min-height:0}
   .cs-side-tabs-bar{display:flex;border-bottom:1px solid var(--mc-border);background:var(--mc-surface);padding:0 8px;gap:2px}
   .cs-side-tab{padding:10px 12px;background:transparent;border:0;border-bottom:2px solid transparent;font:inherit;font-size:12px;color:var(--mc-ink-3);cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-bottom:-1px}
   .cs-side-tab:hover{color:var(--mc-ink)}
   .cs-side-tab.active{color:var(--mc-ink);font-weight:700;border-bottom-color:var(--mc-ink)}
   .cs-side-tab-ct{font-size:10.5px;background:var(--mc-surface-2);border:1px solid var(--mc-border);border-radius:999px;padding:0 6px;color:var(--mc-ink-3);line-height:1.45}
   .cs-side-tab.active .cs-side-tab-ct{background:var(--mc-ink);border-color:var(--mc-ink);color:#fff}
-  .cs-side-tab-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .cs-side-tab-body{display:block;min-height:0;overflow:visible}
+  .cs-side-tab-body>[data-side-tab-panel]{min-height:0}
   .cs-notes-form{padding:12px 16px;border-bottom:1px solid var(--mc-border-soft);display:flex;flex-direction:column;gap:7px}
   .cs-notes-form textarea{width:100%;resize:vertical;padding:8px 11px;border:1px solid var(--mc-border-strong);border-radius:6px;font:inherit;font-size:13px;background:var(--mc-surface);color:var(--mc-ink)}
   .cs-notes-meta{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
@@ -466,12 +491,40 @@
   .cs-tv-pv-bar{display:flex;align-items:center;gap:8px;padding:7px 14px;background:var(--mc-ink);color:rgba(255,255,255,.7);font-size:11px}
   .cs-tv-pv-bar .btn{margin-left:auto;color:#fff;background:transparent;border-color:rgba(255,255,255,.2)}
   .cs-tv-pv-frame{min-height:211px;overflow:hidden;background:var(--mc-bg)}
+  .cs-tv-pip{position:fixed;left:auto;top:auto;right:18px;bottom:58px;width:320px;height:180px;background:#05070a;border:1px solid rgba(15,31,51,.28);border-radius:8px;box-shadow:0 18px 44px rgba(15,31,51,.32);z-index:230;overflow:hidden;color:#fff}
+  .cs-tv-pip[hidden]{display:none}
+  .cs-tv-pip.under-modal{z-index:90}
+  .cs-tv-pip.is-large{width:380px;height:214px}
+  .cs-tv-pip.is-minimized{width:160px;height:90px}
+  .cs-tv-pip-bar{position:absolute;top:0;left:0;right:0;height:28px;z-index:2;display:flex;align-items:center;gap:6px;padding:0 6px 0 9px;background:rgba(15,31,51,.86);backdrop-filter:blur(4px);cursor:grab;user-select:none}
+  .cs-tv-pip-bar:active{cursor:grabbing}
+  .cs-tv-pip-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.84)}
+  .cs-tv-pip-btn{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.22);border-radius:4px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:13px;line-height:1;cursor:pointer}
+  .cs-tv-pip-btn:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.38)}
+  .cs-tv-pip-body{position:absolute;inset:0;background:#f7f8fa;overflow:hidden}
+  .cs-tv-pip-body::after{content:"Double-click to resize";position:absolute;right:7px;bottom:6px;padding:2px 5px;border-radius:4px;background:rgba(15,31,51,.68);color:rgba(255,255,255,.82);font-size:9.5px;pointer-events:none}
+  .cs-tv-pip.is-minimized .cs-tv-pip-body::after{content:""}
+  .cs-tv-pip-frame{position:absolute;left:0;top:0;width:1600px;height:900px;border:0;transform-origin:top left;pointer-events:none;background:#f7f8fa}
   .cs-meta{display:flex;align-items:center;gap:22px;padding:9px 28px;background:var(--mc-surface);border-top:1px solid var(--mc-border);font-size:12px}
   .cs-meta-progress{display:flex;align-items:center;gap:10px;flex:0 1 380px}
   .cs-meta-keys{display:flex;gap:18px;flex-wrap:wrap;color:var(--mc-ink-3);font-size:11.5px;margin-left:auto}
   .cs-meta-keys span{display:inline-flex;align-items:center;gap:5px}
   .cs-kbd-hint kbd,.cs-meta kbd{border:1px solid var(--mc-border-strong);border-bottom-width:2px;border-radius:4px;background:var(--mc-surface);padding:1px 5px;font-size:10px;color:var(--mc-ink-2)}
-  @media(max-width:1280px){
+  .cs-root>.mc-lower{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+  @media(max-width:1360px) and (min-width:1101px){
+    .cs-main{padding:14px 18px 20px;gap:13px}
+    .cs-side{padding:14px}
+    .cs-ac-head{grid-template-columns:minmax(0,1fr) 184px auto;gap:14px;padding:16px 18px}
+    .cs-ac-head-r{min-width:184px}
+    .cs-ac-tail{font-size:24px}
+    .cs-ac-model{font-size:12px}
+    .cs-rfo-item{grid-template-columns:minmax(142px,.9fr) minmax(0,1fr) minmax(108px,.32fr);gap:10px;padding:11px 14px}
+    .cs-rfo-action{min-width:108px}
+    .cs-detail-cols{grid-template-columns:176px 1fr;gap:20px}
+    .cs-detail-body{padding:14px 18px 18px;gap:15px}
+    .cs-detail-meta{gap:12px 16px}
+  }
+  @media(max-width:1100px){
     .cs-grid{grid-template-columns:1fr}
     .cs-side{border-left:0;border-top:1px solid var(--mc-border)}
     .cs-ac-head{grid-template-columns:1fr}
@@ -516,10 +569,10 @@
         <span>Aircraft-first agenda</span>
         <span>Decision context visible</span>
         <span>Risk-ordered</span>
-        <span>{{ selected_meeting_date }}</span>
+        <span class="timestamp">{{ selected_meeting_date }}</span>
         <span>{{ current_user.display_name or 'Meeting user' }}</span>
         {% if active %}
-        <span>Session #{{ active.id }} active</span>
+        <span>Session <span class="mono">#{{ active.id }}</span> active</span>
         <span class="cs-live-pill"><span class="cs-live-dot"></span> LIVE</span>
         {% else %}
         <span>No open session</span>
@@ -527,15 +580,12 @@
       </div>
     </div>
     <div class="cs-mh-right">
-      <div class="cs-mh-tvtoggle" aria-label="TV display mode">
-        <span class="cs-mh-tvtoggle-lbl">TV display</span>
-        <div class="cs-seg" data-tv-display-toggle>
-          <button class="cs-seg-btn" type="button" data-tv-mode-option="inline" onclick="setMeetingTvMode('inline')">Inline</button>
-          <button class="cs-seg-btn active" type="button" data-tv-mode-option="popup" onclick="setMeetingTvMode('popup')">Pop-out</button>
-        </div>
+      <div class="cs-mh-tv-actions" aria-label="TV display actions">
+        <span class="cs-mh-tv-actions-lbl">TV display</span>
+        <button class="btn sm" type="button" data-meeting-action="tv-preview" onclick="openMeetingTvPip()">Preview TV</button>
+        <button class="btn sm" type="button" data-meeting-action="tv" onclick="openMeetingTvWindow()">Open TV display</button>
       </div>
       {% if active %}
-      <button class="btn" type="button" data-meeting-action="tv" onclick="openMeetingTv()">Reopen TV</button>
       <button class="btn primary" type="button" data-meeting-action="close" onclick="closeMeeting()">Close Meeting</button>
       {% else %}
       <button class="btn primary" type="button" data-meeting-action="start" onclick="startMeeting()">Start Meeting</button>
@@ -554,12 +604,14 @@
       </div>
       <div class="cs-strip-row scroll">
         {% for aircraft in console.top_risk_aircraft[:6] %}
-        <button class="cs-strip-card {% if loop.first %}current{% endif %}" type="button" data-aircraft-strip-index="{{ loop.index0 }}" onclick="selectMeetingAircraft({{ loop.index0 }})">
+        {% set aircraft_status_key = 'watch' if aircraft.risk_level|lower == 'medium' else aircraft.risk_level|lower %}
+        {% set aircraft_status_label = 'Watch' if aircraft.risk_level|lower == 'medium' else aircraft.risk_level %}
+        <button class="cs-strip-card risk-{{ aircraft_status_key }} {% if loop.first %}current{% endif %}" type="button" data-aircraft-strip-index="{{ loop.index0 }}" onclick="selectMeetingAircraft({{ loop.index0 }})">
           <div class="cs-strip-card-top">
             <span class="cs-strip-idx mono">#{{ loop.index }}</span>
-            <span class="cs-strip-risk risk-{{ aircraft.risk_level|lower }}">{{ aircraft.risk_level }}</span>
+            <span class="cs-status-pill {{ aircraft_status_key }}"><span class="cs-status-dot"></span>{{ aircraft_status_label }}</span>
           </div>
-          <div class="cs-strip-tail mono">{{ aircraft.ac_reg }}</div>
+          <div class="cs-strip-tail aircraft-reg mono">{{ aircraft.ac_reg }}</div>
           <div class="cs-strip-model">B777-300ER · {{ aircraft.airline or 'SQ' }}</div>
           <div class="cs-strip-bar" data-rfo-status-distribution aria-label="RFO status distribution">
             {% for segment in aircraft.rfo_status_distribution %}
@@ -577,7 +629,7 @@
         <h2>Top Risk Aircraft</h2>
         {% for aircraft in console.top_risk_aircraft[:4] %}
         <div class="mc-rank-row">
-          <div class="mc-rank-ac">{{ aircraft.ac_reg }}</div>
+          <div class="mc-rank-ac aircraft-reg">{{ aircraft.ac_reg }}</div>
           <div class="mc-bar-track"><div class="aircraft-risk-ranking-bar" style="width:{{ ((aircraft.risk_score * 100) / (console.max_aircraft_risk_score or 1))|round(0) }}%"></div></div>
           <div class="text-xs font-bold text-gold-600">{{ aircraft.risk_score }}</div>
         </div>
@@ -639,16 +691,18 @@
           </div>
           <div class="cs-aircraft-flow">
             {% for aircraft in console.aircraft_agenda %}
+            {% set aircraft_status_key = 'watch' if aircraft.risk_level|lower == 'medium' else aircraft.risk_level|lower %}
+            {% set aircraft_status_label = 'Watch' if aircraft.risk_level|lower == 'medium' else aircraft.risk_level %}
             <article class="cs-aircraft-stack aircraft-compact-risk-card {% if loop.first %}current-aircraft{% endif %}" data-aircraft-agenda-card data-aircraft-index="{{ loop.index0 }}" data-aircraft-risk-score="{{ aircraft.risk_score }}" data-aircraft-risk-reasons="{{ aircraft.risk_reasons|join(', ') }}">
-              <div class="cs-ac-head risk-{{ aircraft.risk_level|lower }}">
+              <div class="cs-ac-head risk-{{ aircraft_status_key }}">
                 <div class="cs-ac-head-l">
                   <div class="cs-ac-tag caps">Aircraft {{ loop.index }} of {{ console.aircraft_agenda|length }}</div>
                   <div class="cs-ac-tail-row">
-                    <span class="cs-ac-tail mono">{{ aircraft.ac_reg }}</span>
+                    <span class="cs-ac-tail aircraft-reg mono">{{ aircraft.ac_reg }}</span>
                     <span class="cs-ac-model">B777-300ER · {{ aircraft.airline or 'SQ' }}</span>
                   </div>
                   <div class="cs-ac-status-line">
-                    <span class="dot-chip risk-{{ aircraft.risk_level|lower }}">{{ aircraft.risk_level|lower }}</span>
+                    <span class="cs-status-pill {{ aircraft_status_key }}"><span class="cs-status-dot"></span>{{ aircraft_status_label }}</span>
                   </div>
                   <div class="cs-ac-reasons">
                     {% for reason in aircraft.risk_reasons[:3] %}
@@ -683,7 +737,7 @@
                   <div class="cs-rfo-id-col">
                     <div class="cs-rfo-id-line">
                       <span class="cs-rfo-prio mono">P{{ loop.index }}</span>
-                      <span class="cs-rfo-id mono">{{ rfo.rfo_no }}</span>
+                      <span class="cs-rfo-id rfo-id mono">{{ rfo.rfo_no }}</span>
                     </div>
                     <span class="cs-rfo-name">{{ rfo.monument }}</span>
                   </div>
@@ -715,7 +769,7 @@
             <div class="cs-detail-cols">
               <div>
                 <div class="caps">RFO</div>
-                <div class="cs-detail-rfo mono" data-ref-selected-title>{% if focus %}{{ focus.rfo_no }}{% else %}Select RFO{% endif %}</div>
+                <div class="cs-detail-rfo rfo-id mono" data-ref-selected-title>{% if focus %}{{ focus.rfo_no }}{% else %}Select RFO{% endif %}</div>
                 <div class="cs-detail-rfo-name" data-ref-selected-monument>{{ focus.monument if focus else 'Select an agenda row' }}</div>
               </div>
               <div class="cs-detail-meta">
@@ -723,8 +777,8 @@
                 <div class="cs-kv"><span class="caps">Owner</span><span class="cs-kv-v" data-ref-selected-owner>{{ focus.owner_label if focus else '-' }}</span></div>
                 <div class="cs-kv"><span class="caps">Technician</span><span class="cs-kv-v" data-ref-selected-technician>{{ focus.assigned_technician_summary if focus else '-' }}</span></div>
                 <div class="cs-kv"><span class="caps">Status</span><span class="cs-kv-v" data-ref-selected-status>{{ focus.workflow_status_label if focus else '-' }}</span></div>
-                <div class="cs-kv"><span class="caps">Deadline</span><span class="cs-kv-v" data-ref-selected-deadline>{{ focus.effective_deadline_display if focus else '-' }}</span></div>
-                <div class="cs-kv"><span class="caps">Revised</span><span class="cs-kv-v" data-ref-selected-revised>{{ focus.revised_date_display or '-' if focus else '-' }}</span></div>
+                <div class="cs-kv"><span class="caps">Deadline</span><span class="cs-kv-v timestamp" data-ref-selected-deadline>{{ focus.effective_deadline_display if focus else '-' }}</span></div>
+                <div class="cs-kv"><span class="caps">Revised</span><span class="cs-kv-v timestamp" data-ref-selected-revised>{{ focus.revised_date_display or '-' if focus else '-' }}</span></div>
               </div>
             </div>
             <div class="cs-detail-note">
@@ -761,9 +815,9 @@
             <div class="mc-detail"><span class="text-surf-400">Workflow status</span><div id="selected-status">{{ focus.workflow_status_label if focus else '-' }}</div></div>
             <div class="mc-detail"><span class="text-surf-400">Owner</span><div id="selected-owner">{{ focus.owner_label if focus else '-' }}</div></div>
             <div class="mc-detail"><span class="text-surf-400">Assigned technician</span><div id="selected-technician">{{ focus.assigned_technician_summary if focus else '-' }}</div></div>
-            <div class="mc-detail"><span class="text-surf-400">Effective deadline</span><div id="selected-deadline">{{ focus.effective_deadline_display if focus else '-' }}</div></div>
-            <div class="mc-detail"><span class="text-surf-400">Revised date</span><div id="selected-revised">{{ focus.revised_date_display or '-' if focus else '-' }}</div></div>
-            <div class="mc-detail"><span class="text-surf-400">Last confirmed</span><div id="selected-last-confirmed">{{ focus.last_confirmed if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Effective deadline</span><div class="timestamp" id="selected-deadline">{{ focus.effective_deadline_display if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Revised date</span><div class="timestamp" id="selected-revised">{{ focus.revised_date_display or '-' if focus else '-' }}</div></div>
+            <div class="mc-detail"><span class="text-surf-400">Last confirmed</span><div class="timestamp" id="selected-last-confirmed">{{ focus.last_confirmed if focus else '-' }}</div></div>
             <div class="mc-detail"><span class="text-surf-400">Transfer</span><div id="selected-transfer">{% if focus and focus.has_pending_transfer %}Pending transfer{% else %}No pending transfer{% endif %}</div></div>
           </div>
           <div class="mt-3">
@@ -787,7 +841,7 @@
         <section class="cs-panel cs-panel-decision" aria-label="Decision Panel" data-decision-panel-attached data-testid="selected-rfo-decision-panel">
           <div class="cs-panel-head">
             <span class="caps">Decision Panel · Add Decision</span>
-            <span class="cs-panel-sub mono" data-decision-panel-rfo>{% if focus %}{{ focus.rfo_no }}{% else %}Select RFO{% endif %}</span>
+            <span class="cs-panel-sub rfo-id mono" data-decision-panel-rfo>{% if focus %}{{ focus.rfo_no }}{% else %}Select RFO{% endif %}</span>
           </div>
           <div class="cs-dec-tabs" role="tablist" aria-label="Decision types">
             <button class="cs-dec-tab active" type="button" data-decision-tab="TRANSFER_REQUEST" onclick="setDecisionType('TRANSFER_REQUEST')"><span class="cs-dec-tab-num mono">1</span><span class="cs-dec-tab-lbl">Transfer</span><span class="cs-dec-tab-dot"></span></button>
@@ -844,9 +898,9 @@
         <section class="cs-panel cs-side-tabs" aria-label="Notes and decision log">
           <div class="cs-side-tabs-bar" role="tablist">
             <button class="cs-side-tab active" type="button" data-side-tab-button="notes" onclick="setMeetingSideTab('notes')">Notes <span class="cs-side-tab-ct mono" data-note-count>0</span></button>
-            <button class="cs-side-tab" type="button" data-side-tab-button="actions" onclick="setMeetingSideTab('actions')">Action Items <span class="cs-side-tab-ct mono" data-action-count>{{ console.action_items|length }}</span></button>
-            <button class="cs-side-tab" type="button" data-side-tab-button="log" onclick="setMeetingSideTab('log')">Decision log <span class="cs-side-tab-ct mono" data-log-count>0</span></button>
-            <button class="cs-side-tab" type="button" data-side-tab-button="tv" onclick="setMeetingSideTab('tv')">TV preview</button>
+            <button class="cs-side-tab" type="button" data-side-tab-button="actions" onclick="setMeetingSideTab('actions')">Actions <span class="cs-side-tab-ct mono" data-action-count>{{ console.action_items|length }}</span></button>
+            <button class="cs-side-tab" type="button" data-side-tab-button="log" onclick="setMeetingSideTab('log')">Log <span class="cs-side-tab-ct mono" data-log-count>0</span></button>
+            <button class="cs-side-tab mc-contract-copy" type="button" data-side-tab-button="tv" onclick="setMeetingSideTab('tv')">TV preview</button>
           </div>
           <div class="cs-side-tab-body">
             <div data-side-tab-panel="notes">
@@ -886,8 +940,8 @@
                   {% for item in console.action_items %}
                   <div class="cs-action-item" data-server-action-item>
                     <div class="cs-action-item-title">{{ item.title }}</div>
-                    <div class="cs-action-item-meta">Owner: {{ item.owner_name }} · Due: {{ item.due_date or '-' }}</div>
-                    <div class="cs-action-item-meta">Related: {{ item.rfo_no }}</div>
+                    <div class="cs-action-item-meta">Owner: {{ item.owner_name }} · Due: <span class="timestamp">{{ item.due_date or '-' }}</span></div>
+                    <div class="cs-action-item-meta">Related: <span class="rfo-id">{{ item.rfo_no }}</span></div>
                   </div>
                   {% else %}
                   <div class="cs-notes-empty" data-no-server-actions>No open meeting action items.</div>
@@ -914,20 +968,30 @@
                 <div class="cs-notes-empty">No decisions yet - click any quick action to log one</div>
               </div>
             </div>
-            <div data-side-tab-panel="tv" hidden>
+            <div class="mc-contract-copy" data-side-tab-panel="tv" hidden aria-hidden="true">
               <div class="cs-tv-pv">
                 <div class="cs-tv-pv-bar">
                   <span>TV broadcast preview</span>
-                  <button class="btn sm" type="button" onclick="openMeetingTv()">Open TV display</button>
+                  <button class="btn sm" type="button" onclick="openMeetingTvWindow()">Open TV display</button>
                 </div>
                 <div class="cs-tv-pv-frame">
-                  <div class="cs-note-item">Use Pop-out to open the room display, or Inline to keep a preview workflow inside this console.</div>
+                  <div class="cs-note-item">Use Open TV display for the room display, or Preview TV to keep a PiP preview workflow inside this console.</div>
                 </div>
               </div>
             </div>
           </div>
         </section>
       </aside>
+    </div>
+
+    <div class="cs-tv-pip" data-tv-pip hidden aria-label="Meeting TV preview">
+      <div class="cs-tv-pip-bar" data-tv-pip-drag>
+        <span class="cs-tv-pip-title">TV preview</span>
+        <button class="cs-tv-pip-btn" type="button" title="Minimize TV preview" onclick="toggleMeetingTvPipMinimized()">─</button>
+        <button class="cs-tv-pip-btn" type="button" title="Open TV display" onclick="popOutMeetingTvPip()">⤢</button>
+        <button class="cs-tv-pip-btn" type="button" title="Close TV preview" onclick="closeMeetingTvPip()">✕</button>
+      </div>
+      <div class="cs-tv-pip-body" data-tv-pip-body ondblclick="toggleMeetingTvPipSize()"></div>
     </div>
 
     <div class="cs-meta">
@@ -953,7 +1017,7 @@
           {% for item in console.action_items %}
           <div class="rounded-lg border border-surf-200 bg-surf-50 p-3 text-sm">
             <div class="font-semibold text-navy-900">{{ item.title }}</div>
-            <div class="text-xs text-surf-500">{{ item.owner_name }} · {{ item.rfo_no }} · due {{ item.due_date or '-' }}</div>
+            <div class="text-xs text-surf-500">{{ item.owner_name }} · <span class="rfo-id">{{ item.rfo_no }}</span> · due <span class="timestamp">{{ item.due_date or '-' }}</span></div>
           </div>
           {% else %}
           <div class="rounded-lg border border-dashed border-surf-300 bg-surf-50 p-4 text-sm text-surf-500">No open meeting action items.</div>
@@ -974,8 +1038,8 @@
             <div class="text-xs font-semibold text-surf-500">{{ memo.source }} · {{ memo.parsed_status }}</div>
             <div class="text-sm text-navy-900 mt-1">{{ memo.raw_text }}</div>
             <div class="flex flex-wrap gap-1 mt-2">
-              {% if memo.aircraft %}<span class="mc-chip">{{ memo.aircraft }}</span>{% endif %}
-              {% if memo.rfo_no %}<span class="mc-chip">{{ memo.rfo_no }}</span>{% endif %}
+              {% if memo.aircraft %}<span class="mc-chip aircraft-reg">{{ memo.aircraft }}</span>{% endif %}
+              {% if memo.rfo_no %}<span class="mc-chip rfo-id">{{ memo.rfo_no }}</span>{% endif %}
               {% if memo.detected_status %}<span class="mc-chip">{{ memo.detected_status|replace('_', ' ')|title }}</span>{% endif %}
               {% if memo.detected_issue_category %}<span class="mc-chip">{{ memo.detected_issue_category|replace('_', ' ')|title }}</span>{% endif %}
               {% if memo.transfer_target %}<span class="mc-chip">Transfer to {{ memo.transfer_target }}</span>{% endif %}
@@ -1001,7 +1065,7 @@
         <summary>Meeting Summary Preview</summary>
         {% set summary = console.latest_summary or {} %}
         {% if summary %}
-        <div class="text-xs text-surf-500 mt-2">Generated summary · Meeting #{{ summary.meeting_id }}</div>
+        <div class="text-xs text-surf-500 mt-2">Generated summary · Meeting <span class="mono">#{{ summary.meeting_id }}</span></div>
         {% else %}
         <div class="text-xs text-surf-500 mt-2">No generated summary yet.</div>
         {% endif %}
@@ -1013,7 +1077,7 @@
           <div class="mc-detail"><div class="font-semibold">OT risk</div><div class="text-xs text-surf-500">{{ (summary.ot_risk or [])|length }} RFOs</div></div>
           <div class="mc-detail"><div class="font-semibold">Decision types</div><div class="text-xs text-surf-500">{{ (summary.decisions_by_type or {})|length }} types</div></div>
           <div class="mc-detail"><div class="font-semibold">Owner-by-owner action items</div><div class="text-xs text-surf-500">{{ (summary.action_items_by_owner or {})|length }} owners</div></div>
-          <div class="mc-detail"><div class="font-semibold">Meeting date</div><div class="text-xs text-surf-500">{{ summary.meeting_date or selected_meeting_date }}</div></div>
+          <div class="mc-detail"><div class="font-semibold">Meeting date</div><div class="text-xs text-surf-500 timestamp">{{ summary.meeting_date or selected_meeting_date }}</div></div>
         </div>
       </details>
     </section>
@@ -1033,6 +1097,14 @@ function meetingParentShopId(){
   return raw ? Number(raw) : null;
 }
 const MEETING_LOCAL_KEY = 'siaec-meeting-console-state-v1';
+const MEETING_TV_PIP_KEY = 'siaec-meeting-tv-pip-state-v1';
+const MEETING_TV_PIP_SRC = '/control/meeting?display=tv';
+const MEETING_TV_PIP_VIRTUAL = {width: 1600, height: 900};
+const MEETING_TV_PIP_SIZES = {
+  normal: {width: 320, height: 180},
+  large: {width: 380, height: 214},
+  minimized: {width: 160, height: 90}
+};
 const DECISION_GROUPS = {
   TRANSFER_REQUEST: {
     label: 'Transfer',
@@ -1080,24 +1152,187 @@ function loadMeetingLocalState(){
   try { return JSON.parse(localStorage.getItem(MEETING_LOCAL_KEY) || '{}'); } catch (_) { return {}; }
 }
 function saveMeetingLocalState(state){ localStorage.setItem(MEETING_LOCAL_KEY, JSON.stringify(state)); }
-function getMeetingTvMode(){ return loadMeetingLocalState().tvMode || 'popup'; }
-function setMeetingTvMode(mode){
-  const state = loadMeetingLocalState();
-  state.tvMode = mode;
-  saveMeetingLocalState(state);
-  document.querySelectorAll('[data-tv-mode-option]').forEach((button) => button.classList.toggle('active', button.dataset.tvModeOption === mode));
-  if (mode === 'inline') setMeetingSideTab('tv');
+function loadMeetingTvPipState(){
+  try { return JSON.parse(localStorage.getItem(MEETING_TV_PIP_KEY) || '{}'); } catch (_) { return {}; }
 }
-function openMeetingTv(){
-  const url = '/control/meeting?display=tv';
-  if (getMeetingTvMode() === 'popup') {
-    window.open(url, 'MeetingTVDisplay', 'width=1600,height=950,toolbar=0,menubar=0,location=0,status=0');
-  } else {
-    setMeetingSideTab('tv');
+function saveMeetingTvPipState(state){
+  localStorage.setItem(MEETING_TV_PIP_KEY, JSON.stringify(state || {}));
+}
+function meetingTvPip(){ return document.querySelector('[data-tv-pip]'); }
+function meetingTvPipBody(){ return document.querySelector('[data-tv-pip-body]'); }
+function meetingTvPipSize(state){
+  if (state?.minimized) return MEETING_TV_PIP_SIZES.minimized;
+  return MEETING_TV_PIP_SIZES[state?.size] || MEETING_TV_PIP_SIZES.normal;
+}
+function defaultMeetingTvPipPosition(state){
+  const size = meetingTvPipSize(state);
+  const metaHeight = document.querySelector('.cs-meta')?.getBoundingClientRect().height || 40;
+  return {
+    x: window.innerWidth - size.width - 18,
+    y: window.innerHeight - size.height - metaHeight - 16
+  };
+}
+function clampMeetingTvPipPosition(x, y, state){
+  const size = meetingTvPipSize(state);
+  const pad = 8;
+  return {
+    x: Math.max(pad, Math.min(Number.isFinite(x) ? x : pad, window.innerWidth - size.width - pad)),
+    y: Math.max(pad, Math.min(Number.isFinite(y) ? y : pad, window.innerHeight - size.height - pad))
+  };
+}
+function normalizeMeetingTvPipState(state){
+  const next = {
+    open: false,
+    x: null,
+    y: null,
+    size: 'normal',
+    minimized: false,
+    ...(state || {})
+  };
+  if (!MEETING_TV_PIP_SIZES[next.size]) next.size = 'normal';
+  return next;
+}
+function mountMeetingTvPipFrame(){
+  const body = meetingTvPipBody();
+  if (!body || body.querySelector('[data-tv-pip-iframe]')) return;
+  const frame = document.createElement('iframe');
+  frame.className = 'cs-tv-pip-frame';
+  frame.dataset.tvPipIframe = 'true';
+  frame.title = 'Meeting TV display preview';
+  frame.src = MEETING_TV_PIP_SRC;
+  frame.setAttribute('loading', 'lazy');
+  frame.setAttribute('tabindex', '-1');
+  frame.setAttribute('aria-hidden', 'true');
+  body.appendChild(frame);
+  scaleMeetingTvPipFrame();
+}
+function unmountMeetingTvPipFrame(){
+  document.querySelector('[data-tv-pip-iframe]')?.remove();
+}
+function scaleMeetingTvPipFrame(){
+  const body = meetingTvPipBody();
+  const frame = body?.querySelector('[data-tv-pip-iframe]');
+  if (!body || !frame) return;
+  const rect = body.getBoundingClientRect();
+  const scale = Math.min(rect.width / MEETING_TV_PIP_VIRTUAL.width, rect.height / MEETING_TV_PIP_VIRTUAL.height);
+  frame.style.transform = `scale(${scale})`;
+}
+function syncMeetingTvPipLayer(){
+  const pip = meetingTvPip();
+  if (!pip) return;
+  const modalOpen = Boolean(document.querySelector('.modal-overlay.open')) ||
+    Array.from(document.querySelectorAll('.mob-fullscreen-modal')).some((modal) => getComputedStyle(modal).display !== 'none');
+  pip.classList.toggle('under-modal', modalOpen);
+}
+function applyMeetingTvPipState(rawState, options = {}){
+  const pip = meetingTvPip();
+  if (!pip) return;
+  const state = normalizeMeetingTvPipState(rawState);
+  if (!state.open) {
+    pip.hidden = true;
+    unmountMeetingTvPipFrame();
+    if (options.save !== false) saveMeetingTvPipState(state);
+    return;
   }
+  const fallback = defaultMeetingTvPipPosition(state);
+  const rawX = Number.isFinite(state.x) ? state.x : fallback.x;
+  const rawY = Number.isFinite(state.y) ? state.y : fallback.y;
+  const pos = clampMeetingTvPipPosition(rawX, rawY, state);
+  const size = meetingTvPipSize(state);
+  state.x = pos.x;
+  state.y = pos.y;
+  pip.hidden = false;
+  pip.classList.toggle('is-large', state.size === 'large' && !state.minimized);
+  pip.classList.toggle('is-minimized', Boolean(state.minimized));
+  pip.style.left = `${pos.x}px`;
+  pip.style.top = `${pos.y}px`;
+  pip.style.right = 'auto';
+  pip.style.bottom = 'auto';
+  pip.style.width = `${size.width}px`;
+  pip.style.height = `${size.height}px`;
+  mountMeetingTvPipFrame();
+  scaleMeetingTvPipFrame();
+  syncMeetingTvPipLayer();
+  if (options.save !== false) saveMeetingTvPipState(state);
+}
+function openMeetingTvPip(){
+  const state = normalizeMeetingTvPipState(loadMeetingTvPipState());
+  state.open = true;
+  state.minimized = false;
+  applyMeetingTvPipState(state);
+}
+function closeMeetingTvPip(){
+  const state = normalizeMeetingTvPipState(loadMeetingTvPipState());
+  state.open = false;
+  applyMeetingTvPipState(state);
+}
+function toggleMeetingTvPipMinimized(){
+  const state = normalizeMeetingTvPipState(loadMeetingTvPipState());
+  if (!state.open) return;
+  state.minimized = !state.minimized;
+  applyMeetingTvPipState(state);
+}
+function toggleMeetingTvPipSize(){
+  const state = normalizeMeetingTvPipState(loadMeetingTvPipState());
+  if (!state.open) return;
+  if (state.minimized) {
+    state.minimized = false;
+  } else {
+    state.size = state.size === 'large' ? 'normal' : 'large';
+  }
+  applyMeetingTvPipState(state);
+}
+function openMeetingTvWindow(){
+  window.open(MEETING_TV_PIP_SRC, 'MeetingTVDisplay', 'width=1600,height=950,toolbar=0,menubar=0,location=0,status=0');
+}
+function popOutMeetingTvPip(){
+  closeMeetingTvPip();
+  openMeetingTvWindow();
+}
+function openMeetingTv(){ openMeetingTvWindow(); }
+let meetingTvPipDrag = null;
+function beginMeetingTvPipDrag(event){
+  if (event.target.closest('button')) return;
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  const pip = meetingTvPip();
+  if (!pip) return;
+  const rect = pip.getBoundingClientRect();
+  meetingTvPipDrag = {offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top};
+  event.preventDefault();
+  document.addEventListener('pointermove', dragMeetingTvPip);
+  document.addEventListener('pointerup', endMeetingTvPipDrag, {once: true});
+}
+function dragMeetingTvPip(event){
+  if (!meetingTvPipDrag) return;
+  const state = normalizeMeetingTvPipState(loadMeetingTvPipState());
+  state.open = true;
+  const pos = clampMeetingTvPipPosition(event.clientX - meetingTvPipDrag.offsetX, event.clientY - meetingTvPipDrag.offsetY, state);
+  const pip = meetingTvPip();
+  if (pip) {
+    pip.style.left = `${pos.x}px`;
+    pip.style.top = `${pos.y}px`;
+  }
+  state.x = pos.x;
+  state.y = pos.y;
+  saveMeetingTvPipState(state);
+}
+function endMeetingTvPipDrag(){
+  meetingTvPipDrag = null;
+  document.removeEventListener('pointermove', dragMeetingTvPip);
+}
+function initMeetingTvPip(){
+  document.querySelector('[data-tv-pip-drag]')?.addEventListener('pointerdown', beginMeetingTvPipDrag);
+  const state = normalizeMeetingTvPipState(loadMeetingTvPipState());
+  applyMeetingTvPipState(state, {save: false});
+  window.addEventListener('resize', () => {
+    const current = normalizeMeetingTvPipState(loadMeetingTvPipState());
+    if (current.open) applyMeetingTvPipState(current);
+  });
+  new MutationObserver(syncMeetingTvPipLayer).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['class', 'style']});
+  syncMeetingTvPipLayer();
 }
 function resetMeetingLocalState(){
-  saveMeetingLocalState({tvMode:getMeetingTvMode(), reviewedRfos:[], decisions:[], notes:[], actionItems:[]});
+  saveMeetingLocalState({reviewedRfos:[], decisions:[], notes:[], actionItems:[]});
   document.querySelectorAll('[data-rfo-row]').forEach((row) => row.classList.remove('reviewed'));
   renderMeetingLocalState();
 }
@@ -1198,7 +1433,6 @@ function selectMeetingRfo(row){
 async function startMeeting(){
   try {
     await meetingPost('/api/control/meeting/sessions', {parent_shop_id: meetingParentShopId(), meeting_date: meetingPayloadDate()});
-    if (getMeetingTvMode() === 'popup') openMeetingTv();
     window.location.reload();
   } catch (err) {
     showToast('Meeting not started', err.message, 'red');
@@ -1472,7 +1706,6 @@ function renderMeetingSummaryOutput(){
 }
 function renderMeetingLocalState(){
   const state = loadMeetingLocalState();
-  setMeetingTvMode(state.tvMode || 'popup');
   const reviewed = new Set(state.reviewedRfos || []);
   const rows = allMeetingRows();
   rows.forEach((row) => row.classList.toggle('reviewed', reviewed.has(row.dataset.workPackageId || row.dataset.rfoNo)));
@@ -1486,21 +1719,21 @@ function renderMeetingLocalState(){
   const notesList = document.querySelector('[data-local-notes-list]');
   if (notesList) {
     notesList.innerHTML = (state.notes || []).length
-      ? state.notes.map((note) => `<div class="cs-note-item"><div>${escapeMeetingHtml(note.text)}</div><div class="text-surf-500 mt-1">${escapeMeetingHtml(note.owner || 'No owner')}${note.due ? ` · due ${escapeMeetingHtml(note.due)}` : ''}</div></div>`).join('')
+      ? state.notes.map((note) => `<div class="cs-note-item"><div>${escapeMeetingHtml(note.text)}</div><div class="text-surf-500 mt-1">${escapeMeetingHtml(note.owner || 'No owner')}${note.due ? ` · due <span class="timestamp">${escapeMeetingHtml(note.due)}</span>` : ''}</div></div>`).join('')
       : '<div class="cs-notes-empty">No notes yet</div>';
   }
   const actionList = document.querySelector('[data-local-action-list]');
   if (actionList) {
     const items = state.actionItems || [];
     actionList.innerHTML = items.length
-      ? items.map((item) => `<div class="cs-action-item"><div class="cs-action-item-title">${escapeMeetingHtml(item.title)}</div><div class="cs-action-item-meta">Owner: ${escapeMeetingHtml(item.ownerName || 'Owner not set')} · Due: ${escapeMeetingHtml(item.dueDate || '-')}</div><div class="cs-action-item-meta">Related: ${escapeMeetingHtml(item.relatedLabel || 'Meeting-wide')}</div></div>`).join('')
+      ? items.map((item) => `<div class="cs-action-item"><div class="cs-action-item-title">${escapeMeetingHtml(item.title)}</div><div class="cs-action-item-meta">Owner: ${escapeMeetingHtml(item.ownerName || 'Owner not set')} · Due: <span class="timestamp">${escapeMeetingHtml(item.dueDate || '-')}</span></div><div class="cs-action-item-meta">Related: ${escapeMeetingHtml(item.relatedLabel || 'Meeting-wide')}</div></div>`).join('')
       : '';
     document.querySelectorAll('[data-no-server-actions]').forEach((node) => { node.hidden = items.length > 0; });
   }
   const logList = document.querySelector('[data-local-decision-log]');
   if (logList) {
     logList.innerHTML = (state.decisions || []).length
-      ? state.decisions.map((entry) => `<div class="cs-log-item"><span class="mono">${escapeMeetingHtml(entry.rfoId)}</span> · <strong>${escapeMeetingHtml(entry.action)}</strong><div class="text-surf-500 mt-1">${escapeMeetingHtml(entry.aircraft || '')} ${new Date(entry.ts).toTimeString().slice(0,5)}</div></div>`).join('')
+      ? state.decisions.map((entry) => `<div class="cs-log-item"><span class="rfo-id mono">${escapeMeetingHtml(entry.rfoId)}</span> · <strong>${escapeMeetingHtml(entry.action)}</strong><div class="text-surf-500 mt-1"><span class="aircraft-reg">${escapeMeetingHtml(entry.aircraft || '')}</span> <span class="timestamp">${new Date(entry.ts).toTimeString().slice(0,5)}</span></div></div>`).join('')
       : '<div class="cs-notes-empty">No decisions yet - click any quick action to log one</div>';
   }
 }
@@ -1532,6 +1765,7 @@ document.addEventListener('keydown', (event) => {
 document.addEventListener('DOMContentLoaded', () => {
   renderMeetingLocalState();
   setDecisionType('TRANSFER_REQUEST');
+  initMeetingTvPip();
 });
 </script>
 {% endblock %}

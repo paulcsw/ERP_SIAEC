@@ -168,6 +168,20 @@ async def test_desktop_sidebar_prefers_real_ssr_anchors_without_htmx_boost(async
 
 
 @pytest.mark.asyncio
+async def test_desktop_shell_exposes_logout_action(async_client):
+    resp = await async_client.get("/control/aircraft")
+    assert resp.status_code == 200
+
+    assert 'data-logout-action' in resp.text
+    assert 'data-account-menu-trigger' in resp.text
+    assert 'data-account-menu' in resp.text
+    assert "function cisLogout" in resp.text
+    assert "function bindAccountMenus" in resp.text
+    assert "function bindLogoutActions" in resp.text
+    assert "sidebar-logout" not in resp.text
+
+
+@pytest.mark.asyncio
 async def test_required_routes_are_reachable_from_the_operational_menus(async_client, sup_client, db):
     await _grant_shop_access(db, user_id=2, access="EDIT")
 

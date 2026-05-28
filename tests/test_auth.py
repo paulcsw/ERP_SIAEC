@@ -55,6 +55,20 @@ async def test_csrf_valid_passes(auth_client):
     assert resp.status_code == 302
 
 
+async def test_logout_clears_session_and_csrf_cookie(auth_client):
+    resp = await auth_client.post(
+        "/logout",
+        headers={"X-CSRFToken": "test-csrf-token-abc123"},
+        follow_redirects=False,
+    )
+
+    assert resp.status_code == 302
+    assert resp.headers["location"] == "/login"
+    set_cookie_headers = resp.headers.get_list("set-cookie")
+    assert any(cookie.startswith("session=null;") for cookie in set_cookie_headers)
+    assert any(cookie.startswith('csrftoken=""') for cookie in set_cookie_headers)
+
+
 async def test_csrf_skipped_for_get(auth_client):
     """GET requests should not require CSRF token."""
     resp = await auth_client.get("/api/auth/me")

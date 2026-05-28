@@ -1,0 +1,20 @@
+[
+  {
+    "name": "15-mobile-aircraft-list",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/15-mobile-aircraft-list.png",
+    "title": "Data Entry - CIS ERP",
+    "url": "http://localhost:8000/tasks/entry"
+  },
+  {
+    "name": "16-mobile-task-list",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/16-mobile-task-list.png",
+    "title": "Data Entry - CIS ERP",
+    "url": "http://localhost:8000/tasks/entry?ac=9V-SKA&meeting_date=2026-05-13"
+  },
+  {
+    "name": "17-mobile-quick-update",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/17-mobile-quick-update.png",
+    "title": "Data Entry - CIS ERP",
+    "url": "http://localhost:8000/tasks/entry?ac=9V-SKA&edit=1&meeting_date=2026-05-13"
+  }
+]

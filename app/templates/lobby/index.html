@@ -4,8 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lobby | SIAEC Operations Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
   :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
     --navy-900: #0f1f33;
     --navy-700: #1e3a5f;
     --navy-50: #eef2f7;
@@ -20,7 +25,7 @@
     margin: 0;
     background: var(--surf-50);
     color: var(--navy-900);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
   }
   .lobby-page {
     min-height: 100vh;
@@ -125,11 +130,17 @@
   }
   .shop-code {
     color: var(--surf-500);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-family: var(--font-mono);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: .08em;
     text-transform: uppercase;
+  }
+  .rfo-id,
+  .aircraft-reg,
+  .timestamp {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
   .shop-name {
     margin: 10px 0 0;

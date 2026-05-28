@@ -612,12 +612,12 @@ Manage users, roles, teams, emails, active status, and local password reset supp
 
 #### Purpose
 
-Control login behavior without disrupting Azure-first deployments.
+Control login behavior while keeping Azure available for deployments that explicitly enable it.
 
 #### Key Functions
 
-- `AUTH_MODE=azure`: Azure login remains the default behavior.
-- `AUTH_MODE=local`: local JSON login is enabled.
+- `AUTH_MODE=local`: local ID/password login is the default behavior.
+- `AUTH_MODE=azure`: Azure login is enabled for deployments that explicitly choose it.
 - `AUTH_MODE=hybrid`: Azure login remains available and local login is also enabled.
 - Local password policy requires at least 12 characters with at least one letter and one digit.
 - Five failed local attempts lock the account for 15 minutes.
@@ -750,8 +750,8 @@ Month close protects completed operational periods from accidental future edits 
 
 ### Local Authentication
 
-- Azure remains the default login mode.
-- Local login is enabled only when the deployment uses local or hybrid auth mode.
+- Local ID/password login is the default login mode.
+- Azure login is enabled only when the deployment uses Azure or hybrid auth mode.
 - Local login rejects inactive users, tracks failed attempts, and locks after five failures.
 
 ### Navigation

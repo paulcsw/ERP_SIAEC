@@ -23,7 +23,9 @@ def upgrade() -> None:
 
     IF @constraint_name IS NOT NULL
     BEGIN
-        EXEC(N'ALTER TABLE dbo.ot_requests DROP CONSTRAINT ' + QUOTENAME(@constraint_name));
+        DECLARE @drop_sql nvarchar(max);
+        SET @drop_sql = N'ALTER TABLE dbo.ot_requests DROP CONSTRAINT ' + QUOTENAME(@constraint_name);
+        EXEC sp_executesql @drop_sql;
     END
 
     IF NOT EXISTS (

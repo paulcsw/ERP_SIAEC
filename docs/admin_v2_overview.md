@@ -43,8 +43,8 @@ Relevant surfaces:
 
 Rules:
 
-- Azure remains the default login mode through `AUTH_MODE=azure`.
-- `AUTH_MODE=local` enables local JSON login.
+- Local ID/password login is the default mode through `AUTH_MODE=local`.
+- `AUTH_MODE=azure` enables Azure login for deployments that explicitly choose it.
 - `AUTH_MODE=hybrid` keeps Azure login available and also enables local JSON login.
 - Local identities use provider `LOCAL`.
 - Inactive users cannot log in.
@@ -55,7 +55,7 @@ Rules:
 
 Operational guidance:
 
-- Use local or hybrid mode only when the deployment is intended to support non-Azure login.
+- Use Azure or hybrid mode only when the deployment is intentionally wired to Azure credentials.
 - Treat admin reset passwords as temporary and require users to change them.
 - Keep at least one active admin account at all times.
 
