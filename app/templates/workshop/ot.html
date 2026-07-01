@@ -28,7 +28,7 @@
     <a class="p6-chip" href="/floor/today">Today Board</a>
   </header>
 
-  <form class="grid lg:grid-cols-5 gap-4" id="p6-ot-draft">
+  <form class="grid lg:grid-cols-5 gap-4" id="p6-ot-draft" method="get" action="/ot/new">
     <section class="p6-band lg:col-span-3">
       <h2 class="text-sm font-semibold text-navy-900 mb-3">RFO-context OT draft</h2>
       <div class="grid sm:grid-cols-3 gap-3">
@@ -42,6 +42,7 @@
         <label class="text-xs text-surf-500">Current shop
           <input class="p6-field mt-1" name="current_shop" value="{{ ot_context.current_shop_label }}" readonly>
           <input type="hidden" name="shop_id" value="{{ ot_context.current_shop_id or '' }}">
+          <input type="hidden" name="requested_minutes" value="{{ ot_context.requested_minutes }}">
         </label>
         <label class="text-xs text-surf-500">Date
           <input class="p6-field mt-1" type="date" name="date" value="{{ ot_context.target_date }}">
@@ -66,9 +67,7 @@
         <div class="font-semibold text-navy-900">OT warning policy</div>
         <div class="text-surf-500 mt-1">50.4h or more = orange warning · 68h or more = red warning · over 72h with requested amount = block submit</div>
       </div>
-      <a class="p6-action mt-4 inline-flex items-center justify-center"
-         href="/ot/new?work_package_id={{ ot_context.work_package_id or '' }}&amp;shop_id={{ ot_context.current_shop_id or '' }}"
-         style="text-decoration:none">Submit OT Request</a>
+      <button class="p6-action mt-4 inline-flex items-center justify-center" type="submit">Submit OT Request</button>
     </section>
 
     <aside class="p6-band lg:col-span-2">

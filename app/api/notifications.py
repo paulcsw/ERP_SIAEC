@@ -29,6 +29,7 @@ from app.services.notification_service import (
     render_template,
     split_recipients,
 )
+from app.services.audit_service import write_audit
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
@@ -185,6 +186,20 @@ async def send_test_notification(
     )
     if not blocked_reason:
         await dispatch_pending_notifications(db, limit=1)
+    await write_audit(
+        db,
+        actor_id=current_user["user_id"],
+        entity_type="notification_delivery",
+        entity_id=delivery.id,
+        action="NOTIFY_TEST",
+        after={
+            "delivery_id": delivery.id,
+            "channel": delivery.channel,
+            "recipient": delivery.recipient,
+            "status": delivery.status,
+            "blocked_reason": blocked_reason,
+        },
+    )
     await db.commit()
     await db.refresh(delivery)
     return {"delivery": _delivery_to_dict(delivery)}
@@ -236,6 +251,7 @@ async def send_user_notification(
     sender_name = current_user.get("display_name") or f"User {current_user['user_id']}"
     items = []
     delivery_ids: list[int] = []
+    all_delivery_ids: list[int] = []
     for user_id in recipient_ids:
         recipient = visible_by_id[user_id]
         if not recipient.email:
@@ -263,6 +279,7 @@ async def send_user_notification(
         )
         if not blocked_reason:
             delivery_ids.append(delivery.id)
+        all_delivery_ids.append(delivery.id)
         items.append({
             "user_id": recipient.id,
             "name": recipient.name,
@@ -284,6 +301,25 @@ async def send_user_notification(
                 item["delivery"] = _delivery_to_dict(refreshed_by_id[delivery["id"]])
                 item["error"] = refreshed_by_id[delivery["id"]].last_error
 
+    await write_audit(
+        db,
+        actor_id=current_user["user_id"],
+        entity_type="notification_delivery",
+        entity_id=all_delivery_ids[0] if all_delivery_ids else 0,
+        action="NOTIFY_SEND",
+        after={
+            "delivery_ids": all_delivery_ids,
+            "recipient_user_ids": recipient_ids,
+            "subject": body.subject,
+            "blocked_reason": blocked_reason,
+            "total": len(items),
+            "statuses": [
+                item["delivery"]["status"]
+                for item in items
+                if item.get("delivery")
+            ],
+        },
+    )
     await db.commit()
     statuses = [item["delivery"]["status"] for item in items if item.get("delivery")]
     return {

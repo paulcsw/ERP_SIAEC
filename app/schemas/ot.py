@@ -23,6 +23,7 @@ class OtSubmit(BaseModel):
     reason_code: OtReasonCode = "OTHER"
     reason_text: str | None = None
     work_package_id: int | None = None
+    shop_id: int | None = None
     shop_stream_id: int | None = None
     user_ids: list[int] | None = None  # bulk/proxy
     correction_reason: str | None = None

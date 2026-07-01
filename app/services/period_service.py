@@ -170,6 +170,8 @@ async def build_month_close_preview(
     *,
     period_id: int | None = None,
     period_key: str | None = None,
+    persist: bool = True,
+    refresh_rfo_state: bool = True,
 ) -> dict:
     """Build the Step 5 month-close preview and operational warnings."""
     period = await resolve_period(db, period_id=period_id, period_key=period_key)
@@ -295,7 +297,8 @@ async def build_month_close_preview(
             RfoTransferRequest.requested_at < end_dt,
         ),
     )
-    await rebuild_rfo_current_state(db)
+    if refresh_rfo_state:
+        await rebuild_rfo_current_state(db)
     stale_rfo_updates = await _count(
         db,
         select(func.count())
@@ -464,9 +467,10 @@ async def build_month_close_preview(
             "open_rfos": open_rfos,
         },
     }
-    period.close_preview_json = json.dumps(preview, default=str)
-    period.updated_at = datetime.now(timezone.utc)
-    await db.flush()
+    if persist:
+        period.close_preview_json = json.dumps(preview, default=str)
+        period.updated_at = datetime.now(timezone.utc)
+        await db.flush()
     return preview
 
 

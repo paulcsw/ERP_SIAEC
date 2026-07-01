@@ -643,6 +643,26 @@ async def start_meeting_session(
         if child_shop_ids and not has_parent_scope:
             raise APIError(403, "Shop access denied", "SHOP_ACCESS_DENIED")
     period = await find_period_for_date(db, meeting_date)
+    parent_scope = (
+        MeetingSession.parent_shop_id.is_(None)
+        if parent_shop_id is None
+        else MeetingSession.parent_shop_id == parent_shop_id
+    )
+    existing = (
+        await db.execute(
+            select(MeetingSession)
+            .where(
+                parent_scope,
+                MeetingSession.meeting_date == meeting_date,
+                MeetingSession.closed_at.is_(None),
+            )
+            .order_by(MeetingSession.started_at.desc(), MeetingSession.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return existing
+
     now = _now()
     session = MeetingSession(
         parent_shop_id=parent_shop_id,

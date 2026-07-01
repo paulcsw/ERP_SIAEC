@@ -769,6 +769,13 @@ def ot_warning_for_minutes(used_minutes: int, requested_minutes: int = 120) -> d
     }
 
 
+def _same_day_end_time(start: time, requested_minutes: int) -> time:
+    end_minutes = start.hour * 60 + start.minute + requested_minutes
+    if end_minutes <= start.hour * 60 + start.minute or end_minutes >= 24 * 60:
+        return time(20, 0)
+    return time(end_minutes // 60, end_minutes % 60)
+
+
 async def get_rfo_ot_context(
     db: AsyncSession,
     actor: dict,
@@ -808,6 +815,7 @@ async def get_rfo_ot_context(
                 }
             )
     shop = await db.get(Shop, active_shop_id) if active_shop_id else None
+    default_start_time = time(18, 0)
     return {
         "target_date": target_date,
         "work_package_id": work_package.id if work_package else None,
@@ -819,6 +827,6 @@ async def get_rfo_ot_context(
         "technician_candidates": candidates,
         "default_reason": "OVERTIME",
         "requested_minutes": requested_minutes,
-        "default_start_time": time(18, 0),
-        "default_end_time": time(20, 0),
+        "default_start_time": default_start_time,
+        "default_end_time": _same_day_end_time(default_start_time, requested_minutes),
     }

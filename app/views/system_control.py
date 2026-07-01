@@ -93,9 +93,13 @@ async def system_periods_page(
     preview = None
     archive_summary = None
     if period is not None:
-        preview = await build_month_close_preview(db, period_id=period.id)
+        preview = await build_month_close_preview(
+            db,
+            period_id=period.id,
+            persist=False,
+            refresh_rfo_state=False,
+        )
         archive_summary = await get_archive_summary(db, period.id)
-        await db.commit()
 
     return templates.TemplateResponse(
         request,

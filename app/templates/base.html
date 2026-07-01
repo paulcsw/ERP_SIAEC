@@ -314,9 +314,9 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zM14 13a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1h-4a1 1 0 01-1-1v-5z"/></svg>
       <span class="hide-col">Aircraft Board</span>
     </a>
-    <a href="/control/meeting"
+    <a {% if not _task_nav_disabled %}href="/control/meeting"{% endif %}
        class="nav-item {% if _path == '/control/meeting' or _path == '/tasks' %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
-       {% if _task_nav_disabled %}aria-disabled="true"{% endif %}>
+       {% if _task_nav_disabled %}aria-disabled="true" data-disabled-reason="Shop access required" title="Shop access required" tabindex="-1"{% endif %}>
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
       <span class="hide-col">Meeting Console</span>
     </a>
@@ -335,15 +335,15 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
     {% endif %}
 
     <div class="nav-section hide-col">Workshop Floor</div>
-    <a href="/floor/today"
+    <a {% if not _task_nav_disabled %}href="/floor/today"{% endif %}
        class="nav-item {% if _path == '/floor/today' %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
-       {% if _task_nav_disabled %}aria-disabled="true"{% endif %}>
+       {% if _task_nav_disabled %}aria-disabled="true" data-disabled-reason="Shop access required" title="Shop access required" tabindex="-1"{% endif %}>
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
       <span class="hide-col">Today Board</span>
     </a>
-    <a href="/floor/check-in"
+    <a {% if not _task_nav_disabled %}href="/floor/check-in"{% endif %}
        class="nav-item {% if _path in ['/floor/check-in', '/tasks/entry'] %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
-       {% if _task_nav_disabled %}aria-disabled="true"{% endif %}>
+       {% if _task_nav_disabled %}aria-disabled="true" data-disabled-reason="Shop access required" title="Shop access required" tabindex="-1"{% endif %}>
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       <span class="hide-col">Workshop Check-in</span>
     </a>
@@ -355,9 +355,9 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       <span class="hide-col">OT Request</span>
     </a>
-    <a href="/floor/attendance"
+    <a {% if not _task_nav_disabled %}href="/floor/attendance"{% endif %}
        class="nav-item {% if _path in ['/floor/attendance', '/attendance', '/attendance/admin'] %}active{% endif %}{% if _task_nav_disabled %} opacity-30{% endif %}"
-       {% if _task_nav_disabled %}aria-disabled="true"{% endif %}>
+       {% if _task_nav_disabled %}aria-disabled="true" data-disabled-reason="Shop access required" title="Shop access required" tabindex="-1"{% endif %}>
       <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3M5 11h14M7 21h10a2 2 0 002-2V7H5v12a2 2 0 002 2z"/></svg>
       <span class="hide-col">Attendance</span>
     </a>
@@ -478,10 +478,10 @@ html[data-font-size="xlarge"] #mobile-app{font-size:20px}
     {% if not _task_tab_disabled %}
     <a href="/tasks/entry" aria-hidden="true" tabindex="-1" data-compat-route="true" class="sr-only"></a>
     {% endif %}
-    <a href="/floor/today"
+    <a {% if not _task_tab_disabled %}href="/floor/today"{% endif %}
        class="tab-item {% if _path.startswith('/floor') or _path.startswith('/tasks') %}active{% endif %}{% if _task_tab_disabled %} opacity-30{% endif %}"
        data-tab="work"
-       {% if _task_tab_disabled %}aria-disabled="true"{% endif %}>
+       {% if _task_tab_disabled %}aria-disabled="true" data-disabled-reason="Shop access required" title="Shop access required" tabindex="-1"{% endif %}>
       <span class="tab-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24">
           <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"></path>
@@ -595,6 +595,7 @@ async function cisLogout(btn) {
   }
 }
 window.cisLogout = cisLogout;
+window.mobLogout = cisLogout;
 
 function closeAccountMenus(exceptMenu) {
   document.querySelectorAll('[data-account-menu].open').forEach(function(menu) {

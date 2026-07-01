@@ -1,5 +1,5 @@
 """OT SSR views (Branch 04 commits 5-6)."""
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import RedirectResponse
@@ -337,6 +337,20 @@ def _is_htmx_request(request: Request) -> bool:
     return request.headers.get("HX-Request") == "true"
 
 
+def _duration_minutes(start: time, end: time) -> int | None:
+    minutes = (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute)
+    return minutes if minutes > 0 else None
+
+
+def _same_day_end_time(start: time, requested_minutes: int | None) -> time:
+    if not requested_minutes:
+        return time(20, 0)
+    end_minutes = start.hour * 60 + start.minute + requested_minutes
+    if end_minutes <= start.hour * 60 + start.minute or end_minutes >= 24 * 60:
+        return time(20, 0)
+    return time(end_minutes // 60, end_minutes % 60)
+
+
 # ?? Desktop: /ot/new ??Submit form ??????????????????????????????????
 
 @router.get("/ot/new")
@@ -344,11 +358,25 @@ async def ot_submit_page(
     request: Request,
     work_package_id: int | None = Query(None),
     shop_id: int | None = Query(None),
+    ot_date: date | None = Query(None, alias="date"),
+    start_time: time | None = Query(None),
+    end_time: time | None = Query(None),
+    requested_minutes: int | None = Query(None, ge=1),
+    reason_code: str | None = Query(None),
+    reason_text: str | None = Query(None),
+    user_ids: list[int] | None = Query(None),
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     today = date.today()
-    my_used = await _monthly_used_minutes(db, current_user["user_id"], today)
+    prefill_date = ot_date or today
+    prefill_start_time = start_time or time(18, 0)
+    prefill_end_time = end_time or _same_day_end_time(prefill_start_time, requested_minutes)
+    prefill_requested_minutes = requested_minutes or _duration_minutes(
+        prefill_start_time,
+        prefill_end_time,
+    )
+    my_used = await _monthly_used_minutes(db, current_user["user_id"], prefill_date)
     roles = current_user.get("roles", [])
     is_admin = "ADMIN" in roles
     is_sup_or_admin = "SUPERVISOR" in roles or is_admin
@@ -360,7 +388,7 @@ async def ot_submit_page(
         team_users = await _team_users_with_hours(
             db,
             current_user.get("team"),
-            today,
+            prefill_date,
             scope=roster_scope,
         )
         if is_admin:
@@ -388,7 +416,15 @@ async def ot_submit_page(
             rfo_options=rfo_options,
             selected_work_package_id=work_package_id,
             selected_shop_id=shop_id,
-            today=today.isoformat(),
+            selected_user_ids=set(user_ids or []),
+            prefill_date=prefill_date.isoformat(),
+            prefill_start_time=prefill_start_time.strftime("%H:%M"),
+            prefill_end_time=prefill_end_time.strftime("%H:%M"),
+            prefill_requested_minutes=prefill_requested_minutes,
+            prefill_duration_hours=round((prefill_requested_minutes or 120) / 60, 1),
+            prefill_reason_code=(reason_code or "").upper(),
+            prefill_reason_text=reason_text or "",
+            today=prefill_date.isoformat(),
         ),
     )
 

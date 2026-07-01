@@ -334,6 +334,7 @@ function openEditUser(button) {
 function saveUser() {
   var id = document.getElementById('edit-id').value;
   var active = document.querySelector('input[name="edit-status"]:checked').value === 'active';
+  var wasActive = !!(editUserState && editUserState.is_active);
   var roles = getCheckedRoles('edit-roles');
   var body = {
     name: document.getElementById('edit-name').value,
@@ -355,6 +356,7 @@ function saveUser() {
   })
     .then(function(r){ if(!r.ok) return r.json().then(function(e){ throw e; }); return r.json(); })
     .then(function(){
+      if (active === wasActive) return null;
       if (active) {
         return fetch('/api/users/' + id + '/reactivate', {
           method: 'PATCH',
@@ -368,7 +370,11 @@ function saveUser() {
         headers: {'X-CSRFToken': csrf()}
       });
     })
-    .then(function(r){ if(!r.ok) return r.json().then(function(e){ throw e; }); return r.json(); })
+    .then(function(r){
+      if (!r) return null;
+      if(!r.ok) return r.json().then(function(e){ throw e; });
+      return r.json();
+    })
     .then(function(){
       closeModal('modal-edit-user');
       showToast('Updated', 'User saved', 'green');

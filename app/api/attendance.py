@@ -1635,6 +1635,7 @@ async def import_attendance(
     content = (await file.read()).decode("utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(content)))
     errors: list[dict] = []
+    skipped: list[dict] = []
     parsed: list[dict] = []
     for idx, raw in enumerate(rows, start=2):
         row = {str(k).strip().lower(): v for k, v in raw.items()}
@@ -1671,17 +1672,55 @@ async def import_attendance(
             errors.append({"row": idx, "reason": getattr(exc, "detail", str(exc))})
 
     created = 0
+    valid_count = len(parsed)
+    commit_items = parsed
+    if import_type == "assignments" and parsed:
+        unique_items: list[dict] = []
+        seen_keys: set[tuple[int, date]] = set()
+        for item in parsed:
+            key = (item["user_id"], item["date"])
+            if key in seen_keys:
+                skipped.append({
+                    "user_id": item["user_id"],
+                    "date": item["date"].isoformat(),
+                    "reason": "DUPLICATE_IN_FILE",
+                })
+                continue
+            seen_keys.add(key)
+            unique_items.append(item)
+
+        existing_rows = (
+            await db.execute(
+                select(ShiftAssignment.user_id, ShiftAssignment.date).where(
+                    ShiftAssignment.user_id.in_([item["user_id"] for item in unique_items]),
+                    ShiftAssignment.date.in_([item["date"] for item in unique_items]),
+                )
+            )
+        ).all()
+        existing_keys = {(user_id, assignment_date) for user_id, assignment_date in existing_rows}
+        commit_items = []
+        for item in unique_items:
+            key = (item["user_id"], item["date"])
+            if key in existing_keys:
+                skipped.append({
+                    "user_id": item["user_id"],
+                    "date": item["date"].isoformat(),
+                    "reason": "DUPLICATE_EXISTING_ASSIGNMENT",
+                })
+                continue
+            commit_items.append(item)
+
     if commit and errors:
         raise APIError(422, "Attendance import contains invalid rows", "VALIDATION_ERROR")
     if commit:
         await _ensure_attendance_dates_editable(
             db,
             current_user,
-            {item["date"] for item in parsed},
+            {item["date"] for item in commit_items},
             "Attendance import",
             correction_reason,
         )
-        for item in parsed:
+        for item in commit_items:
             if import_type == "assignments":
                 db.add(ShiftAssignment(shop_id=shop_id, **item))
             else:
@@ -1694,7 +1733,13 @@ async def import_attendance(
             entity_type="attendance_import",
             entity_id=0,
             action="IMPORT",
-            after={"shop_id": shop_id, "import_type": import_type, "created": created},
+            after={
+                "shop_id": shop_id,
+                "import_type": import_type,
+                "created": created,
+                "skipped_count": len(skipped),
+                "skipped": skipped,
+            },
         )
         await db.commit()
 
@@ -1702,9 +1747,11 @@ async def import_attendance(
         "import_type": import_type,
         "commit": commit,
         "total": len(rows),
-        "valid": len(parsed),
+        "valid": valid_count,
         "created": created,
         "errors": errors,
+        "skipped": skipped,
+        "skipped_count": len(skipped),
     }
 
 

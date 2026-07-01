@@ -142,6 +142,8 @@ class AttendanceImportResponse(BaseModel):
     valid: int
     created: int
     errors: list[dict]
+    skipped: list[dict] = Field(default_factory=list)
+    skipped_count: int = 0
 
 
 class AttendanceRosterDay(BaseModel):
