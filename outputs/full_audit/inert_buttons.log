@@ -1,0 +1,53 @@
+$ .venv312/bin/python -m pytest tests/acceptance/test_inert_buttons.py -q -vvv
+returncode: 1
+
+### stdout
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-8.1.1, pluggy-1.6.0 -- /Users/paul/Documents/SIAEC_ERP/.venv312/bin/python
+cachedir: .tmp/pytest_cache
+rootdir: /Users/paul/Documents/SIAEC_ERP
+configfile: pyproject.toml
+plugins: asyncio-0.23.5, anyio-4.13.0
+asyncio: mode=Mode.AUTO
+collecting ... collected 1 item
+
+tests/acceptance/test_inert_buttons.py::test_visible_buttons_are_wired_or_explicitly_disabled FAILED [100%]
+
+=================================== FAILURES ===================================
+____________ test_visible_buttons_are_wired_or_explicitly_disabled _____________
+
+async_client = <httpx.AsyncClient object at 0x10d7d2d80>
+
+    @pytest.mark.asyncio
+    async def test_visible_buttons_are_wired_or_explicitly_disabled(async_client):
+        failures: list[str] = []
+    
+        for route in ROUTES_TO_SCAN:
+            resp = await async_client.get(route)
+            assert resp.status_code == 200, route
+            for button in _buttons(resp.text):
+                if not _is_wired_or_disabled(resp.text, button):
+                    failures.append(f"{route}: {button['text'] or button['attrs']}")
+    
+>       assert failures == []
+E       AssertionError: assert ['/control/aircraft: All 4', '/control/aircraft: Critical 1', '/control/aircraft: High 1', '/control/aircraft: Watch 1', '/control/aircraft: Normal 1'] == []
+E         
+E         Left contains 5 more items, first extra item: '/control/aircraft: All 4'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     '/control/aircraft: All 4',
+E         +     '/control/aircraft: Critical 1',
+E         +     '/control/aircraft: High 1',
+E         +     '/control/aircraft: Watch 1',
+E         +     '/control/aircraft: Normal 1',
+E         + ]
+
+tests/acceptance/test_inert_buttons.py:97: AssertionError
+=========================== short test summary info ============================
+FAILED tests/acceptance/test_inert_buttons.py::test_visible_buttons_are_wired_or_explicitly_disabled
+============================== 1 failed in 0.28s ===============================
+
+### stderr
+<empty>

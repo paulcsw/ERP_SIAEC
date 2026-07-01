@@ -60,6 +60,13 @@ def _set_session(request: Request, payload: dict) -> str:
 async def login(request: Request):
     """Redirect to Azure AD or render local login when local auth is enabled."""
     if settings.AUTH_MODE in {"local", "hybrid"}:
+        password_reset_required = bool(
+            request.session.get("user_id")
+            and (
+                request.session.get("password_reset_required")
+                or request.query_params.get("password_reset") == "required"
+            )
+        )
         return templates.TemplateResponse(
             request,
             "auth/login.html",
@@ -67,6 +74,8 @@ async def login(request: Request):
                 "request": request,
                 "auth_mode": settings.AUTH_MODE,
                 "azure_login_enabled": settings.AUTH_MODE == "hybrid",
+                "password_reset_required": password_reset_required,
+                "session_display_name": request.session.get("display_name"),
             },
         )
     return _azure_login_redirect(request)
@@ -214,6 +223,7 @@ async def local_login(
 
 @router.post("/api/auth/change-password")
 async def local_change_password(
+    request: Request,
     body: ChangePasswordRequest,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -229,7 +239,8 @@ async def local_change_password(
         body.new_password,
     )
     await db.commit()
-    return {"ok": True, "password_reset_required": False}
+    request.session["password_reset_required"] = False
+    return {"ok": True, "password_reset_required": False, "next_url": "/lobby"}
 
 
 @router.post("/logout")

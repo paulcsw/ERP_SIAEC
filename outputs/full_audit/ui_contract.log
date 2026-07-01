@@ -1,0 +1,17 @@
+$ .venv312/bin/python scripts/verify_ui_contract.py --phase P8 --json
+returncode: 0
+
+### stdout
+{
+  "due_ui_route_count": 17,
+  "errors": [],
+  "html_get_route_count": 68,
+  "missing_due_ui_routes": [],
+  "ok": true,
+  "phase": "P8",
+  "template_file_count": 55,
+  "warnings": []
+}
+
+### stderr
+<empty>

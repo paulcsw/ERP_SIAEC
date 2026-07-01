@@ -193,12 +193,14 @@ def create_app() -> FastAPI:
     app.include_router(product_shell_router)
 
     # ── Middleware (last added = outermost in Starlette) ──────────
-    # Execution order: Session → CSRF → RateLimit → handler
+    # Execution order: Session → PasswordResetRequired → CSRF → RateLimit → handler
     from app.middleware.csrf import CSRFMiddleware
+    from app.middleware.password_reset import PasswordResetRequiredMiddleware
     from app.middleware.rate_limit import RateLimitMiddleware
 
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(CSRFMiddleware)
+    app.add_middleware(PasswordResetRequiredMiddleware)
     app.add_middleware(
         SessionMiddleware,
         secret_key=settings.SECRET_KEY,

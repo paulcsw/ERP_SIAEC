@@ -1028,8 +1028,8 @@
       <details class="mc-section">
         <summary>Supervisor Memo Inbox</summary>
         <span class="sr-only">Apply Edit Ignore</span>
-        <form method="post" action="/api/control/meeting/memos" class="grid gap-2 mt-3">
-          <textarea name="raw_text" class="inp min-h-[76px] text-sm" placeholder="9V-SMA RFO 1200000101 waiting material, seal kit not arrived."></textarea>
+        <form class="grid gap-2 mt-3" data-memo-import-form="true" onsubmit="return importSupervisorMemo(event)">
+          <textarea name="raw_text" class="inp min-h-[76px] text-sm" placeholder="9V-SMA RFO 1200000101 waiting material, seal kit not arrived." required></textarea>
           <button class="mc-action" type="submit">Import</button>
         </form>
         <div class="mt-3 space-y-2">
@@ -1596,6 +1596,26 @@ async function applyMemoSuggestion(linkId){
   } catch (err) {
     showToast('Memo not applied', err.message, 'red');
   }
+}
+async function importSupervisorMemo(event){
+  event.preventDefault();
+  const form = event.currentTarget;
+  const rawText = (form.elements['raw_text']?.value || '').trim();
+  if (!rawText) {
+    showToast('Memo not imported', 'Paste memo text before importing.', 'red');
+    return Boolean(0);
+  }
+  const button = form.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    await meetingPost('/api/control/meeting/memos', {raw_text: rawText, source: 'manual_paste'});
+    window.location.reload();
+  } catch (err) {
+    showToast('Memo not imported', err.message, 'red');
+  } finally {
+    if (button) button.disabled = false;
+  }
+  return Boolean(0);
 }
 async function editMemoSuggestion(event, linkId){
   event.preventDefault();

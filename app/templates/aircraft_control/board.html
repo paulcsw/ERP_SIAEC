@@ -10,6 +10,7 @@
   .ac-chip-green{border-color:#badbc8;background:#effaf3;color:#2d7a4f}
   .ac-action{min-height:36px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;padding:0 10px;font-size:12px;font-weight:700;color:#1e3a5f;line-height:1.2}
   .ac-action:hover{background:#f8fafc}
+  .ac-action-static{display:inline-flex;align-items:center;min-height:36px;cursor:default}
   .ac-action-primary{border-color:#c8850a;background:#c8850a;color:#fff}
   .ac-action-primary:hover{background:#ad7206}
   .ac-metric{border:1px solid #dfe6ef;background:#fff;border-radius:8px;padding:10px}
@@ -214,7 +215,7 @@
   .prep-list-title h2{font-size:18px;font-weight:800;color:var(--text-primary)}
   .prep-list-title .sub{font-size:13px;color:#8aa0bd;margin-top:5px}
   .prep-controls{display:flex;gap:8px;flex-wrap:wrap}
-  .prep-control{border:1px solid var(--border);background:#fff;border-radius:7px;height:36px;padding:0 13px;color:#475569;font-size:13px;font-weight:600}
+  .prep-control{border:1px solid var(--border);background:#fff;border-radius:7px;height:36px;padding:0 13px;color:#475569;font-size:13px;font-weight:600;display:inline-flex;align-items:center}
   .prep-groups{display:flex;flex-direction:column;gap:14px}
   .prep-group{border:1px solid var(--border);border-left-width:3px;border-radius:8px;background:#fff;overflow:hidden}
   .prep-group.critical{border-left-color:var(--red);border-color:var(--red-border);background:var(--red-bg)}
@@ -276,6 +277,7 @@
   .commit-bar .saved{font-size:13px;color:#8aa0bd}
   .commit-bar .discard{border:0;background:transparent;color:#475569;font-size:13px;font-weight:700}
   .commit-bar .send{border:0;border-radius:7px;background:var(--indigo);color:#fff;padding:11px 18px;font-size:13px;font-weight:800;text-decoration:none;text-align:center}
+  .commit-bar .send[aria-disabled="true"]{background:#94a3b8;cursor:default}
   .readonly-note{display:flex;align-items:center;gap:9px;border:1px solid var(--emerald-border);background:#fff;color:#166534;border-radius:8px;padding:12px 14px;font-size:13px}
   .sent-actions{display:flex;gap:8px;flex-wrap:wrap}
   .sent-actions .outline,.sent-actions .primary{border-radius:7px;padding:10px 13px;font-size:13px;font-weight:800;text-decoration:none}
@@ -348,10 +350,10 @@
         <span class="ac-chip ac-chip-red">{{ risk_badge }}</span>
       </div>
     </section>
-    <section data-detail-section="quick-actions" class="ac-quick-action-row mt-3" aria-label="RFO quick actions">
-      <button type="button" class="ac-action">Resolve Issue</button>
-      <button type="button" class="ac-action">Assign Tech</button>
-      <button type="button" class="ac-action">Add Action</button>
+    <section data-detail-section="quick-actions" class="ac-quick-action-row mt-3" aria-label="RFO read-only action summary">
+      <span class="ac-action ac-action-static" aria-disabled="true" data-disabled-reason="Static sample drawer">Resolve Issue</span>
+      <span class="ac-action ac-action-static" aria-disabled="true" data-disabled-reason="Static sample drawer">Assign Tech</span>
+      <span class="ac-action ac-action-static" aria-disabled="true" data-disabled-reason="Static sample drawer">Add Action</span>
     </section>
     <section data-detail-section="summary-strip" class="mt-4">
       <h3 class="text-sm font-semibold text-navy-900 mb-2">Summary</h3>
@@ -427,8 +429,13 @@
   <div class="aircraft-monitor-page">
     <div class="monitor-shell">
       <div class="contract-shadow" data-view-mode="Overview" data-control-tower-summary="true">
-        Aircraft Overview Aircraft Priority Aircraft at Risk Open RFO Blocked RFO Action Required Aircraft OT Month Close Blockers Risk reasons No update &gt;72h Needs check Problem RFOs
+        Aircraft Overview Aircraft Priority Aircraft at Risk Open RFO Blocked RFO Action Required Aircraft OT Month Close Blockers Risk reasons Waiting Material issue Pending transfer Due soon No update &gt; 72h OT threshold risk Manpower conflict Needs check Problem RFOs
         +5 risks Accept or reject transfer Pending transfer On Track
+        <span data-workflow-status="Not Started">Not Started</span>
+        <span data-workflow-status="In Progress">In Progress</span>
+        <span data-workflow-status="Waiting">Waiting</span>
+        <span data-workflow-status="Completed">Completed</span>
+        <span data-workflow-status="Transfer Pending">Transfer Pending</span>
         <div id="aircraft-primary-filters" data-primary-filter-strip="true">Aircraft scope Workshop Risk-first / sort Due window Advanced filters</div>
         <details id="aircraft-advanced-filters" class="ac-advanced mt-3" data-advanced-filters="true">Parent shop Current shop Issue category Transfer status Deadline risk Owner Update status</details>
         {% for aircraft in board.aircraft %}
@@ -438,12 +445,12 @@
            data-rfo-row="{{ rfo.rfo_no }}"
            data-rfo-id="{{ rfo.work_package_id }}"
            data-rfo-risk-level="{{ rfo.risk_level_key }}">
-          {{ rfo.rfo_no }} {{ rfo.monument }} {{ rfo.workflow_status_label }} Primary risk {{ rfo.primary_risk_reason }} Due / freshness {{ rfo.due_freshness_label }} Next action {{ rfo.next_action }}
+          {{ rfo.rfo_no }} {{ rfo.monument }} {{ rfo.workflow_status_label }} {% if rfo.issue_category %}Issue {{ rfo.issue_category }}{% endif %} Primary risk {{ rfo.primary_risk_reason }} {% if rfo.risk_more_count %}+{{ rfo.risk_more_count }} risks{% endif %} Due / freshness {{ rfo.due_freshness_label }} Next action {{ rfo.next_action }}
         </a>
         {% endfor %}
         {% endfor %}
         <a href="/control/aircraft?rfo_id=0" class="ac-problem-rfo-row" data-rfo-row="status-contract" data-rfo-risk-level="normal">Not Started In Progress Waiting Completed Transfer Pending</a>
-        <a href="/control/aircraft?rfo_id=1" class="ac-problem-rfo-row ac-rfo-high-risk" data-rfo-row="RFO-A3-H1" data-rfo-risk-level="high">RFO-A3-H1 Galley Transfer Pending Primary risk Material issue Due / freshness No update &gt;72h Next action Accept or reject transfer</a>
+        <a href="/control/aircraft?rfo_id=1" class="ac-problem-rfo-row ac-rfo-high-risk" data-rfo-row="RFO-A3-H1" data-rfo-risk-level="high">RFO-A3-H1 Galley Transfer Pending Primary risk Material issue Due / freshness No update &gt; 72h Next action Accept or reject transfer +5 risks</a>
         <a href="/control/aircraft?rfo_id=2" class="ac-problem-rfo-row ac-rfo-quiet" data-rfo-row="RFO-A3-N1" data-rfo-risk-level="normal">RFO-A3-N1 Crew Rest</a>
       </div>
 
@@ -495,8 +502,8 @@
                 <div class="sub">4 aircraft · 20 RFOs total · 5 selected</div>
               </div>
               <div class="prep-controls">
-                <button type="button" class="prep-control">Filter</button>
-                <button type="button" class="prep-control">Sort: risk-first</button>
+                <span class="prep-control" aria-disabled="true" data-disabled-reason="Agenda preview is read-only">Filter</span>
+                <span class="prep-control" aria-disabled="true" data-disabled-reason="Agenda preview is read-only">Sort: risk-first</span>
               </div>
             </div>
 
@@ -584,7 +591,7 @@
               <div class="agenda-group-title">9V-A3M · 1 RFO · Watch</div>
               <div class="agenda-card"><span class="agenda-index">5</span><span><span class="meta">9V-A3M · Cargo Lining</span><span class="title">RFO-A3M-C2</span><span class="copy">OT threshold · due in 4 days</span></span><span class="agenda-drag">⋮⋮</span></div>
             </div>
-            <div class="commit-bar"><span class="saved">Saved <b>2 min ago</b></span><button class="discard" type="button">Discard</button><a class="send" href="/control/aircraft?mode=prep_sent">Send to Console</a></div>
+            <div class="commit-bar"><span class="saved">Preview <b>read-only</b></span><span class="discard" aria-disabled="true" data-disabled-reason="Agenda preview is read-only">Discard</span><span class="send" aria-disabled="true" data-disabled-reason="Agenda preview is read-only">Send to Console</span></div>
           </aside>
         </div>
       </section>
@@ -720,17 +727,17 @@
             <div class="sub">4 aircraft in scope · sorted by risk</div>
           </div>
           <div class="filter-strip" aria-label="Aircraft status filters" data-primary-filter-strip="true">
-            <button class="filter-pill active" type="button">All <span class="count">4</span></button>
-            <button class="filter-pill critical" type="button">Critical <span class="count">1</span></button>
-            <button class="filter-pill" type="button">High <span class="count">1</span></button>
-            <button class="filter-pill" type="button">Watch <span class="count">1</span></button>
-            <button class="filter-pill" type="button">Normal <span class="count">1</span></button>
+            <button class="filter-pill active" type="button" data-aircraft-risk-filter="all" aria-pressed="true">All <span class="count">4</span></button>
+            <button class="filter-pill critical" type="button" data-aircraft-risk-filter="critical" aria-pressed="false">Critical <span class="count">1</span></button>
+            <button class="filter-pill" type="button" data-aircraft-risk-filter="high" aria-pressed="false">High <span class="count">1</span></button>
+            <button class="filter-pill" type="button" data-aircraft-risk-filter="watch" aria-pressed="false">Watch <span class="count">1</span></button>
+            <button class="filter-pill" type="button" data-aircraft-risk-filter="normal" aria-pressed="false">Normal <span class="count">1</span></button>
           </div>
         </div>
 
         <div class="fleet-grid">
           <article id="aircraft-card-9V-A3X" class="aircraft-card critical{% if expanded_card == '9V-A3X' %} expanded{% endif %}" data-aircraft-card="9V-A3X" data-aircraft-overview-card="true" data-risk-level="critical">
-            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h Status mix MH / OT Top risk reasons Next action View Aircraft</div>
+            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h No update &gt; 72h Status mix MH / OT Top risk reasons Next action View Aircraft</div>
             <div class="aircraft-card-head">
               <div>
                 <div class="aircraft-id">9V-A3X</div>
@@ -798,7 +805,7 @@
           </article>
 
           <article id="aircraft-card-9V-A3H" class="aircraft-card high{% if expanded_card == '9V-A3H' %} expanded{% endif %}" data-aircraft-card="9V-A3H" data-aircraft-overview-card="true" data-risk-level="high">
-            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h Status mix MH / OT Top risk reasons Next action View Aircraft</div>
+            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h No update &gt; 72h Status mix MH / OT Top risk reasons Next action View Aircraft +4 risks</div>
             <div class="aircraft-card-head">
               <div>
                 <div class="aircraft-id">9V-A3H</div>
@@ -866,7 +873,7 @@
           </article>
 
           <article id="aircraft-card-9V-A3M" class="aircraft-card watch{% if expanded_card == '9V-A3M' %} expanded{% endif %}" data-aircraft-card="9V-A3M" data-aircraft-overview-card="true" data-risk-level="watch">
-            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h Status mix MH / OT Top risk reasons Next action View Aircraft</div>
+            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h No update &gt; 72h Status mix MH / OT Top risk reasons Next action View Aircraft OT threshold risk</div>
             <div class="aircraft-card-head">
               <div>
                 <div class="aircraft-id">9V-A3M</div>
@@ -1425,6 +1432,20 @@ document.addEventListener('DOMContentLoaded', function(){
       }
     });
   }
+  document.querySelectorAll('[data-aircraft-risk-filter]').forEach(function(button){
+    button.addEventListener('click', function(){
+      const risk = button.dataset.aircraftRiskFilter || 'all';
+      document.querySelectorAll('[data-aircraft-risk-filter]').forEach(function(item){
+        const active = item === button;
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-aircraft-card]').forEach(function(card){
+        const visible = risk === 'all' || card.dataset.riskLevel === risk;
+        card.hidden = !visible;
+      });
+    });
+  });
 });
 const RFO_CSRF = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
 async function rfoRequestJson(url, options = {}) {

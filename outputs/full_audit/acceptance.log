@@ -1,0 +1,187 @@
+$ .venv312/bin/python -m pytest tests/acceptance -q
+returncode: 1
+
+### stdout
+...................F.................................................... [ 34%]
+........................................................................ [ 69%]
+.........................F.........................F.F..F.F....          [100%]
+=================================== FAILURES ===================================
+____________ test_visible_buttons_are_wired_or_explicitly_disabled _____________
+
+async_client = <httpx.AsyncClient object at 0x10d55f4d0>
+
+    @pytest.mark.asyncio
+    async def test_visible_buttons_are_wired_or_explicitly_disabled(async_client):
+        failures: list[str] = []
+    
+        for route in ROUTES_TO_SCAN:
+            resp = await async_client.get(route)
+            assert resp.status_code == 200, route
+            for button in _buttons(resp.text):
+                if not _is_wired_or_disabled(resp.text, button):
+                    failures.append(f"{route}: {button['text'] or button['attrs']}")
+    
+>       assert failures == []
+E       AssertionError: assert ['/control/ai...ft: Normal 1'] == []
+E         
+E         Left contains 5 more items, first extra item: '/control/aircraft: All 4'
+E         Use -v to get more diff
+
+tests/acceptance/test_inert_buttons.py:97: AssertionError
+_____ test_p8_scenario_b_waiting_material_surfaces_in_aircraft_and_meeting _____
+
+async_client = <httpx.AsyncClient object at 0x10e0c2150>
+db = async_sessionmaker(class_='AsyncSession', bind=<sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x10c4ac550>, autoflush=True, expire_on_commit=False)
+
+    @pytest.mark.asyncio
+    async def test_p8_scenario_b_waiting_material_surfaces_in_aircraft_and_meeting(async_client, db):
+        ids = await _seed_rfo(db, code="P8B")
+        async with db() as session:
+            await checkin_waiting(
+                session,
+                SUPERVISOR,
+                work_package_id=ids["work_package_id"],
+                shop_id=ids["shop_id"],
+                checkin_date=ids["today"],
+                issue_category="MATERIAL",
+                short_note="Seal kit not arrived",
+            )
+            await session.commit()
+    
+        async with db() as session:
+            issue = (
+                await session.execute(
+                    select(RfoIssue).where(RfoIssue.work_package_id == ids["work_package_id"])
+                )
+            ).scalar_one()
+            state = (
+                await session.execute(
+                    select(RfoCurrentState).where(
+                        RfoCurrentState.work_package_id == ids["work_package_id"]
+                    )
+                )
+            ).scalar_one()
+    
+        assert issue.status == "OPEN"
+        assert issue.category == "MATERIAL"
+        assert state.current_status == "WAITING"
+    
+        aircraft = await async_client.get("/control/aircraft")
+        meeting = await async_client.get("/control/meeting")
+        assert aircraft.status_code == 200
+        assert meeting.status_code == 200
+        assert ids["rfo_no"] in aircraft.text
+>       assert "Issue MATERIAL" in aircraft.text
+E       assert 'Issue MATERIAL' in '<!DOCTYPE html>\n<html lang="en" data-font-size="default">\n<head>\n<meta charset="utf-8"/>\n<meta name="viewport" co...\n  window.__cisBaseNavBound = true;\n}\n</script>\n<template id="page-scripts-template"></template>\n</body>\n</html>'
+E        +  where '<!DOCTYPE html>\n<html lang="en" data-font-size="default">\n<head>\n<meta charset="utf-8"/>\n<meta name="viewport" co...\n  window.__cisBaseNavBound = true;\n}\n</script>\n<template id="page-scripts-template"></template>\n</body>\n</html>' = <Response [200 OK]>.text
+
+tests/acceptance/test_p8_business_scenarios.py:203: AssertionError
+______________ test_a3_risk_chips_are_limited_with_more_indicator ______________
+
+async_client = <httpx.AsyncClient object at 0x10e07bc80>
+db = async_sessionmaker(class_='AsyncSession', bind=<sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x10c4ac550>, autoflush=True, expire_on_commit=False)
+
+    @pytest.mark.asyncio
+    async def test_a3_risk_chips_are_limited_with_more_indicator(async_client, db):
+        ids = await seed_multi_aircraft_overview(db)
+    
+        resp = await async_client.get("/control/aircraft")
+    
+        assert resp.status_code == 200
+        high_card = next(card for card in extract_aircraft_overview_cards(resp.text) if ids["high_ac_reg"] in card)
+        assert len(re.findall(r'data-risk-chip="true"', high_card)) <= 2
+>       assert "+4 risks" in visible_text(high_card) or "+5 risks" in visible_text(high_card)
+E       assert ('+4 risks' in 'Open RFO Waiting Issue Transfer Due soon No update >72h Status mix MH / OT Top risk reasons Next action View Aircraft...h Most Critical RFO-A3H-H1 · Galley Material issue · transfer pending · no update 4 days +3 other RFOs View aircraft →' or '+5 risks' in 'Open RFO Waiting Issue Transfer Due soon No update >72h Status mix MH / OT Top risk reasons Next action View Aircraft...h Most Critical RFO-A3H-H1 · Galley Material issue · transfer pending · no update 4 days +3 other RFOs View aircraft →')
+E        +  where 'Open RFO Waiting Issue Transfer Due soon No update >72h Status mix MH / OT Top risk reasons Next action View Aircraft...h Most Critical RFO-A3H-H1 · Galley Material issue · transfer pending · no update 4 days +3 other RFOs View aircraft →' = visible_text('<article id="aircraft-card-9V-A3H" class="aircraft-card high" data-aircraft-card="9V-A3H" data-aircraft-overview-card...raft?aircraft_id=2&amp;expand_card=9V-A3H">View aircraft →</a></div>\n            \n            \n          </article>')
+E        +  and   'Open RFO Waiting Issue Transfer Due soon No update >72h Status mix MH / OT Top risk reasons Next action View Aircraft...h Most Critical RFO-A3H-H1 · Galley Material issue · transfer pending · no update 4 days +3 other RFOs View aircraft →' = visible_text('<article id="aircraft-card-9V-A3H" class="aircraft-card high" data-aircraft-card="9V-A3H" data-aircraft-overview-card...raft?aircraft_id=2&amp;expand_card=9V-A3H">View aircraft →</a></div>\n            \n            \n          </article>')
+
+tests/acceptance/test_rfo_list_progressive_disclosure.py:26: AssertionError
+_________ test_aircraft_control_rfo_cards_show_workflow_status_badges __________
+
+async_client = <httpx.AsyncClient object at 0x10e0f6d20>
+db = async_sessionmaker(class_='AsyncSession', bind=<sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x10c4ac550>, autoflush=True, expire_on_commit=False)
+
+    @pytest.mark.asyncio
+    async def test_aircraft_control_rfo_cards_show_workflow_status_badges(async_client, db):
+        await seed_product_acceptance_aircraft(db)
+    
+        resp = await async_client.get("/control/aircraft")
+        assert resp.status_code == 200
+        for status in (
+            "Not Started",
+            "In Progress",
+            "Waiting",
+            "Completed",
+            "Transfer Pending",
+        ):
+>           assert f'data-workflow-status="{status}"' in resp.text
+E           assert 'data-workflow-status="Not Started"' in '<!DOCTYPE html>\n<html lang="en" data-font-size="default">\n<head>\n<meta charset="utf-8"/>\n<meta name="viewport" co...\n  window.__cisBaseNavBound = true;\n}\n</script>\n<template id="page-scripts-template"></template>\n</body>\n</html>'
+E            +  where '<!DOCTYPE html>\n<html lang="en" data-font-size="default">\n<head>\n<meta charset="utf-8"/>\n<meta name="viewport" co...\n  window.__cisBaseNavBound = true;\n}\n</script>\n<template id="page-scripts-template"></template>\n</body>\n</html>' = <Response [200 OK]>.text
+
+tests/acceptance/test_rfo_status_badges.py:23: AssertionError
+________ test_aircraft_control_risk_signals_have_visible_reason_labels _________
+
+async_client = <httpx.AsyncClient object at 0x10e07a210>
+db = async_sessionmaker(class_='AsyncSession', bind=<sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x10c4ac550>, autoflush=True, expire_on_commit=False)
+
+    @pytest.mark.asyncio
+    async def test_aircraft_control_risk_signals_have_visible_reason_labels(async_client, db):
+        await seed_product_acceptance_aircraft(db)
+    
+        resp = await async_client.get("/control/aircraft")
+        assert resp.status_code == 200
+        text = visible_text(resp.text)
+        required_reasons = (
+            "Risk reasons",
+            "Waiting",
+            "Material issue",
+            "Pending transfer",
+            "Due soon",
+            "No update > 72h",
+            "OT threshold risk",
+            "Manpower conflict",
+        )
+        missing = missing_terms(text, required_reasons)
+>       assert not missing, f"Aircraft Control risk signals are not explainable: missing {missing}"
+E       AssertionError: Aircraft Control risk signals are not explainable: missing ['No update > 72h', 'OT threshold risk', 'Manpower conflict']
+E       assert not ['No update > 72h', 'OT threshold risk', 'Manpower conflict']
+
+tests/acceptance/test_risk_explainability_contract.py:74: AssertionError
+____________ test_aircraft_and_rfo_risk_indicators_include_reasons _____________
+
+async_client = <httpx.AsyncClient object at 0x10e0e2780>
+db = async_sessionmaker(class_='AsyncSession', bind=<sqlalchemy.ext.asyncio.engine.AsyncEngine object at 0x10c4ac550>, autoflush=True, expire_on_commit=False)
+
+    @pytest.mark.asyncio
+    async def test_aircraft_and_rfo_risk_indicators_include_reasons(async_client, db):
+        ids = await seed_product_acceptance_aircraft(db)
+    
+        resp = await async_client.get(f"/control/aircraft?rfo_id={ids['waiting_wp_id']}")
+        assert resp.status_code == 200
+        text = visible_text(resp.text)
+        required = (
+            "Risk reasons",
+            "Waiting",
+            "Material issue",
+            "Pending transfer",
+            "Due soon",
+            "No update > 72h",
+            "OT threshold risk",
+            "Manpower conflict",
+        )
+>       assert not missing_terms(text, required)
+E       AssertionError: assert not ['OT threshold risk', 'Manpower conflict']
+E        +  where ['OT threshold risk', 'Manpower conflict'] = missing_terms('Aircraft Control | CIS ERP CIS ERP Portal SIA Engineering Company Issue & Transfer Queue Manpower / OT Risk Archive /... - Test Worker Assign Owner Add Meeting Action Add Meeting Action Revise Deadline Revise Deadline Today / Work OT More', ('Risk reasons', 'Waiting', 'Material issue', 'Pending transfer', 'Due soon', 'No update > 72h', ...))
+
+tests/acceptance/test_risk_reason_display.py:31: AssertionError
+=========================== short test summary info ============================
+FAILED tests/acceptance/test_inert_buttons.py::test_visible_buttons_are_wired_or_explicitly_disabled
+FAILED tests/acceptance/test_p8_business_scenarios.py::test_p8_scenario_b_waiting_material_surfaces_in_aircraft_and_meeting
+FAILED tests/acceptance/test_rfo_list_progressive_disclosure.py::test_a3_risk_chips_are_limited_with_more_indicator
+FAILED tests/acceptance/test_rfo_status_badges.py::test_aircraft_control_rfo_cards_show_workflow_status_badges
+FAILED tests/acceptance/test_risk_explainability_contract.py::test_aircraft_control_risk_signals_have_visible_reason_labels
+FAILED tests/acceptance/test_risk_reason_display.py::test_aircraft_and_rfo_risk_indicators_include_reasons
+6 failed, 201 passed in 10.71s
+
+### stderr
+<empty>

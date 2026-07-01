@@ -115,6 +115,11 @@
     color: var(--st-red);
     font-size: 12px;
   }
+  .login-help {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.45;
+  }
   .hidden {
     display: none;
   }
@@ -125,10 +130,27 @@
   <main class="login-card">
     <div class="login-heading">
       <div class="brand-label">SIAEC Operations Portal</div>
-      <div class="brand-context">Engineering operations</div>
-      <h1>Sign in</h1>
+      <div class="brand-context">{% if password_reset_required %}Temporary password reset{% else %}Engineering operations{% endif %}</div>
+      <h1>{% if password_reset_required %}Change password{% else %}Sign in{% endif %}</h1>
     </div>
 
+    {% if password_reset_required %}
+    <form id="passwordResetForm" class="login-form" onsubmit="return submitPasswordReset(event)">
+      <div class="login-help">
+        {% if session_display_name %}{{ session_display_name }} must set a new password before opening operations screens.{% else %}Set a new password before opening operations screens.{% endif %}
+      </div>
+      <div>
+        <label>Temporary password</label>
+        <input name="current_password" type="password" class="inp" autocomplete="current-password" required autofocus>
+      </div>
+      <div>
+        <label>New password</label>
+        <input name="new_password" type="password" class="inp" autocomplete="new-password" minlength="12" required>
+      </div>
+      <div id="resetError" class="login-error hidden"></div>
+      <button type="submit" class="btn-gold">Change password</button>
+    </form>
+    {% else %}
     <form id="localLoginForm" class="login-form" onsubmit="return submitLocalLogin(event)">
       <div>
         <label>Login ID</label>
@@ -141,9 +163,13 @@
       <div id="loginError" class="login-error hidden"></div>
       <button type="submit" class="btn-gold">Sign in</button>
     </form>
+    {% endif %}
   </main>
 
   <script>
+  function authCsrfToken() {
+    return (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+  }
   async function submitLocalLogin(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -174,6 +200,39 @@
     } finally {
       button.disabled = false;
       button.textContent = 'Sign in';
+    }
+    return false;
+  }
+  async function submitPasswordReset(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const errorEl = document.getElementById('resetError');
+    errorEl.classList.add('hidden');
+    errorEl.textContent = '';
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = 'Changing...';
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': authCsrfToken()},
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          current_password: form.elements['current_password'].value,
+          new_password: form.elements['new_password'].value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || data.message || 'Password change failed');
+      }
+      window.location.href = data.next_url || '/lobby';
+    } catch (err) {
+      errorEl.textContent = err.message || 'Password change failed';
+      errorEl.classList.remove('hidden');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Change password';
     }
     return false;
   }

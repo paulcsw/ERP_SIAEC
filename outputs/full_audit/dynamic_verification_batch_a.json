@@ -1,0 +1,136 @@
+{
+  "runtime": ".venv312/bin/python",
+  "db": "sqlite+aiosqlite in-memory via tests.conftest pattern",
+  "product_code_modified": false,
+  "results": [
+    {
+      "id": "LA-P0-001",
+      "finding": "confirmed_gap",
+      "login_status": 200,
+      "next_url": "/login?password_reset=required",
+      "login_page_status": 200,
+      "login_page_has_change_password_form": false,
+      "lobby_status_with_reset_required_session": 200,
+      "change_password_api_status": 200,
+      "evidence_path_line": "app/services/auth_service.py:217",
+      "interpretation": "reset-required flag is set and API can change password, but the redirect target renders no change-password UI and /lobby remains reachable."
+    },
+    {
+      "id": "MT-P0-001",
+      "finding": "confirmed_broken_form_contract",
+      "form_without_csrf_status": 403,
+      "form_without_csrf_body": "{\"detail\":\"CSRF token missing or invalid\",\"code\":\"CSRF_INVALID\"}",
+      "form_with_csrf_status": 422,
+      "form_with_csrf_body": "{\"detail\":[{\"type\":\"model_attributes_type\",\"loc\":[\"body\"],\"msg\":\"Input should be a valid dictionary or object to extract fields from\",\"input\":\"raw_text=9V-SMA+RFO+1200000101+waiting+material\",\"url\":\"https://errors.pydantic.dev/2.6/v/model_a",
+      "json_with_csrf_status": 201,
+      "memo_count_after_json": 1,
+      "evidence_path_line": "app/templates/aircraft_control/meeting.html:1031",
+      "interpretation": "browser-style form submit fails before/at API contract; JSON+CSRF path succeeds."
+    },
+    {
+      "id": "SC-001",
+      "finding": "confirmed_get_side_effect",
+      "get_status": 200,
+      "before": {
+        "close_preview_json": null,
+        "updated_at": "2026-05-01 00:00:00",
+        "audit_count": 0,
+        "current_state_count": 0
+      },
+      "after": {
+        "close_preview_json_is_set": true,
+        "updated_at": "2026-05-28 06:02:38.853792",
+        "audit_count": 0,
+        "current_state_count": 0
+      },
+      "updated_at_changed": true,
+      "audit_created": false,
+      "evidence_path_line": "app/views/system_control.py:85",
+      "interpretation": "GET /system/periods writes close_preview_json/updated_at and commits without creating audit log."
+    },
+    {
+      "id": "OA-001",
+      "finding": "confirmed_duplicate_import_error",
+      "status": 500,
+      "body": "Internal Server Error",
+      "assignment_count_after": 1,
+      "audit_count_after": 0,
+      "evidence_path_line": "app/templates/attendance/index.html:242",
+      "interpretation": "duplicate assignment CSV reaches DB constraint path instead of business-level skipped/errors response."
+    },
+    {
+      "id": "MT-P1-005",
+      "finding": "confirmed_duplicate_open_meeting",
+      "first_status": 201,
+      "second_status": 201,
+      "meeting_ids": [
+        1,
+        2
+      ],
+      "open_meeting_count": 2,
+      "audit_actions": [
+        "CREATE",
+        "CREATE"
+      ],
+      "evidence_path_line": "app/services/meeting_console_service.py:625",
+      "interpretation": "two identical start requests both create open meeting sessions."
+    },
+    {
+      "id": "SC-002",
+      "finding": "confirmed_extra_status_audit",
+      "update_status": 200,
+      "reactivate_status": 200,
+      "user_is_active_after": true,
+      "audit_actions": [
+        "UPDATE",
+        "REACTIVATE"
+      ],
+      "evidence_path_line": "app/templates/admin/users.html:358",
+      "interpretation": "metadata-only edit followed by UI-style reactivate call creates UPDATE and REACTIVATE audit actions while user remains active."
+    },
+    {
+      "id": "WF-001",
+      "finding": "confirmed_partial_prefill_gap",
+      "floor_status": 200,
+      "ot_new_href": "/ot/new?work_package_id=1&shop_id=2",
+      "href_has_work_package_id": true,
+      "href_has_shop_id": true,
+      "href_has_date": false,
+      "href_has_requested_minutes": false,
+      "new_page_status": 200,
+      "new_page_has_selected_work_package": true,
+      "requested_date": "2026-05-29",
+      "new_page_has_requested_date": false,
+      "new_page_defaults_to_today": true,
+      "new_page_has_requested_minutes_field": false,
+      "evidence_path_line": "app/templates/workshop/ot.html:31",
+      "interpretation": "launcher preserves work_package/shop only; date/requested_minutes and selected floor roster do not carry into /ot/new."
+    },
+    {
+      "id": "LM-004",
+      "finding": "confirmed_disabled_nav_click_json_403",
+      "more_status": 200,
+      "more_has_disabled_nav": true,
+      "more_disabled_nav_still_has_floor_href": true,
+      "floor_today_status": 403,
+      "floor_today_content_type": "application/json",
+      "floor_today_body": "{\"detail\":\"Shop access denied\",\"code\":\"SHOP_ACCESS_DENIED\"}",
+      "evidence_path_line": "app/templates/base.html:318",
+      "interpretation": "disabled-looking nav still has href; direct click leads to JSON 403 rather than an HTML access-denied UX."
+    },
+    {
+      "id": "SC-005",
+      "finding": "confirmed_delivery_without_auditlog",
+      "test_status": 200,
+      "send_status": 200,
+      "delivery_count": 2,
+      "delivery_statuses": [
+        "BLOCKED",
+        "BLOCKED"
+      ],
+      "audit_count": 0,
+      "evidence_path_line": "app/api/notifications.py:149",
+      "interpretation": "manual/test notification writes NotificationDelivery rows but no AuditLog rows."
+    }
+  ]
+}
