@@ -561,6 +561,7 @@
   {% set readiness = console.readiness %}
   {% set active = console.active_session %}
   {% set focus = console.selected_focus %}
+  {% set meeting_write_disabled = not active %}
   <header class="cs-mh">
     <div class="cs-mh-left">
       <div class="cs-mh-eyebrow">Aircraft Control</div>
@@ -857,9 +858,9 @@
               <span class="cs-dec-rec">✓ recommended</span>
             </div>
             <div class="cs-dec-action-grid" data-decision-quick-actions>
-              <button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('TRANSFER_ACCEPT','Accept Transfer')"><span class="cs-dec-action-lbl">Accept Transfer</span><span class="cs-dec-action-ic">→</span></button>
-              <button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('TRANSFER_REJECT','Reject Transfer')"><span class="cs-dec-action-lbl">Reject Transfer</span><span class="cs-dec-action-ic">→</span></button>
-              <button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('TRANSFER_REQUEST','Request Transfer')"><span class="cs-dec-action-lbl">Request Transfer</span><span class="cs-dec-action-ic">→</span></button>
+              <button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('TRANSFER_ACCEPT','Accept Transfer')" {% if meeting_write_disabled %}disabled aria-disabled="true" data-disabled-reason="Start a meeting session first" title="Start a meeting session first"{% endif %}><span class="cs-dec-action-lbl">Accept Transfer</span><span class="cs-dec-action-ic">→</span></button>
+              <button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('TRANSFER_REJECT','Reject Transfer')" {% if meeting_write_disabled %}disabled aria-disabled="true" data-disabled-reason="Start a meeting session first" title="Start a meeting session first"{% endif %}><span class="cs-dec-action-lbl">Reject Transfer</span><span class="cs-dec-action-ic">→</span></button>
+              <button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('TRANSFER_REQUEST','Request Transfer')" {% if meeting_write_disabled %}disabled aria-disabled="true" data-disabled-reason="Start a meeting session first" title="Start a meeting session first"{% endif %}><span class="cs-dec-action-lbl">Request Transfer</span><span class="cs-dec-action-ic">→</span></button>
             </div>
             <div class="cs-dec-foot">
               <button class="btn cs-dec-skip" type="button" onclick="markCurrentReviewedAndNext()">Skip · mark reviewed <span class="cs-kbd-hint"><kbd>↵</kbd></span></button>
@@ -890,7 +891,7 @@
                 <label class="full"><span class="mc-label">Issue / transfer note</span><input class="mc-input" name="detail" value="Meeting decision"></label>
                 <label class="full"><span class="mc-label">Reason</span><input class="mc-input" name="reason" value="Meeting decision"></label>
               </div>
-              <button class="mc-action mc-action-primary" type="submit" data-meeting-action="decision">Add Decision</button>
+              <button class="mc-action mc-action-primary" type="submit" data-meeting-action="decision" {% if meeting_write_disabled %}disabled aria-disabled="true" data-disabled-reason="Start a meeting session first" title="Start a meeting session first"{% endif %}>Add Decision</button>
             </form>
           </details>
         </section>
@@ -904,8 +905,9 @@
           </div>
           <div class="cs-side-tab-body">
             <div data-side-tab-panel="notes">
+              <div class="cs-notes-empty">Local scratchpad only - not saved to ERP. Use Decisions and Action Items for official meeting records.</div>
               <div class="cs-notes-form">
-                <textarea data-meeting-note-input placeholder="Capture an action item or note... (Cmd/Ctrl + Enter to add)"></textarea>
+                <textarea data-meeting-note-input placeholder="Local scratchpad note... (Cmd/Ctrl + Enter to add)"></textarea>
                 <div class="cs-notes-meta">
                   <input data-meeting-note-owner placeholder="Owner">
                   <input data-meeting-note-due type="date">
@@ -917,7 +919,7 @@
               </div>
             </div>
             <div data-side-tab-panel="actions" hidden data-action-item-panel-attached data-testid="selected-rfo-action-panel">
-              <form class="cs-action-form" data-meeting-action-item-form onsubmit="return submitActionItem(event)">
+              <form class="cs-action-form" data-meeting-action-item-form data-rfo-linked-only="true" onsubmit="return submitActionItem(event)">
                 <input type="hidden" name="work_package_id" data-selected-work-package-input value="{{ focus.work_package_id if focus else '' }}">
                 <label>
                   <span class="mc-label">Action</span>
@@ -929,10 +931,10 @@
                 </div>
                 <label class="cs-action-related">
                   <span class="mc-label">Related RFO/Aircraft</span>
-                  <input name="related_label" data-selected-label data-action-related-label value="{% if focus %}{{ focus.ac_reg }} / {{ focus.rfo_no }}{% endif %}" placeholder="Optional - current RFO or meeting-wide action">
-                  <span class="cs-action-help">Auto-filled from the selected RFO; clear it for a meeting-wide action item.</span>
+                  <input name="related_label" data-selected-label data-action-related-label value="{% if focus %}{{ focus.ac_reg }} / {{ focus.rfo_no }}{% endif %}" placeholder="Required - select an RFO" readonly required>
+                  <span class="cs-action-help">Action items are RFO-linked only in this cycle; choose an agenda RFO before saving.</span>
                 </label>
-                <button class="btn primary sm cs-action-submit" type="submit" data-meeting-action="action-item">Add Action Item</button>
+                <button class="btn primary sm cs-action-submit" type="submit" data-meeting-action="action-item" {% if meeting_write_disabled %}disabled aria-disabled="true" data-disabled-reason="Start a meeting session first" title="Start a meeting session first"{% endif %}>Add Action Item</button>
               </form>
               <div class="cs-action-list">
                 <div data-local-action-list></div>
@@ -1354,6 +1356,9 @@ function selectedWorkPackageId(){
   const input = document.querySelector('[data-selected-work-package-input]');
   return input?.value || '';
 }
+function meetingWriteDisabledAttrs(){
+  return meetingActiveId() ? '' : ' disabled aria-disabled="true" data-disabled-reason="Start a meeting session first" title="Start a meeting session first"';
+}
 function allMeetingRows(){return Array.from(document.querySelectorAll('[data-rfo-row]'));}
 function currentMeetingRow(){return document.querySelector('[data-rfo-row].active') || allMeetingRows()[0] || null;}
 function selectMeetingAircraft(index){
@@ -1452,7 +1457,7 @@ function setDecisionType(type){
   const actionGrid = document.querySelector('[data-decision-quick-actions]');
   if (actionGrid) {
     actionGrid.innerHTML = group.actions.map(([decision, label]) =>
-      `<button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('${decision}','${label.replace(/'/g, "\\'")}')"><span class="cs-dec-action-lbl">${label}</span><span class="cs-dec-action-ic">→</span></button>`
+      `<button class="cs-dec-action act-warning" type="button" onclick="quickMeetingDecision('${decision}','${label.replace(/'/g, "\\'")}')"${meetingWriteDisabledAttrs()}><span class="cs-dec-action-lbl">${label}</span><span class="cs-dec-action-ic">→</span></button>`
     ).join('');
   }
 }
@@ -1481,6 +1486,10 @@ function addLocalDecisionLog(decisionType, actionLabel){
   renderMeetingLocalState();
 }
 async function quickMeetingDecision(decisionType, actionLabel){
+  if (!meetingActiveId()) {
+    showToast('Start meeting first', 'Open a meeting session before adding a decision.', 'red');
+    return;
+  }
   const form = document.querySelector('[data-meeting-decision-form]');
   if (!form) return;
   const groupType = decisionType.startsWith('TRANSFER_') ? 'TRANSFER_REQUEST' : decisionType;
@@ -1533,25 +1542,24 @@ async function submitActionItem(event){
   const ownerName = ownerSelect?.selectedOptions?.[0]?.textContent?.trim() || 'Owner not set';
   const dueDate = values.due_date || '';
   const relatedLabel = (values.related_label || '').trim();
-  const relatedWorkPackageId = relatedLabel ? (values.work_package_id || selectedWorkPackageId()) : '';
+  const relatedWorkPackageId = values.work_package_id || selectedWorkPackageId();
   if (!actionText) { showToast('Action required', 'Describe the action item before adding it.', 'red'); return Boolean(0); }
   if (!values.owner_user_id) { showToast('Owner required', 'Choose who owns this action item.', 'red'); return Boolean(0); }
   if (!dueDate) { showToast('Due date required', 'Set a due date for the action item.', 'red'); return Boolean(0); }
+  if (!relatedWorkPackageId || !relatedLabel) { showToast('Select an RFO', 'Action items must be linked to an agenda RFO.', 'red'); return Boolean(0); }
   try {
-    if (relatedWorkPackageId) {
-      await meetingPost(`/api/control/meeting/sessions/${meetingId}/action-items`, {
-        work_package_id: Number(relatedWorkPackageId),
-        owner_user_id: Number(values.owner_user_id),
-        title: actionText,
-        due_date: dueDate
-      });
-    }
+    await meetingPost(`/api/control/meeting/sessions/${meetingId}/action-items`, {
+      work_package_id: Number(relatedWorkPackageId),
+      owner_user_id: Number(values.owner_user_id),
+      title: actionText,
+      due_date: dueDate
+    });
     addLocalActionItem({
       title: actionText,
       ownerName,
       dueDate,
-      relatedLabel: relatedLabel || 'Meeting-wide',
-      persisted: Boolean(relatedWorkPackageId)
+      relatedLabel,
+      persisted: true
     });
     event.currentTarget.reset();
     const row = currentMeetingRow();
@@ -1720,7 +1728,7 @@ function renderMeetingSummaryOutput(){
   renderList('[data-summary-decisions]', decisions, 'No decisions recorded yet', (entry) => `${entry.rfoId || 'RFO'} - ${entry.action}`);
   renderList('[data-summary-actions]', actions, 'No action items recorded yet', (entry) => {
     if (entry.meta) return `${entry.title} - ${entry.meta}`;
-    return `${entry.title} - Owner: ${entry.ownerName || 'Owner not set'} - Due: ${entry.dueDate || '-'} - Related: ${entry.relatedLabel || 'Meeting-wide'}`;
+    return `${entry.title} - Owner: ${entry.ownerName || 'Owner not set'} - Due: ${entry.dueDate || '-'} - Related: ${entry.relatedLabel || 'Selected RFO'}`;
   });
   renderList('[data-summary-notes]', notes, 'No notes recorded yet', (note) => `${note.text}${note.owner ? ` - Owner: ${note.owner}` : ''}${note.due ? ` - Due: ${note.due}` : ''}`);
 }
@@ -1746,7 +1754,7 @@ function renderMeetingLocalState(){
   if (actionList) {
     const items = state.actionItems || [];
     actionList.innerHTML = items.length
-      ? items.map((item) => `<div class="cs-action-item"><div class="cs-action-item-title">${escapeMeetingHtml(item.title)}</div><div class="cs-action-item-meta">Owner: ${escapeMeetingHtml(item.ownerName || 'Owner not set')} · Due: <span class="timestamp">${escapeMeetingHtml(item.dueDate || '-')}</span></div><div class="cs-action-item-meta">Related: ${escapeMeetingHtml(item.relatedLabel || 'Meeting-wide')}</div></div>`).join('')
+      ? items.map((item) => `<div class="cs-action-item"><div class="cs-action-item-title">${escapeMeetingHtml(item.title)}</div><div class="cs-action-item-meta">Owner: ${escapeMeetingHtml(item.ownerName || 'Owner not set')} · Due: <span class="timestamp">${escapeMeetingHtml(item.dueDate || '-')}</span></div><div class="cs-action-item-meta">Related: ${escapeMeetingHtml(item.relatedLabel || 'Selected RFO')}</div></div>`).join('')
       : '';
     document.querySelectorAll('[data-no-server-actions]').forEach((node) => { node.hidden = items.length > 0; });
   }
