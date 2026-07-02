@@ -27,7 +27,11 @@ router = APIRouter(prefix="/api/config", tags=["config"])
 
 SUPERVISOR_READABLE_KEYS = {"meeting_current_date"}
 BOOLEAN_CONFIG_KEYS = {"teams_enabled", "outlook_enabled", "critical_alert_enabled"}
-INTEGER_CONFIG_RANGES = {"needs_update_threshold_hours": (1, 720)}
+INTEGER_CONFIG_RANGES = {
+    "needs_update_threshold_hours": (1, 720),
+    "attendance_exception_lookback_days": (1, 366),
+    "attendance_exception_lag_days": (0, 30),
+}
 DATE_CONFIG_KEYS = {"meeting_current_date"}
 AUTO_ADVANCE_MODE_KEYS = {"meeting_auto_advance"}
 AUTO_ADVANCE_DAY_KEYS = {"snapshot_advance_day"}
@@ -36,6 +40,8 @@ BOOTSTRAP_CONFIG_DEFAULTS = {
     "meeting_auto_advance": AUTO_ADVANCE_MANUAL,
     "snapshot_advance_day": "monday",
     "snapshot_advance_time": "00:00",
+    "attendance_exception_lookback_days": "7",
+    "attendance_exception_lag_days": "1",
 }
 
 

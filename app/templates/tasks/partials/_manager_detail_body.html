@@ -13,7 +13,7 @@
     </div>
     <div>
       <span class="text-surf-400">Shop</span>
-      <div class="font-medium">{{ detail.shop_code }}</div>
+      <div><span class="tm-shop-badge tm-shop-tone-{{ detail.shop_tone }}">{{ detail.shop_code }}</span></div>
     </div>
     <div>
       <span class="text-surf-400">Status</span>
@@ -95,4 +95,3 @@
   <a href="{{ detail.open_detail_url }}" class="btn-primary btn-sm text-xs w-full inline-flex justify-center">Open Full Task Detail</a>
 </div>
 {% endif %}
-

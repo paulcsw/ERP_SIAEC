@@ -1,0 +1,122 @@
+[
+  {
+    "phase": "unauth",
+    "route": "/control/aircraft",
+    "status": 401,
+    "currentUrl": "http://127.0.0.1:8000/control/aircraft",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/unauth_control_aircraft.png",
+    "navError": null,
+    "textSample": "{\"detail\":\"Authentication required\",\"code\":\"AUTH_REQUIRED\"}"
+  },
+  {
+    "phase": "unauth",
+    "route": "/control/meeting",
+    "status": 401,
+    "currentUrl": "http://127.0.0.1:8000/control/meeting",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/unauth_control_meeting.png",
+    "navError": null,
+    "textSample": "{\"detail\":\"Authentication required\",\"code\":\"AUTH_REQUIRED\"}"
+  },
+  {
+    "phase": "unauth",
+    "route": "/floor/today",
+    "status": 401,
+    "currentUrl": "http://127.0.0.1:8000/floor/today",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/unauth_floor_today.png",
+    "navError": null,
+    "textSample": "{\"detail\":\"Authentication required\",\"code\":\"AUTH_REQUIRED\"}"
+  },
+  {
+    "phase": "unauth",
+    "route": "/floor/assignments",
+    "status": 401,
+    "currentUrl": "http://127.0.0.1:8000/floor/assignments",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/unauth_floor_assignments.png",
+    "navError": null,
+    "textSample": "{\"detail\":\"Authentication required\",\"code\":\"AUTH_REQUIRED\"}"
+  },
+  {
+    "phase": "unauth",
+    "route": "/system/periods",
+    "status": 401,
+    "currentUrl": "http://127.0.0.1:8000/system/periods",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/unauth_system_periods.png",
+    "navError": null,
+    "textSample": "{\"detail\":\"Authentication required\",\"code\":\"AUTH_REQUIRED\"}"
+  },
+  {
+    "phase": "unauth",
+    "route": "/lobby",
+    "status": 404,
+    "currentUrl": "http://127.0.0.1:8000/lobby",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/unauth_lobby.png",
+    "navError": null,
+    "textSample": "{\"detail\":\"Not Found\"}"
+  },
+  {
+    "phase": "admin",
+    "route": "/control/aircraft",
+    "status": 500,
+    "currentUrl": "http://127.0.0.1:8000/control/aircraft",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/admin_control_aircraft.png",
+    "navError": null,
+    "textSample": "Internal Server Error"
+  },
+  {
+    "phase": "admin",
+    "route": "/control/meeting",
+    "status": 500,
+    "currentUrl": "http://127.0.0.1:8000/control/meeting",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/admin_control_meeting.png",
+    "navError": null,
+    "textSample": "Internal Server Error"
+  },
+  {
+    "phase": "admin",
+    "route": "/floor/today",
+    "status": 500,
+    "currentUrl": "http://127.0.0.1:8000/floor/today",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/admin_floor_today.png",
+    "navError": null,
+    "textSample": "Internal Server Error"
+  },
+  {
+    "phase": "admin",
+    "route": "/floor/assignments",
+    "status": 500,
+    "currentUrl": "http://127.0.0.1:8000/floor/assignments",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/admin_floor_assignments.png",
+    "navError": null,
+    "textSample": "Internal Server Error"
+  },
+  {
+    "phase": "admin",
+    "route": "/system/periods",
+    "status": 500,
+    "currentUrl": "http://127.0.0.1:8000/system/periods",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/admin_system_periods.png",
+    "navError": null,
+    "textSample": "Internal Server Error"
+  },
+  {
+    "phase": "admin",
+    "route": "/lobby",
+    "status": 404,
+    "currentUrl": "http://127.0.0.1:8000/lobby",
+    "title": "",
+    "file": "/Users/paul/Documents/SIAEC_ERP/outputs/phase8_rejected_baseline_screenshots/admin_lobby.png",
+    "navError": null,
+    "textSample": "{\"detail\":\"Not Found\"}"
+  }
+]

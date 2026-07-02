@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}RFO OT Request | CIS ERP{% endblock %}
+{% block breadcrumb %}Workshop Floor &rsaquo; OT Request{% endblock %}
+
+{% block head %}
+<style>
+  .p6-shell{display:flex;flex-direction:column;gap:16px;padding:20px;min-height:100%;background:#f7f9fc}
+  .p6-band{background:#fff;border:1px solid #dfe6ef;border-radius:8px;padding:16px}
+  .p6-field{border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:9px 11px;font-size:14px;width:100%}
+  .p6-roster-scroll{height:360px;overflow-y:auto;overscroll-behavior:contain;border:1px solid #dfe6ef;border-radius:8px;background:#f8fafc;padding:8px}
+  .p6-tech{border:1px solid #dfe6ef;border-radius:8px;background:#fff;padding:10px;display:flex;gap:10px;align-items:center}
+  .p6-warn-orange{background:#fff7e6;border-color:#f3bd5b;color:#765100}
+  .p6-warn-red{background:#feecec;border-color:#f0a5a5;color:#9f1d1d}
+  .p6-chip{display:inline-flex;align-items:center;min-height:28px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:3px 8px;font-size:11px;font-weight:650;color:#1f3b59}
+  .p6-action{min-height:40px;border:1px solid #0f1f33;border-radius:7px;background:#0f1f33;color:#fff;padding:0 12px;font-size:13px;font-weight:700}
+  @media(max-width:900px){.p6-shell{padding:14px}.p6-roster-scroll{height:300px}.p6-action{min-height:48px;width:100%}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p6-shell" id="p6-rfo-context-ot">
+  <header class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-3">
+    <div>
+      <div class="text-xs uppercase tracking-wider text-surf-500 font-semibold">Workshop Floor</div>
+      <h1 class="text-2xl font-semibold text-navy-900 mt-1">OT Request</h1>
+      <div class="text-sm text-surf-500 mt-1">Need OT shortcut keeps aircraft, RFO, and shop context attached.</div>
+    </div>
+    <a class="p6-chip" href="/floor/today">Today Board</a>
+  </header>
+
+  <form class="grid lg:grid-cols-5 gap-4" id="p6-ot-draft" method="get" action="/ot/new">
+    <section class="p6-band lg:col-span-3">
+      <h2 class="text-sm font-semibold text-navy-900 mb-3">RFO-context OT draft</h2>
+      <div class="grid sm:grid-cols-3 gap-3">
+        <label class="text-xs text-surf-500">Aircraft
+          <input class="p6-field mt-1" name="aircraft" value="{{ ot_context.aircraft }}" readonly>
+        </label>
+        <label class="text-xs text-surf-500">RFO
+          <input class="p6-field mt-1" name="rfo_no" value="{{ ot_context.rfo_no }}" readonly>
+          <input type="hidden" name="work_package_id" value="{{ ot_context.work_package_id or '' }}">
+        </label>
+        <label class="text-xs text-surf-500">Current shop
+          <input class="p6-field mt-1" name="current_shop" value="{{ ot_context.current_shop_label }}" readonly>
+          <input type="hidden" name="shop_id" value="{{ ot_context.current_shop_id or '' }}">
+          <input type="hidden" name="requested_minutes" value="{{ ot_context.requested_minutes }}">
+        </label>
+        <label class="text-xs text-surf-500">Date
+          <input class="p6-field mt-1" type="date" name="date" value="{{ ot_context.target_date }}">
+        </label>
+        <label class="text-xs text-surf-500">Start
+          <input class="p6-field mt-1" type="time" name="start_time" value="{{ ot_context.default_start_time.strftime('%H:%M') }}">
+        </label>
+        <label class="text-xs text-surf-500">End
+          <input class="p6-field mt-1" type="time" name="end_time" value="{{ ot_context.default_end_time.strftime('%H:%M') }}">
+        </label>
+        <label class="text-xs text-surf-500 sm:col-span-3">Reason
+          <select class="p6-field mt-1" name="reason_code">
+            <option value="OVERTIME" {% if ot_context.default_reason == 'OVERTIME' %}selected{% endif %}>Overtime</option>
+            <option value="MANPOWER_SHORTAGE" {% if ot_context.default_reason == 'MANPOWER_SHORTAGE' %}selected{% endif %}>Manpower Shortage</option>
+            <option value="SCHEDULE_PRESSURE">Schedule Pressure</option>
+            <option value="BACKLOG">Backlog</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </label>
+      </div>
+      <div class="mt-4 rounded-lg border border-surf-200 bg-surf-50 p-3 text-sm">
+        <div class="font-semibold text-navy-900">OT warning policy</div>
+        <div class="text-surf-500 mt-1">50.4h or more = orange warning · 68h or more = red warning · over 72h with requested amount = block submit</div>
+      </div>
+      <button class="p6-action mt-4 inline-flex items-center justify-center" type="submit">Submit OT Request</button>
+    </section>
+
+    <aside class="p6-band lg:col-span-2">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-semibold text-navy-900">Technician candidates</h2>
+        <span class="p6-chip">{{ ot_context.technician_candidates|length }} available</span>
+      </div>
+      <div class="p6-roster-scroll" id="p6-ot-roster">
+        {% for tech in ot_context.technician_candidates %}
+        <label class="p6-tech {% if tech.block_submit %}p6-warn-red{% elif tech.warning_level == 'red' %}p6-warn-red{% elif tech.warning_level == 'orange' %}p6-warn-orange{% endif %}">
+          <input type="checkbox" name="user_ids" value="{{ tech.user_id }}" {% if tech.block_submit %}disabled{% endif %}>
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold">{{ tech.name }} <span class="text-xs">{{ tech.employee_no }}</span></div>
+            <div class="text-xs">Monthly OT {{ tech.used_hours }}h · projected {{ tech.projected_hours }}h / {{ tech.limit_hours }}h</div>
+            {% if tech.warning_level == 'orange' %}<div class="text-xs font-semibold">Orange warning: 50.4h threshold reached</div>{% endif %}
+            {% if tech.warning_level == 'red' %}<div class="text-xs font-semibold">Red warning: 68h threshold reached</div>{% endif %}
+            {% if tech.block_submit %}<div class="text-xs font-semibold">Blocked: over 72h with requested amount</div>{% endif %}
+          </div>
+        </label>
+        {% else %}
+        <div class="text-sm text-surf-500 p-3">No available technicians for the selected shop/date.</div>
+        {% endfor %}
+      </div>
+    </aside>
+  </form>
+</div>
+{% endblock %}

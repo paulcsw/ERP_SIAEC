@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | SIAEC Operations Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+    --navy-900: #0f1f33;
+    --navy-700: #1e3a5f;
+    --gold-500: #c8850a;
+    --gold-600: #a56b08;
+    --surf-50: #f5f7fa;
+    --surf-100: #eef1f6;
+    --surf-200: #dee4ed;
+    --surf-400: #94a3b8;
+    --st-red: #b93a3a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    background: var(--surf-50);
+    color: var(--navy-900);
+    font-family: var(--font-sans);
+    padding: 16px;
+  }
+  .rfo-id,
+  .aircraft-reg,
+  .timestamp {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .login-card {
+    width: min(100%, 384px);
+    border: 1px solid var(--surf-200);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(15, 31, 51, .06);
+    padding: 20px;
+  }
+  .login-heading {
+    margin-bottom: 20px;
+  }
+  .brand-label {
+    color: var(--surf-400);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .brand-context {
+    margin-top: 3px;
+    color: #64748b;
+    font-size: 12px;
+  }
+  h1 {
+    margin: 10px 0 0;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .login-form {
+    display: grid;
+    gap: 16px;
+  }
+  label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--surf-400);
+    font-size: 12px;
+  }
+  .inp {
+    width: 100%;
+    height: 40px;
+    border: 1px solid var(--surf-200);
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    padding: 8px 12px;
+  }
+  .inp:focus {
+    border-color: var(--navy-700);
+    box-shadow: 0 0 0 3px rgba(30, 58, 95, .12);
+  }
+  .btn-gold {
+    width: 100%;
+    height: 40px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--gold-500);
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .btn-gold:hover {
+    background: var(--gold-600);
+  }
+  .btn-gold:disabled {
+    cursor: wait;
+    opacity: .72;
+  }
+  .login-secondary {
+    display: flex;
+    width: 100%;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--surf-200);
+    border-radius: 8px;
+    color: var(--navy-700);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .login-secondary:hover {
+    border-color: #aebdd2;
+    background: #f8fafc;
+  }
+  .login-error {
+    color: var(--st-red);
+    font-size: 12px;
+  }
+  .login-help {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .hidden {
+    display: none;
+  }
+  </style>
+  <link rel="stylesheet" href="/static/css/output.css">
+</head>
+<body>
+  <main class="login-card">
+    <div class="login-heading">
+      <div class="brand-label">SIAEC Operations Portal</div>
+      <div class="brand-context">{% if password_reset_required %}Temporary password reset{% else %}Engineering operations{% endif %}</div>
+      <h1>{% if password_reset_required %}Change password{% else %}Sign in{% endif %}</h1>
+    </div>
+
+    {% if password_reset_required %}
+    <form id="passwordResetForm" class="login-form" onsubmit="return submitPasswordReset(event)">
+      <div class="login-help">
+        {% if session_display_name %}{{ session_display_name }} must set a new password before opening operations screens.{% else %}Set a new password before opening operations screens.{% endif %}
+      </div>
+      <div>
+        <label>Temporary password</label>
+        <input name="current_password" type="password" class="inp" autocomplete="current-password" required autofocus>
+      </div>
+      <div>
+        <label>New password</label>
+        <input name="new_password" type="password" class="inp" autocomplete="new-password" minlength="12" required>
+      </div>
+      <div id="resetError" class="login-error hidden"></div>
+      <button type="submit" class="btn-gold">Change password</button>
+    </form>
+    {% else %}
+    <form id="localLoginForm" class="login-form" onsubmit="return submitLocalLogin(event)">
+      <div>
+        <label>Login ID</label>
+        <input name="login_id" class="inp" autocomplete="username" required autofocus>
+      </div>
+      <div>
+        <label>Password</label>
+        <input name="password" type="password" class="inp" autocomplete="current-password" required>
+      </div>
+      <div id="loginError" class="login-error hidden"></div>
+      <button type="submit" class="btn-gold">Sign in</button>
+      {% if azure_login_enabled %}
+      <a class="login-secondary" href="/login/azure" data-azure-login-cta="true">Sign in with Azure AD</a>
+      {% endif %}
+    </form>
+    {% endif %}
+  </main>
+
+  <script>
+  function authCsrfToken() {
+    return (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+  }
+  async function submitLocalLogin(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const errorEl = document.getElementById('loginError');
+    errorEl.classList.add('hidden');
+    errorEl.textContent = '';
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = 'Signing in...';
+    try {
+      const res = await fetch('/api/auth/local-login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          login_id: form.elements['login_id'].value.trim(),
+          password: form.elements['password'].value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || data.message || 'Login failed');
+      }
+      window.location.href = data.next_url || (data.password_reset_required ? '/login?password_reset=required' : '/lobby');
+    } catch (err) {
+      errorEl.textContent = err.message || 'Login failed';
+      errorEl.classList.remove('hidden');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Sign in';
+    }
+    return false;
+  }
+  async function submitPasswordReset(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const errorEl = document.getElementById('resetError');
+    errorEl.classList.add('hidden');
+    errorEl.textContent = '';
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = 'Changing...';
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': authCsrfToken()},
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          current_password: form.elements['current_password'].value,
+          new_password: form.elements['new_password'].value,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || data.message || 'Password change failed');
+      }
+      window.location.href = data.next_url || '/lobby';
+    } catch (err) {
+      errorEl.textContent = err.message || 'Password change failed';
+      errorEl.classList.remove('hidden');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Change password';
+    }
+    return false;
+  }
+  </script>
+</body>
+</html>

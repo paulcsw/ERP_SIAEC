@@ -1,0 +1,845 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance - CIS ERP{% endblock %}
+{% block breadcrumb %}{{ attendance_title | default('Attendance') }}{% endblock %}
+
+{% macro attendance_surface(is_mobile=False, admin_mode=False) %}
+<div data-attendance-surface="true" class="{% if is_mobile %}h-full overflow-y-auto bg-surf-50{% else %}p-4 lg:p-5 w-full overflow-y-auto{% endif %}">
+  <div class="{% if is_mobile %}p-4 bg-white border-b border-surf-200{% else %}mb-4{% endif %} flex items-center justify-between gap-3">
+    <h1 class="text-lg font-semibold text-navy-900">{{ attendance_title | default('Attendance') }}</h1>
+    {% if can_manage_attendance %}
+    <a class="btn-outline btn-sm text-xs shrink-0" href="{% if admin_mode %}/attendance{% else %}/attendance/admin{% endif %}">
+      {% if admin_mode %}Operations{% else %}Admin Tools{% endif %}
+    </a>
+    {% endif %}
+  </div>
+
+  <div class="{% if is_mobile %}p-3 space-y-3{% else %}space-y-4{% endif %}">
+    <div class="card p-4 space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-[minmax(180px,1.4fr)_110px_110px_150px_minmax(140px,1fr)] gap-2">
+        <label class="block">
+          <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Shop</span>
+          <select id="att-shop" class="inp w-full h-9 text-sm" onchange="attRefreshScope(); attLoad();">
+            {% for shop in shops %}
+            <option value="{{ shop.id }}" data-access="{{ shop.access }}">{{ shop.code }} - {{ shop.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="block">
+          <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">View</span>
+          <select id="att-view" class="inp w-full h-9 text-sm" onchange="attToggleView(); attLoad();">
+            <option value="month">Month</option>
+            <option value="week">Week</option>
+          </select>
+        </label>
+        <label class="block" id="att-year-wrap">
+          <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Year</span>
+          <input id="att-year" type="number" min="2000" max="2100" value="{{ attendance_today.year }}" class="inp w-full h-9 text-sm" onchange="attLoad()">
+        </label>
+        <label class="block" id="att-month-wrap">
+          <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Month</span>
+          <select id="att-month" class="inp w-full h-9 text-sm" onchange="attLoad()">
+            {% for month in range(1, 13) %}
+            <option value="{{ month }}"{% if month == attendance_today.month %} selected{% endif %}>{{ "%02d"|format(month) }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="block hidden" id="att-week-wrap">
+          <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Week Start</span>
+          <input id="att-week-start" type="date" value="{{ attendance_week_start.isoformat() }}" class="inp w-full h-9 text-sm" onchange="attLoad()">
+        </label>
+        <label class="block">
+          <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Team</span>
+          <select id="att-team" class="inp w-full h-9 text-sm" onchange="attLoad()">
+            <option value="">All Teams</option>
+            {% for team in teams_by_shop.get(initial_shop_id, []) %}
+            <option value="{{ team }}">{{ team }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2">
+      <div class="card p-3">
+        <div class="text-[10px] uppercase tracking-wider text-surf-400">Scheduled</div>
+        <div class="text-xl font-semibold text-navy-900" id="att-kpi-scheduled">0</div>
+      </div>
+      <div class="card p-3">
+        <div class="text-[10px] uppercase tracking-wider text-surf-400">Attended</div>
+        <div class="text-xl font-semibold text-navy-900" id="att-kpi-absence">0</div>
+      </div>
+      <div class="card p-3">
+        <div class="text-[10px] uppercase tracking-wider text-surf-400">Attendance Rate</div>
+        <div class="text-xl font-semibold text-navy-900" id="att-kpi-rate">-</div>
+      </div>
+    </div>
+
+    <div class="{% if is_mobile %}space-y-3{% else %}{% if can_manage_attendance %}grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_360px] gap-4{% else %}space-y-4{% endif %}{% endif %}">
+      <div class="space-y-4 min-w-0">
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-surf-100 flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-navy-900">Roster</h2>
+            <button class="btn-outline btn-sm text-xs" type="button" onclick="attExport('assignments')">Export</button>
+          </div>
+          <div class="px-4 py-3 border-b border-surf-100 bg-surf-50/60">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-surf-400">Daily Rate</div>
+              <div class="text-[10px] text-surf-400">Present / Scheduled</div>
+            </div>
+            <div class="mt-2 max-w-full overflow-x-auto pb-1">
+              <div id="att-daily-rate-strip" class="flex gap-2 min-w-max"></div>
+            </div>
+          </div>
+          <div class="max-w-full overflow-x-auto">
+            <table class="text-xs min-w-max" id="att-roster-table">
+              <thead class="bg-surf-50 text-[10px] uppercase tracking-wider text-surf-400" id="att-roster-head"></thead>
+              <tbody class="divide-y divide-surf-100" id="att-roster-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="{% if is_mobile %}space-y-3{% else %}{% if admin_mode %}grid grid-cols-1 xl:grid-cols-2 gap-4{% else %}space-y-4{% endif %}{% endif %}">
+          <div class="card overflow-hidden">
+            <div class="px-4 py-3 border-b border-surf-100 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-navy-900">Recent Events</h2>
+              <button class="btn-outline btn-sm text-xs" type="button" onclick="attExport('events')">Export</button>
+            </div>
+            <div class="max-w-full overflow-x-auto">
+              <table class="min-w-full text-sm">
+                <thead class="bg-surf-50 text-[10px] uppercase tracking-wider text-surf-400">
+                  <tr><th class="text-left px-3 py-2">Date</th><th class="text-left px-3 py-2">User</th><th class="text-left px-3 py-2">Type</th><th class="text-left px-3 py-2">Reason</th><th class="text-left px-3 py-2">Time</th><th class="px-3 py-2"></th></tr>
+                </thead>
+                <tbody id="event-rows" class="divide-y divide-surf-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+        {% if admin_mode %}
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-surf-100 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-navy-900">Roster Teams</h2>
+            <button class="btn-outline btn-sm text-xs" type="button" onclick="attLoadRosterTeams()">Refresh</button>
+          </div>
+          <div class="max-w-full overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead class="bg-surf-50 text-[10px] uppercase tracking-wider text-surf-400">
+                <tr><th class="text-left px-3 py-2">User</th><th class="text-left px-3 py-2">Department</th><th class="text-left px-3 py-2">Roster Team</th><th class="px-3 py-2"></th></tr>
+              </thead>
+              <tbody id="roster-team-rows" class="divide-y divide-surf-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+          <div class="card overflow-hidden">
+            <div class="px-4 py-3 border-b border-surf-100 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-navy-900">Assignments</h2>
+              <button class="btn-outline btn-sm text-xs" type="button" onclick="attLoadAssignments()">Refresh</button>
+            </div>
+            <div class="max-w-full overflow-x-auto">
+              <table class="min-w-full text-sm">
+                <thead class="bg-surf-50 text-[10px] uppercase tracking-wider text-surf-400">
+                  <tr><th class="text-left px-3 py-2">Date</th><th class="text-left px-3 py-2">User</th><th class="text-left px-3 py-2">Team</th><th class="text-left px-3 py-2">Shift</th><th class="text-left px-3 py-2">Source</th></tr>
+                </thead>
+                <tbody id="assignment-rows" class="divide-y divide-surf-100"></tbody>
+              </table>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if can_manage_attendance %}
+      <div class="space-y-3 min-w-0">
+        <div class="card p-4 space-y-3" id="att-write-panel">
+          <h2 class="text-sm font-semibold text-navy-900">Daily Actions</h2>
+          <div class="grid grid-cols-1 gap-2">
+            <div id="daily-selection-label" class="rounded border border-surf-200 bg-surf-50 px-3 py-2 text-xs text-surf-600">No roster cell selected</div>
+            <input id="daily-assignment-id" type="hidden">
+            <div class="grid grid-cols-3 gap-1">
+              <button id="daily-tab-present" type="button" class="btn-primary h-9 text-sm" onclick="attSetDailyAction('PRESENT')">Present</button>
+              <button id="daily-tab-absence" type="button" class="btn-outline h-9 text-sm" onclick="attSetDailyAction('ABSENCE')">Absence</button>
+              <button id="daily-tab-swap" type="button" class="btn-outline h-9 text-sm" onclick="attSetDailyAction('SWAP')">Swap</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block">
+                <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">User</span>
+                <select id="event-user" class="inp h-9 text-sm w-full"></select>
+              </label>
+              <label class="block">
+                <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Date</span>
+              <input id="event-date" type="date" value="{{ attendance_today.isoformat() }}" class="inp h-9 text-sm w-full">
+              </label>
+            </div>
+            <label id="daily-absence-fields" class="block hidden">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Reason</span>
+              <select id="event-absence-reason" class="inp h-9 text-sm w-full"></select>
+            </label>
+            <label id="daily-swap-fields" class="block hidden">
+              <span class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Swap With</span>
+              <select id="daily-swap-assignment" class="inp h-9 text-sm w-full"></select>
+            </label>
+            <textarea id="event-note" class="inp text-sm min-h-[70px] resize-y" placeholder="Note"></textarea>
+            <button id="daily-save-button" type="button" class="btn-primary h-10 text-sm" onclick="attSubmitDailyAction()">Save Present</button>
+          </div>
+        </div>
+
+        {% if admin_mode %}
+        <div class="card p-4 space-y-3" id="att-assignment-panel">
+          <h2 class="text-sm font-semibold text-navy-900">Shift Assignment</h2>
+          <div class="grid grid-cols-1 gap-2">
+            <select id="assign-user" class="inp h-9 text-sm"></select>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="assign-date" type="date" value="{{ attendance_today.isoformat() }}" class="inp h-9 text-sm">
+              <select id="assign-template" class="inp h-9 text-sm">
+                {% for tmpl in shift_templates %}
+                <option value="{{ tmpl.id }}">{{ tmpl.code }} ({{ tmpl.start_time.strftime('%H:%M') }}-{{ tmpl.end_time.strftime('%H:%M') }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <input id="assign-team" class="inp h-9 text-sm" placeholder="Team">
+            <button type="button" class="btn-outline h-10 text-sm" onclick="attCreateAssignment()">Save Assignment</button>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-3" id="att-default-panel">
+          <h2 class="text-sm font-semibold text-navy-900">Default Roster</h2>
+          <div class="grid grid-cols-1 gap-2">
+            <select id="default-shift-code" class="inp h-9 text-sm att-shift-select"></select>
+            <div class="hidden rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" data-no-shift-state>Create a shift template first.</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="btn-outline h-10 text-sm att-requires-shift" onclick="attGenerateDefault(false)">Preview</button>
+              <button type="button" class="btn-primary h-10 text-sm att-requires-shift" onclick="attGenerateDefault(true)">Generate</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-3" id="att-import-panel">
+          <h2 class="text-sm font-semibold text-navy-900">Manpower Import</h2>
+          <div class="grid grid-cols-1 gap-2">
+            <input id="manpower-file" type="file" accept=".xlsx" class="inp h-10 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="manpower-year" type="number" min="2000" max="2100" value="{{ attendance_today.year }}" class="inp h-9 text-sm">
+              <select id="manpower-shift-code" class="inp h-9 text-sm att-shift-select"></select>
+            </div>
+            <div class="hidden rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800" data-no-shift-state>Create a shift template first.</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="btn-outline h-10 text-sm att-requires-shift" onclick="attImportManpower(false)">Preview</button>
+              <button type="button" class="btn-primary h-10 text-sm att-requires-shift" onclick="attImportManpower(true)">Import</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-3" id="att-csv-import-panel">
+          <h2 class="text-sm font-semibold text-navy-900">Advanced CSV Import</h2>
+          <div class="grid grid-cols-1 gap-2">
+            <select id="csv-import-type" class="inp h-9 text-sm">
+              <option value="events">Events</option>
+              <option value="assignments">Assignments</option>
+            </select>
+            <input id="csv-import-file" type="file" accept=".csv,text/csv" class="inp h-10 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="btn-outline h-10 text-sm" onclick="attImportCsv(false)">Preview</button>
+              <button type="button" class="btn-primary h-10 text-sm" onclick="attImportCsv(true)">Import</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-3">
+          <h2 class="text-sm font-semibold text-navy-900">Shift Template</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="tmpl-code" class="inp h-9 text-sm" placeholder="Code">
+            <input id="tmpl-break" type="number" min="0" value="60" class="inp h-9 text-sm">
+            <input id="tmpl-start" type="time" class="inp h-9 text-sm">
+            <input id="tmpl-end" type="time" class="inp h-9 text-sm">
+          </div>
+          <button type="button" class="btn-outline h-10 text-sm w-full" onclick="attCreateTemplate()">Create Template</button>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+{{ attendance_surface(False, attendance_admin_mode) }}
+{% endblock %}
+
+{% block mobile_content %}
+<div class="mob-page active" id="mob-attendance">
+  {{ attendance_surface(True, attendance_admin_mode) }}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+var attUsersByShop = {{ users_by_shop | tojson }};
+var attTeamsByShop = {{ teams_by_shop | tojson }};
+var attShiftTemplates = {{ shift_templates_json | tojson }};
+var attIsWriteRole = {{ ('ADMIN' in current_user.roles or 'SUPERVISOR' in current_user.roles) | tojson }};
+var attRoles = {{ current_user.roles | tojson }};
+var attAdminMode = {{ attendance_admin_mode | tojson }};
+var attAbsenceReasons = [];
+var attAssignments = [];
+var attRoster = null;
+var attDailyAction = 'PRESENT';
+var attSelectedAssignmentId = null;
+
+function attCsrf() {
+  return document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+}
+
+function attEl(id) {
+  const root = window.matchMedia('(max-width: 767px)').matches
+    ? document.getElementById('mob-attendance')
+    : document.getElementById('main-wrap');
+  return (root || document).querySelector('#' + id) || document.getElementById(id);
+}
+
+function attActiveSurface() {
+  return attEl('att-shop')?.closest('[data-attendance-surface="true"]') || null;
+}
+
+function attShopId() {
+  return attEl('att-shop').value;
+}
+
+function attCanWrite() {
+  const opt = attEl('att-shop').selectedOptions[0];
+  const access = opt ? opt.dataset.access : 'VIEW';
+  return attIsWriteRole && ['EDIT', 'MANAGE'].includes(access);
+}
+
+function attCanManage() {
+  const opt = attEl('att-shop').selectedOptions[0];
+  const access = opt ? opt.dataset.access : 'VIEW';
+  return attRoles.includes('ADMIN') || (attRoles.includes('SUPERVISOR') && access === 'MANAGE');
+}
+
+function attRenderShiftTemplateOptions() {
+  const hasTemplates = attShiftTemplates.length > 0;
+  document.querySelectorAll('[data-attendance-surface="true"] .att-shift-select').forEach(select => {
+    select.innerHTML = hasTemplates
+      ? attShiftTemplates.map(t => `<option value="${attEscape(t.code)}">${attEscape(t.code)} (${attEscape(t.start_time)}-${attEscape(t.end_time)})</option>`).join('')
+      : '<option value="">No shift templates</option>';
+    select.disabled = !hasTemplates;
+  });
+  document.querySelectorAll('[data-attendance-surface="true"] .att-requires-shift').forEach(button => {
+    button.disabled = !hasTemplates;
+    button.classList.toggle('opacity-60', !hasTemplates);
+    button.classList.toggle('cursor-not-allowed', !hasTemplates);
+  });
+  document.querySelectorAll('[data-attendance-surface="true"] [data-no-shift-state]').forEach(el => {
+    el.classList.toggle('hidden', hasTemplates);
+  });
+}
+
+function attTodayIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function attMondayIso() {
+  const d = new Date();
+  const offset = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - offset);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function attRefreshScope() {
+  const users = attUsersByShop[attShopId()] || [];
+  ['event-user', 'assign-user'].forEach(id => {
+    const el = attEl(id);
+    if (!el) return;
+    el.innerHTML = users.map(u => `<option value="${u.id}" data-team="${attEscape(u.team || '')}">${attEscape(u.name)}</option>`).join('');
+  });
+  const teams = new Set(attTeamsByShop[attShopId()] || []);
+  users.forEach(u => { if (u.team) teams.add(u.team); });
+  const teamEl = attEl('att-team');
+  if (teamEl) teamEl.innerHTML = '<option value="">All Teams</option>' + [...teams].sort().map(team => `<option value="${attEscape(team)}">${attEscape(team)}</option>`).join('');
+  const canWrite = attCanWrite();
+  ['att-write-panel', 'att-assignment-panel', 'att-default-panel', 'att-import-panel', 'att-csv-import-panel'].forEach(id => {
+    const el = attEl(id);
+    if (el) el.style.display = canWrite ? '' : 'none';
+  });
+  attSyncAssignmentTeam();
+  attSyncDailyAssignment();
+}
+
+function attToggleView() {
+  const isWeek = attEl('att-view').value === 'week';
+  attEl('att-year-wrap').classList.toggle('hidden', isWeek);
+  attEl('att-month-wrap').classList.toggle('hidden', isWeek);
+  attEl('att-week-wrap').classList.toggle('hidden', !isWeek);
+}
+
+function attSyncAssignmentTeam() {
+  const userOpt = attEl('assign-user')?.selectedOptions?.[0];
+  const team = userOpt ? userOpt.dataset.team : '';
+  const input = attEl('assign-team');
+  if (input && !input.value) input.value = team || '';
+}
+
+function attEscape(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function attCell(value) {
+  return value == null || value === '' ? '-' : String(value);
+}
+
+function attRosterQuery() {
+  const params = new URLSearchParams({shop_id: attShopId(), view: attEl('att-view').value});
+  if (attEl('att-view').value === 'week') {
+    params.set('week_start', attEl('att-week-start').value);
+  } else {
+    params.set('year', attEl('att-year').value);
+    params.set('month', attEl('att-month').value);
+  }
+  const team = attEl('att-team').value;
+  if (team) params.set('team', team);
+  return params.toString();
+}
+
+function attListQuery() {
+  const params = new URLSearchParams({shop_id: attShopId()});
+  if (attRoster) {
+    params.set('date_from', attRoster.date_from);
+    params.set('date_to', attRoster.date_to);
+  }
+  return params.toString();
+}
+
+async function attLoad() {
+  await attLoadRoster();
+  const loaders = [attLoadEvents()];
+  if (attCanWrite() || attAdminMode) loaders.push(attLoadAssignments());
+  if (attAdminMode && attCanWrite()) loaders.push(attLoadRosterTeams());
+  await Promise.all(loaders);
+}
+
+async function attLoadRoster() {
+  const res = await fetch('/api/attendance/roster?' + attRosterQuery(), {credentials: 'same-origin'});
+  if (!res.ok) return;
+  attRoster = await res.json();
+  attRenderRoster();
+  attSyncDailyAssignment();
+}
+
+function attRenderRoster() {
+  attEl('att-kpi-scheduled').textContent = attRoster.totals.scheduled_days || 0;
+  attEl('att-kpi-absence').textContent = attRoster.totals.present_days || 0;
+  attEl('att-kpi-rate').textContent = attRoster.totals.attendance_rate == null ? '-' : `${attRoster.totals.attendance_rate}%`;
+  attRenderDailyRateStrip();
+  const dayHeaders = attRoster.days.map(day => {
+    const rate = day.attendance_rate == null ? '-' : `${day.attendance_rate}%`;
+    const title = `${day.present_count || 0}/${day.scheduled_count || 0} attended`;
+    return `<th class="px-2 py-2 text-center min-w-[58px] ${day.is_weekend ? 'bg-surf-100' : ''}" title="${attEscape(title)}">${day.day}<div class="normal-case text-[10px] text-surf-400">${day.weekday}</div><div class="normal-case text-[10px] font-semibold text-navy-700">Rate ${rate}</div></th>`;
+  }).join('');
+  attEl('att-roster-head').innerHTML = `<tr><th class="sticky left-0 z-10 bg-surf-50 text-left px-3 py-2 min-w-[150px]">Name</th><th class="text-left px-3 py-2 min-w-[62px]">Team</th>${dayHeaders}<th class="text-right px-3 py-2 min-w-[72px]">Rate</th></tr>`;
+  attEl('att-roster-body').innerHTML = attRoster.users.map(user => {
+    const cells = user.cells.map(cell => {
+      const clickable = attCanWrite();
+      const clickAttr = clickable ? ` onclick="attSelectRosterCell(${user.user_id}, '${cell.date}', ${cell.assignment_id || 'null'})"` : '';
+      const title = cell.absence_reason || cell.shift_code || '';
+      const body = cell.status === 'absence'
+        ? `<span class="inline-flex items-center justify-center rounded bg-red-50 text-red-700 px-1.5 py-0.5 text-[10px]">${attEscape(cell.absence_reason || 'ABS')}</span>`
+        : cell.status === 'present'
+          ? `<span class="inline-flex items-center justify-center rounded bg-emerald-50 text-emerald-700 px-1.5 py-0.5 text-[10px]">IN</span>`
+        : cell.status === 'scheduled'
+          ? `<span class="inline-flex items-center justify-center rounded bg-amber-50 text-amber-700 px-1.5 py-0.5 text-[10px]">${attEscape(cell.shift_code || 'DUE')}</span>`
+          : `<span class="text-surf-300">-</span>`;
+      return `<td class="px-1.5 py-2 text-center min-w-[46px] ${clickable ? 'cursor-pointer hover:bg-surf-50' : ''}" title="${attEscape(title)}"${clickAttr}>${body}</td>`;
+    }).join('');
+    const rate = user.attendance_rate == null ? '-' : `${user.attendance_rate}%`;
+    return `<tr><td class="sticky left-0 z-10 bg-white px-3 py-2 font-medium text-navy-900 min-w-[150px]"><div>${attEscape(user.user_name)}</div><div class="text-[10px] text-surf-400">${attEscape(user.employee_no)}</div></td><td class="px-3 py-2">${attEscape(user.team || '')}</td>${cells}<td class="px-3 py-2 text-right font-medium">${rate}</td></tr>`;
+  }).join('') || `<tr><td class="px-3 py-8 text-center text-surf-400" colspan="${attRoster.days.length + 3}">No roster rows</td></tr>`;
+}
+
+function attDailyRateClasses(day) {
+  const scheduled = day.scheduled_count || 0;
+  const rate = day.attendance_rate;
+  if (!scheduled) return 'border-surf-200 bg-white text-surf-400';
+  if (rate >= 95) return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+  if (rate >= 80) return 'border-blue-200 bg-blue-50 text-blue-800';
+  if (rate > 0) return 'border-amber-200 bg-amber-50 text-amber-800';
+  return 'border-red-200 bg-red-50 text-red-800';
+}
+
+function attRenderDailyRateStrip() {
+  const strip = attEl('att-daily-rate-strip');
+  if (!strip) return;
+  strip.innerHTML = attRoster.days.map(day => {
+    const scheduled = day.scheduled_count || 0;
+    const present = day.present_count || 0;
+    const rate = day.attendance_rate == null ? '-' : `${day.attendance_rate}%`;
+    const title = `${day.date}: ${present}/${scheduled} attended`;
+    return `<div class="min-w-[88px] rounded-md border px-2 py-2 ${attDailyRateClasses(day)}" title="${attEscape(title)}">
+      <div class="text-[10px] font-medium uppercase tracking-wider opacity-70">${day.day} ${attEscape(day.weekday)}</div>
+      <div class="text-sm font-semibold leading-tight">${rate}</div>
+      <div class="text-[10px] leading-tight opacity-75">${present}/${scheduled}</div>
+    </div>`;
+  }).join('') || '<div class="text-xs text-surf-400">No daily rate data</div>';
+}
+
+async function attLoadEvents() {
+  const res = await fetch('/api/attendance/events?' + attListQuery(), {credentials: 'same-origin'});
+  if (!res.ok) return;
+  const data = await res.json();
+  attEl('event-rows').innerHTML = data.items.map(item => {
+    const time = [item.start_time, item.end_time].filter(Boolean).join(' - ') || attCell(item.minutes_delta);
+    const voidBtn = attCanManage() && !item.is_void ? `<button class="btn-outline btn-sm text-xs" type="button" onclick="attVoid(${item.id})">Void</button>` : '';
+    return `<tr><td class="px-3 py-2 whitespace-nowrap">${item.date}</td><td class="px-3 py-2">${attEscape(item.user_name)}</td><td class="px-3 py-2">${attEscape(item.type)}</td><td class="px-3 py-2">${attEscape(item.absence_reason || '')}</td><td class="px-3 py-2 whitespace-nowrap">${attEscape(time)}</td><td class="px-3 py-2 text-right">${voidBtn}</td></tr>`;
+  }).join('') || '<tr><td class="px-3 py-6 text-center text-surf-400" colspan="6">No events</td></tr>';
+}
+
+async function attLoadAssignments() {
+  if (!attCanWrite() && !attAdminMode) return;
+  const params = new URLSearchParams(attListQuery());
+  params.set('per_page', '200');
+  const res = await fetch('/api/attendance/shift-assignments?' + params.toString(), {credentials: 'same-origin'});
+  if (!res.ok) return;
+  const data = await res.json();
+  attAssignments = data.items;
+  attSyncDailyAssignment();
+  const rows = attEl('assignment-rows');
+  if (!rows) return;
+  rows.innerHTML = data.items.map(item =>
+    `<tr><td class="px-3 py-2 whitespace-nowrap">${item.date}</td><td class="px-3 py-2">${attEscape(item.user_name)}</td><td class="px-3 py-2">${attEscape(item.team_code || '')}</td><td class="px-3 py-2">${attEscape(item.shift_code)}</td><td class="px-3 py-2">${attEscape(attCell(item.source))}</td></tr>`
+  ).join('') || '<tr><td class="px-3 py-6 text-center text-surf-400" colspan="5">No assignments</td></tr>';
+}
+
+async function attLoadRosterTeams() {
+  const rows = attEl('roster-team-rows');
+  if (!rows) return;
+  const res = await fetch('/api/attendance/roster-teams?shop_id=' + encodeURIComponent(attShopId()), {credentials: 'same-origin'});
+  if (!res.ok) {
+    rows.innerHTML = '<tr><td class="px-3 py-6 text-center text-surf-400" colspan="4">Roster teams unavailable</td></tr>';
+    return;
+  }
+  const data = await res.json();
+  rows.innerHTML = data.map(item => {
+    const opts = ['', 'A', 'B', 'C', 'N'].map(code => {
+      const label = code || 'Unset';
+      const selected = (item.attendance_team_code || '') === code ? ' selected' : '';
+      return `<option value="${code}"${selected}>${label}</option>`;
+    }).join('');
+    return `<tr>
+      <td class="px-3 py-2"><div class="font-medium text-navy-900">${attEscape(item.user_name)}</div><div class="text-[10px] text-surf-400">${attEscape(item.employee_no)}</div></td>
+      <td class="px-3 py-2">${attEscape(item.department_team || '')}</td>
+      <td class="px-3 py-2"><select class="inp h-8 text-xs min-w-[86px]" onchange="attPatchRosterTeam(${item.access_id}, this.value)">${opts}</select></td>
+      <td class="px-3 py-2 text-right text-[10px] text-surf-400">A/B/C/N</td>
+    </tr>`;
+  }).join('') || '<tr><td class="px-3 py-6 text-center text-surf-400" colspan="4">No shop users</td></tr>';
+}
+
+async function attPatchRosterTeam(accessId, value) {
+  const res = await fetch('/api/attendance/roster-teams/' + accessId, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': attCsrf()},
+    body: JSON.stringify({attendance_team_code: value || null}),
+  });
+  if (res.ok) {
+    showToast('Saved', 'Roster team updated', 'green');
+    attLoad();
+    return;
+  }
+  const err = await res.json();
+  showToast('Error', err.detail || 'Failed', 'red');
+  attLoadRosterTeams();
+}
+
+function attRenderAssignmentOptions() {
+  attRenderDailySwapOptions();
+}
+
+function attSelectedAssignment() {
+  const id = Number(attEl('daily-assignment-id')?.value || attSelectedAssignmentId || 0);
+  return attAssignments.find(item => item.id === id) || null;
+}
+
+function attFindAssignmentForDailySelection() {
+  const userId = Number(attEl('event-user')?.value || 0);
+  const selectedDate = attEl('event-date')?.value || '';
+  return attAssignments.find(item => item.user_id === userId && item.date === selectedDate) || null;
+}
+
+function attUpdateDailySelection() {
+  const label = attEl('daily-selection-label');
+  if (!label) return;
+  const userOpt = attEl('event-user')?.selectedOptions?.[0];
+  const selectedDate = attEl('event-date')?.value || '';
+  const assignment = attSelectedAssignment();
+  const userName = assignment?.user_name || userOpt?.textContent || 'No user';
+  const shift = assignment?.shift_code ? ` · ${assignment.shift_code}` : '';
+  const team = assignment?.team_code ? ` · ${assignment.team_code}` : '';
+  label.textContent = selectedDate ? `${selectedDate} · ${userName}${shift}${team}` : userName;
+}
+
+function attSyncDailyAssignment() {
+  const assignment = attFindAssignmentForDailySelection();
+  attSelectedAssignmentId = assignment ? assignment.id : null;
+  const hidden = attEl('daily-assignment-id');
+  if (hidden) hidden.value = assignment ? String(assignment.id) : '';
+  attUpdateDailySelection();
+  attRenderDailySwapOptions();
+}
+
+function attSelectRosterCell(userId, selectedDate, assignmentId) {
+  const userEl = attEl('event-user');
+  const dateEl = attEl('event-date');
+  if (userEl) userEl.value = String(userId);
+  if (dateEl) dateEl.value = selectedDate;
+  attSelectedAssignmentId = assignmentId || null;
+  const hidden = attEl('daily-assignment-id');
+  if (hidden) hidden.value = assignmentId ? String(assignmentId) : '';
+  attUpdateDailySelection();
+  attRenderDailySwapOptions();
+}
+
+function attSetDailyAction(action) {
+  attDailyAction = action;
+  ['PRESENT', 'ABSENCE', 'SWAP'].forEach(name => {
+    const btn = attEl('daily-tab-' + name.toLowerCase());
+    if (!btn) return;
+    btn.className = (name === action ? 'btn-primary' : 'btn-outline') + ' h-9 text-sm';
+  });
+  attEl('daily-absence-fields')?.classList.toggle('hidden', action !== 'ABSENCE');
+  attEl('daily-swap-fields')?.classList.toggle('hidden', action !== 'SWAP');
+  const save = attEl('daily-save-button');
+  if (save) save.textContent = action === 'SWAP' ? 'Apply Swap' : `Save ${action.charAt(0)}${action.slice(1).toLowerCase()}`;
+  attRenderDailySwapOptions();
+}
+
+function attRenderDailySwapOptions() {
+  const select = attEl('daily-swap-assignment');
+  if (!select) return;
+  const selectedId = Number(attEl('daily-assignment-id')?.value || attSelectedAssignmentId || 0);
+  if (!attAssignments.length) {
+    select.innerHTML = '<option value="">No assignments in current period</option>';
+    return;
+  }
+  if (!selectedId) {
+    select.innerHTML = '<option value="">Select a scheduled roster cell first</option>';
+    return;
+  }
+  const candidates = attAssignments.filter(item => item.id !== selectedId);
+  const opts = candidates
+    .map(item => {
+      const label = `${item.date} · ${item.user_name} · ${item.shift_code}${item.team_code ? ' · ' + item.team_code : ''}`;
+      return `<option value="${item.id}">${attEscape(label)}</option>`;
+    })
+    .join('');
+  select.innerHTML = opts || '<option value="">No other assignment in current period</option>';
+}
+
+async function attSubmitDailyAction() {
+  const action = attDailyAction;
+  const body = {
+    shop_id: Number(attShopId()),
+    user_id: Number(attEl('event-user').value),
+    date: attEl('event-date').value,
+    action,
+    assignment_id: attEl('daily-assignment-id')?.value ? Number(attEl('daily-assignment-id').value) : null,
+    note: attEl('event-note').value || null,
+  };
+  if (action === 'ABSENCE') body.absence_reason = attEl('event-absence-reason').value;
+  if (action === 'SWAP') {
+    if (!body.assignment_id) { showToast('Missing assignment', 'Select a scheduled roster cell', 'red'); return; }
+    body.swap_assignment_id = Number(attEl('daily-swap-assignment').value || 0);
+    if (!body.swap_assignment_id) { showToast('Missing swap target', 'Choose an assignment to swap with', 'red'); return; }
+  }
+  const res = await fetch('/api/attendance/daily-actions', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': attCsrf()}, body: JSON.stringify(body)});
+  if (res.ok) {
+    showToast('Saved', action === 'SWAP' ? 'Assignments swapped' : 'Daily action saved', 'green');
+    attEl('event-note').value = '';
+    attLoad();
+    return;
+  }
+  const err = await res.json(); showToast('Error', err.detail || 'Failed', 'red');
+}
+
+async function attCreateAssignment() {
+  const body = {
+    shop_id: Number(attShopId()),
+    user_id: Number(attEl('assign-user').value),
+    date: attEl('assign-date').value,
+    shift_template_id: Number(attEl('assign-template').value),
+    team_code: attEl('assign-team').value || null,
+    source: 'MANUAL',
+  };
+  const res = await fetch('/api/attendance/shift-assignments', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': attCsrf()}, body: JSON.stringify(body)});
+  if (res.ok) { showToast('Saved', 'Shift assignment saved', 'green'); attLoad(); return; }
+  const err = await res.json(); showToast('Error', err.detail || 'Failed', 'red');
+}
+
+async function attImportManpower(commit) {
+  const file = attEl('manpower-file').files[0];
+  if (!file) { showToast('Missing file', 'Choose an Excel workbook', 'red'); return; }
+  const params = new URLSearchParams({
+    shop_id: attShopId(),
+    year: attEl('manpower-year').value,
+    shift_code: attEl('manpower-shift-code').value,
+    commit: commit ? 'true' : 'false',
+  });
+  const body = new FormData();
+  body.append('file', file);
+  const res = await fetch('/api/attendance/import-manpower?' + params.toString(), {method: 'POST', headers: {'X-CSRFToken': attCsrf()}, body});
+  const data = await res.json();
+  if (res.ok) {
+    const verb = commit ? 'Imported' : 'Previewed';
+    showToast(verb, `${data.valid} valid, ${data.created} created, ${data.skipped} skipped`, 'green');
+    if (commit) attLoad();
+    return;
+  }
+  showToast('Error', data.detail || 'Failed', 'red');
+}
+
+async function attGenerateDefault(commit) {
+  const params = new URLSearchParams({
+    shop_id: attShopId(),
+    shift_code: attEl('default-shift-code').value,
+    commit: commit ? 'true' : 'false',
+  });
+  if (attRoster) {
+    params.set('date_from', attRoster.date_from);
+    params.set('date_to', attRoster.date_to);
+  } else if (attEl('att-view').value === 'week') {
+    params.set('date_from', attEl('att-week-start').value);
+    const end = new Date(attEl('att-week-start').value + 'T00:00:00');
+    end.setDate(end.getDate() + 6);
+    params.set('date_to', end.getFullYear() + '-' + String(end.getMonth() + 1).padStart(2, '0') + '-' + String(end.getDate()).padStart(2, '0'));
+  } else {
+    params.set('year', attEl('att-year').value);
+    params.set('month', attEl('att-month').value);
+  }
+  const res = await fetch('/api/attendance/generate-default-roster?' + params.toString(), {method: 'POST', headers: {'X-CSRFToken': attCsrf()}});
+  const data = await res.json();
+  if (res.ok) {
+    const verb = commit ? 'Generated' : 'Previewed';
+    const warning = data.errors && data.errors.length ? `, ${data.errors.length} warnings` : '';
+    showToast(verb, `${data.valid} scheduled, ${data.created} created, ${data.skipped} skipped${warning}`, data.errors && data.errors.length ? 'blue' : 'green');
+    if (commit) attLoad();
+    return;
+  }
+  showToast('Error', data.detail || 'Failed', 'red');
+}
+
+async function attImportCsv(commit) {
+  const file = attEl('csv-import-file')?.files?.[0];
+  if (!file) { showToast('Missing file', 'Choose a CSV file', 'red'); return; }
+  const params = new URLSearchParams({
+    shop_id: attShopId(),
+    import_type: attEl('csv-import-type').value,
+    commit: commit ? 'true' : 'false',
+  });
+  const body = new FormData();
+  body.append('file', file);
+  const res = await fetch('/api/attendance/import?' + params.toString(), {method: 'POST', headers: {'X-CSRFToken': attCsrf()}, body});
+  const data = await res.json();
+  if (res.ok) {
+    const verb = commit ? 'Imported' : 'Previewed';
+    const warning = data.errors && data.errors.length ? `, ${data.errors.length} errors` : '';
+    showToast(verb, `${data.valid} valid, ${data.created} created${warning}`, data.errors && data.errors.length ? 'blue' : 'green');
+    if (commit) attLoad();
+    return;
+  }
+  showToast('Error', data.detail || 'Failed', 'red');
+}
+
+async function attCreateTemplate() {
+  const body = {
+    code: attEl('tmpl-code').value,
+    start_time: attEl('tmpl-start').value,
+    end_time: attEl('tmpl-end').value,
+    paid_break_minutes: Number(attEl('tmpl-break').value || 0),
+  };
+  const res = await fetch('/api/attendance/shift-templates', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': attCsrf()}, body: JSON.stringify(body)});
+  if (res.ok) { showToast('Saved', 'Shift template created', 'green'); window.location.reload(); return; }
+  const err = await res.json(); showToast('Error', err.detail || 'Failed', 'red');
+}
+
+async function attVoid(id) {
+  const res = await fetch(`/api/attendance/events/${id}/void`, {method: 'POST', headers: {'X-CSRFToken': attCsrf()}});
+  if (res.ok) { showToast('Voided', 'Attendance event voided', 'green'); attLoad(); return; }
+  const err = await res.json(); showToast('Error', err.detail || 'Failed', 'red');
+}
+
+function attExport(type) {
+  const params = new URLSearchParams({
+    shop_id: attShopId(),
+    export_type: type,
+  });
+  if (attRoster) {
+    params.set('date_from', attRoster.date_from);
+    params.set('date_to', attRoster.date_to);
+  }
+  window.location.href = `/api/attendance/export?${params.toString()}`;
+}
+
+async function attLoadAbsenceReasons() {
+  const res = await fetch('/api/attendance/absence-reasons', {credentials: 'same-origin'});
+  if (!res.ok) return;
+  const data = await res.json();
+  attAbsenceReasons = data.items || [];
+}
+
+function attRenderAbsenceReasons() {
+  const reason = attEl('event-absence-reason');
+  if (!reason) return;
+  reason.innerHTML = '';
+  attAbsenceReasons.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.code;
+    opt.textContent = item.label;
+    reason.appendChild(opt);
+  });
+}
+
+function attBindChange(id, handler) {
+  const el = attEl(id);
+  if (!el || el.dataset.attBound === '1') return;
+  el.addEventListener('change', handler);
+  el.dataset.attBound = '1';
+}
+
+async function attInit() {
+  const surface = attActiveSurface();
+  if (!surface || surface.dataset.attInitialized === '1') return;
+  surface.dataset.attInitialized = '1';
+  const today = new Date();
+  const todayIso = attTodayIso();
+  if (!attEl('att-year').value) attEl('att-year').value = today.getFullYear();
+  if (!attEl('att-month').value) attEl('att-month').value = today.getMonth() + 1;
+  if (!attEl('att-week-start').value) attEl('att-week-start').value = attMondayIso();
+  const manpowerYear = attEl('manpower-year');
+  if (manpowerYear && !manpowerYear.value) manpowerYear.value = today.getFullYear();
+  ['event-date', 'assign-date'].forEach(id => {
+    const el = attEl(id);
+    if (el && !el.value) el.value = todayIso;
+  });
+  await attLoadAbsenceReasons();
+  attRenderAbsenceReasons();
+  attRenderShiftTemplateOptions();
+  attBindChange('assign-user', () => {
+    attEl('assign-team').value = '';
+    attSyncAssignmentTeam();
+  });
+  attBindChange('event-user', attSyncDailyAssignment);
+  attBindChange('event-date', attSyncDailyAssignment);
+  attRefreshScope();
+  attToggleView();
+  attSetDailyAction('PRESENT');
+  attLoad();
+}
+
+window.attInit = attInit;
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', attInit, {once: true});
+} else {
+  attInit();
+}
+</script>
+{% endblock %}

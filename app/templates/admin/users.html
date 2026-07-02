@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Users - CIS ERP{% endblock %}
-{% block breadcrumb %}Admin &rsaquo; Users{% endblock %}
+{% block title %}People & Roles - CIS ERP{% endblock %}
+{% block breadcrumb %}System Control &rsaquo; People &amp; Roles{% endblock %}
 
 {% block content %}
 {% set role_options = ["WORKER", "SUPERVISOR", "ADMIN"] %}
@@ -14,10 +14,17 @@
 <div id="admin-content" class="p-4 lg:p-5 flex flex-col h-full w-full">
   <div class="flex items-center justify-between mb-3 shrink-0">
     <div>
-      <h1 class="text-lg font-semibold text-navy-900">Personnel Management</h1>
-      <p class="text-xs text-surf-400">User accounts, roles, team assignments</p>
+      <div class="text-[10px] uppercase tracking-wider text-surf-400 font-semibold">System Control</div>
+      <h1 class="text-lg font-semibold text-navy-900">People &amp; Roles</h1>
+      <p class="text-xs text-surf-400">Personnel directory for users, roles, supervisor identity, technician identity, active/inactive state, hybrid auth identity, password reset, and last active ADMIN protection.</p>
     </div>
     <button class="btn-primary btn-sm text-xs" onclick="showModal('modal-add-user')">+ Add User</button>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3 shrink-0">
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Supervisor identity</span><br><span class="text-surf-400">SUPERVISOR role + shop access</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Technician identity</span><br><span class="text-surf-400">WORKER role + visible shop scope</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Local / hybrid auth identity</span><br><span class="text-surf-400">{{ auth_modes|join(' / ') }}</span></div>
+    <div class="rounded-lg border border-surf-100 bg-surf-50 px-3 py-2 text-xs"><span class="font-semibold text-navy-900">Password Reset</span><br><span class="text-surf-400">Temporary password requires reset on login</span></div>
   </div>
 
   <div class="card flex-1 flex flex-col min-h-0">
@@ -93,6 +100,12 @@
                   } | tojson | forceescape }}'
                   onclick="openEditUser(this)"
                 >Edit</button>
+                <button
+                  class="btn-outline btn-sm text-xs mx-auto"
+                  data-user-id="{{ u.id }}"
+                  data-user-name="{{ u.name }}"
+                  onclick="resetUserPassword(this)"
+                >Password Reset</button>
                 {% if protection_reason %}
                 <span class="text-[11px] text-surf-400 max-w-[220px] text-center">{{ protection_reason }}</span>
                 {% endif %}
@@ -160,8 +173,8 @@
   </div>
 </div>
 
-<div class="modal-overlay" id="modal-edit-user">
-  <div class="card w-full sm:w-[460px]">
+	<div class="modal-overlay" id="modal-edit-user">
+	  <div class="card w-full sm:w-[460px]">
     <div class="px-5 py-4 border-b border-surf-100 flex items-center justify-between">
       <h3 class="font-semibold text-navy-900">Edit User</h3>
       <button onclick="closeModal('modal-edit-user')" class="text-surf-400 hover:text-navy-700 text-lg">&times;</button>
@@ -215,9 +228,33 @@
         <button class="btn-gold flex-1" onclick="saveUser()">Save Changes</button>
       </div>
     </div>
-  </div>
-</div>
-{% endblock %}
+	  </div>
+	</div>
+
+	<div class="modal-overlay" id="modal-password-reset" data-password-reset-modal="true">
+	  <div class="card w-full sm:w-[460px]" onclick="event.stopPropagation()">
+	    <div class="px-5 py-4 border-b border-surf-100 flex items-center justify-between">
+	      <h3 class="font-semibold text-navy-900">Password Reset</h3>
+	      <button onclick="closeModal('modal-password-reset')" class="text-surf-400 hover:text-navy-700 text-lg">&times;</button>
+	    </div>
+	    <div class="p-5 space-y-3">
+	      <input type="hidden" id="password-reset-user-id"/>
+	      <div class="rounded-lg border border-gold-200 bg-gold-50 px-3 py-2 text-xs text-gold-700">
+	        <span id="password-reset-user-name">User</span> will be required to change this temporary password at next login.
+	      </div>
+	      <div>
+	        <label class="text-[10px] text-surf-400 uppercase tracking-wider font-medium mb-1 block">Temporary password</label>
+	        <input id="password-reset-temp" class="inp w-full h-9 text-sm" type="password" minlength="12" autocomplete="new-password" placeholder="Minimum 12 chars, letters and numbers"/>
+	      </div>
+	      <div id="password-reset-error" class="hidden text-xs text-st-red"></div>
+	      <div class="flex gap-3">
+	        <button class="btn-outline flex-1" onclick="closeModal('modal-password-reset')">Cancel</button>
+	        <button id="password-reset-submit" class="btn-gold flex-1" onclick="submitPasswordReset(this)">Save Temporary Password</button>
+	      </div>
+	    </div>
+	  </div>
+	</div>
+	{% endblock %}
 
 {% block scripts %}
 <script>
@@ -321,6 +358,7 @@ function openEditUser(button) {
 function saveUser() {
   var id = document.getElementById('edit-id').value;
   var active = document.querySelector('input[name="edit-status"]:checked').value === 'active';
+  var wasActive = !!(editUserState && editUserState.is_active);
   var roles = getCheckedRoles('edit-roles');
   var body = {
     name: document.getElementById('edit-name').value,
@@ -342,6 +380,7 @@ function saveUser() {
   })
     .then(function(r){ if(!r.ok) return r.json().then(function(e){ throw e; }); return r.json(); })
     .then(function(){
+      if (active === wasActive) return null;
       if (active) {
         return fetch('/api/users/' + id + '/reactivate', {
           method: 'PATCH',
@@ -355,13 +394,58 @@ function saveUser() {
         headers: {'X-CSRFToken': csrf()}
       });
     })
-    .then(function(r){ if(!r.ok) return r.json().then(function(e){ throw e; }); return r.json(); })
+    .then(function(r){
+      if (!r) return null;
+      if(!r.ok) return r.json().then(function(e){ throw e; });
+      return r.json();
+    })
     .then(function(){
       closeModal('modal-edit-user');
       showToast('Updated', 'User saved', 'green');
       refreshAdminUsers();
     })
     .catch(function(e){ showToast('Error', (e && e.detail) || 'Failed', 'red'); });
+}
+
+function resetUserPassword(button) {
+  var userId = button.dataset.userId;
+  var userName = button.dataset.userName || 'user';
+  document.getElementById('password-reset-user-id').value = userId;
+  document.getElementById('password-reset-user-name').textContent = userName;
+  document.getElementById('password-reset-temp').value = '';
+  document.getElementById('password-reset-error').classList.add('hidden');
+  document.getElementById('password-reset-error').textContent = '';
+  showModal('modal-password-reset');
+}
+
+function submitPasswordReset(button) {
+  var userId = document.getElementById('password-reset-user-id').value;
+  var temporaryPassword = document.getElementById('password-reset-temp').value;
+  var errorEl = document.getElementById('password-reset-error');
+  if (!temporaryPassword) return;
+  errorEl.classList.add('hidden');
+  errorEl.textContent = '';
+  button.disabled = true;
+  button.textContent = 'Saving...';
+  fetch('/api/admin/users/' + userId + '/password-reset', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+    body: JSON.stringify({temporary_password: temporaryPassword})
+  })
+    .then(function(r){ if(!r.ok) return r.json().then(function(e){ throw e; }); return r.json(); })
+    .then(function(){
+      closeModal('modal-password-reset');
+      showToast('Password Reset', 'Temporary password saved; reset is required at next login', 'green');
+    })
+    .catch(function(e){
+      errorEl.textContent = (e && e.detail) || 'Password reset failed';
+      errorEl.classList.remove('hidden');
+    })
+    .finally(function(){
+      button.disabled = false;
+      button.textContent = 'Save Temporary Password';
+    });
 }
 </script>
 {% endblock %}

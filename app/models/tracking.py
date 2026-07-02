@@ -32,6 +32,18 @@ class DailyAssignment(Base):
     )
     date: Mapped[_date] = mapped_column("date", Date, nullable=False)
     planned_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    work_package_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("work_packages.id", ondelete="NO ACTION"), nullable=True
+    )
+    rfo_shop_visit_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("rfo_shop_visits.id", ondelete="NO ACTION"), nullable=True
+    )
+    shop_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("shops.id", ondelete="NO ACTION"), nullable=True
+    )
+    assignment_status: Mapped[str] = mapped_column(
+        Unicode(20), nullable=False, server_default=text("'ASSIGNED'")
+    )
     note: Mapped[str | None] = mapped_column(UnicodeText, nullable=True)
     assigned_by: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("users.id", ondelete="NO ACTION"), nullable=True
@@ -42,6 +54,10 @@ class DailyAssignment(Base):
 
     __table_args__ = (
         CheckConstraint("planned_minutes >= 0"),
+        CheckConstraint(
+            "assignment_status IN ('ASSIGNED','CARRIED_FORWARD','KEPT_WITH_WARNING','REASSIGNED','CANCELLED')",
+            name="ck_daily_assignments_status",
+        ),
     )
 
 
@@ -72,4 +88,3 @@ class WorklogBlock(Base):
     __table_args__ = (
         CheckConstraint("minutes > 0"),
     )
-

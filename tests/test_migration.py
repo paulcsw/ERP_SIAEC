@@ -1,15 +1,17 @@
-"""Smoke test: Alembic migration 001 upgrade → downgrade → re-upgrade.
+"""Smoke test: Alembic migration 001 upgrade -> downgrade -> re-upgrade.
 
-Requires a live MSSQL instance. Skipped when DATABASE_URL is not set.
-Run: DATABASE_URL=mssql+aioodbc://... pytest tests/test_migration.py -v
+Requires a disposable live MSSQL instance. Skipped unless explicitly enabled
+with a dedicated migration-test database URL.
+Run:
+  RUN_DESTRUCTIVE_MIGRATION_TESTS=1 MIGRATION_TEST_DATABASE_URL=mssql+aioodbc://... pytest tests/test_migration.py -v
 """
 import os
 
 import pytest
 
 requires_db = pytest.mark.skipif(
-    not os.getenv("DATABASE_URL"),
-    reason="DATABASE_URL not set — skip DB migration smoke test",
+    os.getenv("RUN_DESTRUCTIVE_MIGRATION_TESTS") != "1" or not os.getenv("MIGRATION_TEST_DATABASE_URL"),
+    reason="RUN_DESTRUCTIVE_MIGRATION_TESTS=1 and MIGRATION_TEST_DATABASE_URL required for destructive migration smoke test",
 )
 
 
@@ -22,23 +24,26 @@ def alembic_config():
 
 
 @requires_db
-def test_upgrade_head(alembic_config):
+def test_upgrade_head(alembic_config, monkeypatch):
     from alembic import command
 
+    monkeypatch.setenv("DATABASE_URL", os.environ["MIGRATION_TEST_DATABASE_URL"])
     command.upgrade(alembic_config, "head")
 
 
 @requires_db
-def test_downgrade_base(alembic_config):
+def test_downgrade_base(alembic_config, monkeypatch):
     from alembic import command
 
+    monkeypatch.setenv("DATABASE_URL", os.environ["MIGRATION_TEST_DATABASE_URL"])
     command.downgrade(alembic_config, "base")
 
 
 @requires_db
-def test_re_upgrade_head(alembic_config):
+def test_re_upgrade_head(alembic_config, monkeypatch):
     from alembic import command
 
+    monkeypatch.setenv("DATABASE_URL", os.environ["MIGRATION_TEST_DATABASE_URL"])
     command.upgrade(alembic_config, "head")
 
 
@@ -63,6 +68,9 @@ def test_model_tables_match_migration():
         "shift_templates", "shift_assignments", "attendance_events",
         "daily_assignments", "worklog_blocks",
         "time_ledger_daily", "ledger_allocations_daily",
+        # ERP Plan v2 Step 1 extensions
+        "rfo_shop_visits", "rfo_transfer_requests",
+        "operational_periods", "auth_identities",
     }
     actual = set(Base.metadata.tables.keys())
     missing = expected - actual

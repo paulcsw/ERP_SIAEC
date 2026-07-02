@@ -36,6 +36,9 @@ from app.schemas.task import (
     TaskDeactivateResponse,
 )
 from app.services.audit_service import write_audit
+from app.services.has_issue_service import apply_has_issue_rules, calculate_has_issue_reasons
+from app.services.notification_service import queue_enabled_channel_notifications
+from app.services.period_service import ensure_period_editable
 from app.services.shop_access_service import enforce_shop_access
 from app.services.task_service import (
     check_mh_decrease,
@@ -44,6 +47,8 @@ from app.services.task_service import (
 )
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
+
+ISSUE_CATEGORIES = {"MATERIAL", "PAPER_WORKS"}
 
 
 # ── Helpers ───────────────────────────────────────────────────────────
@@ -71,7 +76,15 @@ def _snap_to_dict(snap: TaskSnapshot) -> dict:
         "deadline_date": str(snap.deadline_date) if snap.deadline_date else None,
         "remarks": snap.remarks,
         "critical_issue": snap.critical_issue,
+        "issue_category": snap.issue_category,
+        "issue_detail": snap.issue_detail,
         "has_issue": snap.has_issue,
+        "has_issue_override": snap.has_issue_override,
+        "has_issue_reasons": calculate_has_issue_reasons(
+            status=snap.status,
+            critical_issue=snap.critical_issue,
+            deadline_date=snap.deadline_date,
+        ),
         "correction_reason": snap.correction_reason,
         "last_updated_at": str(snap.last_updated_at),
         "last_updated_by": snap.last_updated_by,
@@ -86,6 +99,126 @@ def _require_admin(current_user: dict) -> None:
     """Raise 403 if current_user is not ADMIN."""
     if "ADMIN" not in current_user.get("roles", []):
         raise APIError(403, "Insufficient permissions", "FORBIDDEN")
+
+
+def _clean_optional_text(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = value.strip()
+    return value or None
+
+
+def _normalize_issue_category(value: str | None) -> str | None:
+    value = _clean_optional_text(value)
+    if value is None:
+        return None
+    category = value.upper().replace(" ", "_").replace("-", "_")
+    if category not in ISSUE_CATEGORIES:
+        raise APIError(
+            422,
+            "Issue category must be MATERIAL, PAPER_WORKS, or empty",
+            "VALIDATION_ERROR",
+            field="issue_category",
+        )
+    return category
+
+
+def _resolve_issue_fields(
+    snap: TaskSnapshot,
+    *,
+    category_set: bool,
+    category: str | None,
+    detail_set: bool,
+    detail: str | None,
+) -> tuple[str | None, str | None]:
+    next_category = (
+        _normalize_issue_category(category)
+        if category_set
+        else snap.issue_category
+    )
+    next_detail = (
+        _clean_optional_text(detail)
+        if detail_set
+        else snap.issue_detail
+    )
+    if next_category and not next_detail:
+        raise APIError(
+            422,
+            "Issue detail is required when issue category is set",
+            "VALIDATION_ERROR",
+            field="issue_detail",
+        )
+    return next_category, next_detail
+
+
+def _apply_issue_fields(
+    snap: TaskSnapshot,
+    *,
+    category_set: bool,
+    category: str | None,
+    detail_set: bool,
+    detail: str | None,
+) -> bool:
+    if not category_set and not detail_set:
+        return False
+    next_category, next_detail = _resolve_issue_fields(
+        snap,
+        category_set=category_set,
+        category=category,
+        detail_set=detail_set,
+        detail=detail,
+    )
+    snap.issue_category = next_category
+    snap.issue_detail = next_detail
+    snap.critical_issue = next_detail
+    return True
+
+
+def _resolve_create_issue_fields(
+    *,
+    issue_category: str | None,
+    issue_detail: str | None,
+    critical_issue: str | None,
+) -> tuple[str | None, str | None]:
+    category = _normalize_issue_category(issue_category)
+    detail = _clean_optional_text(issue_detail) or _clean_optional_text(critical_issue)
+    if category and not detail:
+        raise APIError(
+            422,
+            "Issue detail is required when issue category is set",
+            "VALIDATION_ERROR",
+            field="issue_detail",
+        )
+    return category, detail
+
+
+async def _queue_critical_issue_alert(
+    db: AsyncSession,
+    *,
+    snap: TaskSnapshot,
+    task: TaskItem,
+    previous_critical_issue: str | None,
+) -> None:
+    if previous_critical_issue or not (snap.critical_issue and snap.critical_issue.strip()):
+        return
+    issue_text = snap.issue_detail or snap.critical_issue
+    await queue_enabled_channel_notifications(
+        db,
+        event_type="critical_issue",
+        subject="CIS ERP critical issue",
+        payload={
+            "message": f"Critical issue flagged for task {task.id}: {issue_text}",
+            "task_id": task.id,
+            "snapshot_id": snap.id,
+            "shop_id": task.shop_id,
+            "meeting_date": snap.meeting_date,
+            "critical_issue": snap.critical_issue,
+            "issue_category": snap.issue_category,
+            "issue_detail": snap.issue_detail,
+        },
+        source_entity_type="task_snapshot",
+        source_entity_id=snap.id,
+    )
 
 
 def _normalize_airline_category(value: str | None) -> str | None:
@@ -297,7 +430,15 @@ async def list_snapshots(
             "mh_incurred_hours": snap.mh_incurred_hours,
             "remarks": snap.remarks,
             "critical_issue": snap.critical_issue,
+            "issue_category": snap.issue_category,
+            "issue_detail": snap.issue_detail,
             "has_issue": snap.has_issue,
+            "has_issue_override": snap.has_issue_override,
+            "has_issue_reasons": calculate_has_issue_reasons(
+                status=snap.status,
+                critical_issue=snap.critical_issue,
+                deadline_date=snap.deadline_date,
+            ),
             "deadline_date": snap.deadline_date,
             "correction_reason": snap.correction_reason,
             "is_deleted": snap.is_deleted,
@@ -494,6 +635,22 @@ async def batch_update_snapshots(
             })
             continue
 
+        try:
+            await ensure_period_editable(
+                db,
+                snap.meeting_date,
+                current_user,
+                "Task snapshot update",
+                item.correction_reason,
+            )
+        except APIError as e:
+            errors.append({
+                "snapshot_id": item.snapshot_id,
+                "code": e.code,
+                "detail": e.detail,
+            })
+            continue
+
         # Validate status
         if item.status is not None:
             try:
@@ -520,6 +677,22 @@ async def batch_update_snapshots(
                     "detail": e.detail,
                 })
                 continue
+        if "issue_category" in item.model_fields_set or "issue_detail" in item.model_fields_set:
+            try:
+                _resolve_issue_fields(
+                    snap,
+                    category_set="issue_category" in item.model_fields_set,
+                    category=item.issue_category,
+                    detail_set="issue_detail" in item.model_fields_set,
+                    detail=item.issue_detail,
+                )
+            except APIError as e:
+                errors.append({
+                    "snapshot_id": item.snapshot_id,
+                    "code": e.code,
+                    "detail": e.detail,
+                })
+                continue
 
     # All-or-nothing: if any errors, rollback entire batch
     if errors:
@@ -536,22 +709,38 @@ async def batch_update_snapshots(
     # Apply changes
     for item in body.updates:
         snap = snap_map[item.snapshot_id]
+        task = task_map[snap.task_id]
         before = _snap_to_dict(snap)
 
         if item.status is not None:
             snap.status = validate_status(item.status)
         if item.mh_incurred_hours is not None:
             snap.mh_incurred_hours = item.mh_incurred_hours
-        if item.has_issue is not None:
-            snap.has_issue = item.has_issue
+        if "has_issue_override" in item.model_fields_set:
+            snap.has_issue_override = item.has_issue_override
+        elif "has_issue" in item.model_fields_set and item.has_issue is not None:
+            snap.has_issue_override = item.has_issue
+        issue_changed = _apply_issue_fields(
+            snap,
+            category_set="issue_category" in item.model_fields_set,
+            category=item.issue_category,
+            detail_set="issue_detail" in item.model_fields_set,
+            detail=item.issue_detail,
+        )
+        if issue_changed and "has_issue_override" not in item.model_fields_set and "has_issue" not in item.model_fields_set:
+            snap.has_issue_override = None
         if item.remarks is not None:
             snap.remarks = item.remarks
-        if item.critical_issue is not None:
-            snap.critical_issue = item.critical_issue
+        if item.critical_issue is not None and not issue_changed:
+            snap.critical_issue = _clean_optional_text(item.critical_issue)
+            snap.issue_detail = snap.critical_issue
+            if not snap.critical_issue:
+                snap.issue_category = None
         if item.correction_reason is not None:
             snap.correction_reason = item.correction_reason
         if "deadline_date" in item.model_fields_set:
             snap.deadline_date = item.deadline_date
+        apply_has_issue_rules(snap)
 
         snap.version += 1
         snap.last_updated_at = now
@@ -569,6 +758,12 @@ async def batch_update_snapshots(
             before=before,
             after=_snap_to_dict(snap),
         )
+        await _queue_critical_issue_alert(
+            db,
+            snap=snap,
+            task=task,
+            previous_critical_issue=before.get("critical_issue"),
+        )
 
         results.append({
             "snapshot_id": snap.id,
@@ -578,7 +773,15 @@ async def batch_update_snapshots(
             "deadline_date": snap.deadline_date,
             "remarks": snap.remarks,
             "critical_issue": snap.critical_issue,
+            "issue_category": snap.issue_category,
+            "issue_detail": snap.issue_detail,
             "has_issue": snap.has_issue,
+            "has_issue_override": snap.has_issue_override,
+            "has_issue_reasons": calculate_has_issue_reasons(
+                status=snap.status,
+                critical_issue=snap.critical_issue,
+                deadline_date=snap.deadline_date,
+            ),
             "correction_reason": snap.correction_reason,
             "last_updated_at": snap.last_updated_at,
             "last_updated_by": snap.last_updated_by,
@@ -623,6 +826,14 @@ async def update_snapshot(
             },
         )
 
+    await ensure_period_editable(
+        db,
+        snap.meeting_date,
+        current_user,
+        "Task snapshot update",
+        body.correction_reason,
+    )
+
     before = _snap_to_dict(snap)
 
     if body.status is not None:
@@ -636,19 +847,41 @@ async def update_snapshot(
         )
         snap.mh_incurred_hours = body.mh_incurred_hours
 
-    if body.has_issue is not None:
-        snap.has_issue = body.has_issue
+    if "has_issue_override" in body.model_fields_set:
+        snap.has_issue_override = body.has_issue_override
+    elif "has_issue" in body.model_fields_set and body.has_issue is not None:
+        snap.has_issue_override = body.has_issue
+    issue_changed = _apply_issue_fields(
+        snap,
+        category_set="issue_category" in body.model_fields_set,
+        category=body.issue_category,
+        detail_set="issue_detail" in body.model_fields_set,
+        detail=body.issue_detail,
+    )
+    if issue_changed and "has_issue_override" not in body.model_fields_set and "has_issue" not in body.model_fields_set:
+        snap.has_issue_override = None
 
-    # §7.2.4 deadline_date: explicit null = clear
     if "deadline_date" in body.model_fields_set:
+        if "ADMIN" not in current_user.get("roles", []):
+            raise APIError(
+                403,
+                "Supervisor check-in cannot edit RFO deadline fields.",
+                "FORBIDDEN_FIELD",
+                field="deadline_date",
+            )
+        # §7.2.4 deadline_date: explicit null = clear; admin compatibility only.
         snap.deadline_date = body.deadline_date
 
     if body.remarks is not None:
         snap.remarks = body.remarks
-    if body.critical_issue is not None:
-        snap.critical_issue = body.critical_issue
+    if body.critical_issue is not None and not issue_changed:
+        snap.critical_issue = _clean_optional_text(body.critical_issue)
+        snap.issue_detail = snap.critical_issue
+        if not snap.critical_issue:
+            snap.issue_category = None
     if body.correction_reason is not None:
         snap.correction_reason = body.correction_reason
+    apply_has_issue_rules(snap)
 
     now = datetime.now(timezone.utc)
     snap.version += 1
@@ -667,6 +900,12 @@ async def update_snapshot(
         before=before,
         after=_snap_to_dict(snap),
     )
+    await _queue_critical_issue_alert(
+        db,
+        snap=snap,
+        task=task,
+        previous_critical_issue=before.get("critical_issue"),
+    )
     await db.commit()
 
     return {
@@ -677,7 +916,15 @@ async def update_snapshot(
         "deadline_date": snap.deadline_date,
         "remarks": snap.remarks,
         "critical_issue": snap.critical_issue,
+        "issue_category": snap.issue_category,
+        "issue_detail": snap.issue_detail,
         "has_issue": snap.has_issue,
+        "has_issue_override": snap.has_issue_override,
+        "has_issue_reasons": calculate_has_issue_reasons(
+            status=snap.status,
+            critical_issue=snap.critical_issue,
+            deadline_date=snap.deadline_date,
+        ),
         "correction_reason": snap.correction_reason,
         "last_updated_at": snap.last_updated_at,
         "last_updated_by": snap.last_updated_by,
@@ -707,6 +954,14 @@ async def soft_delete_snapshot(
         raise APIError(404, "Task not found", "NOT_FOUND")
 
     await enforce_shop_access(db, current_user, task.shop_id, "MANAGE")
+
+    await ensure_period_editable(
+        db,
+        snap.meeting_date,
+        current_user,
+        "Task snapshot delete",
+        body.correction_reason,
+    )
 
     if snap.version != body.version:
         return JSONResponse(
@@ -773,6 +1028,14 @@ async def restore_snapshot(
 
     await enforce_shop_access(db, current_user, task.shop_id, "MANAGE")
 
+    await ensure_period_editable(
+        db,
+        snap.meeting_date,
+        current_user,
+        "Task snapshot restore",
+        body.correction_reason,
+    )
+
     if snap.version != body.version:
         return JSONResponse(
             status_code=409,
@@ -828,6 +1091,13 @@ async def create_task(
         _require_admin(current_user)
 
     await enforce_shop_access(db, current_user, body.shop_id, "EDIT")
+    await ensure_period_editable(
+        db,
+        body.meeting_date,
+        current_user,
+        "Task create",
+        body.correction_reason,
+    )
 
     status = validate_status(body.status)
 
@@ -875,20 +1145,36 @@ async def create_task(
     db.add(task)
     await db.flush()
 
+    has_issue_override = (
+        body.has_issue_override
+        if "has_issue_override" in body.model_fields_set
+        else body.has_issue
+    )
+    issue_category, issue_detail = _resolve_create_issue_fields(
+        issue_category=body.issue_category,
+        issue_detail=body.issue_detail,
+        critical_issue=body.critical_issue,
+    )
+
     snap = TaskSnapshot(
         task_id=task.id,
         meeting_date=body.meeting_date,
         status=status,
         mh_incurred_hours=body.mh_incurred_hours,
         remarks=body.remarks or None,
-        critical_issue=body.critical_issue or None,
-        has_issue=body.has_issue,
+        critical_issue=issue_detail,
+        issue_category=issue_category,
+        issue_detail=issue_detail,
+        has_issue=bool(has_issue_override) if has_issue_override is not None else False,
+        has_issue_override=has_issue_override,
+        correction_reason=body.correction_reason,
         deadline_date=body.deadline_date,
         version=1,
         last_updated_by=current_user["user_id"],
         last_updated_at=now,
         created_at=now,
     )
+    apply_has_issue_rules(snap)
     db.add(snap)
     await db.flush()
 
@@ -916,6 +1202,12 @@ async def create_task(
         action="CREATE",
         after=_snap_to_dict(snap),
     )
+    await _queue_critical_issue_alert(
+        db,
+        snap=snap,
+        task=task,
+        previous_critical_issue=None,
+    )
     await db.commit()
 
     return {
@@ -936,7 +1228,15 @@ async def create_task(
         "deadline_date": snap.deadline_date,
         "remarks": snap.remarks,
         "critical_issue": snap.critical_issue,
+        "issue_category": snap.issue_category,
+        "issue_detail": snap.issue_detail,
         "has_issue": snap.has_issue,
+        "has_issue_override": snap.has_issue_override,
+        "has_issue_reasons": calculate_has_issue_reasons(
+            status=snap.status,
+            critical_issue=snap.critical_issue,
+            deadline_date=snap.deadline_date,
+        ),
         "correction_reason": snap.correction_reason,
         "version": snap.version,
         "supervisor_updated_at": snap.supervisor_updated_at,
@@ -1054,6 +1354,14 @@ async def import_confirm(
     if not shop:
         raise APIError(422, "Shop not found", "VALIDATION_ERROR", field="shop_id")
 
+    await ensure_period_editable(
+        db,
+        body.meeting_date,
+        current_user,
+        "Task import confirm",
+        body.correction_reason,
+    )
+
     now = datetime.now(timezone.utc)
     created_count = 0
 
@@ -1103,6 +1411,7 @@ async def import_confirm(
             meeting_date=body.meeting_date,
             status="NOT_STARTED",
             mh_incurred_hours=Decimal("0"),
+            correction_reason=body.correction_reason,
             version=1,
             last_updated_by=current_user["user_id"],
             last_updated_at=now,
@@ -1439,6 +1748,13 @@ async def init_week_endpoint(
     db: AsyncSession = Depends(get_db),
 ):
     await enforce_shop_access(db, current_user, body.shop_id, "MANAGE")
+    await ensure_period_editable(
+        db,
+        body.meeting_date,
+        current_user,
+        "Task init week",
+        body.correction_reason,
+    )
 
     result = await init_week(db, body.shop_id, body.meeting_date, current_user["user_id"])
 

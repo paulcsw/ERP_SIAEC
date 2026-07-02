@@ -20,7 +20,11 @@ class TaskCreate(BaseModel):
     deadline_date: date | None = None
     remarks: str | None = None
     critical_issue: str | None = None
-    has_issue: bool = False
+    issue_category: str | None = None
+    issue_detail: str | None = None
+    has_issue: bool | None = None
+    has_issue_override: bool | None = None
+    correction_reason: str | None = None
 
 
 class TaskCreateResponse(BaseModel):
@@ -41,7 +45,11 @@ class TaskCreateResponse(BaseModel):
     deadline_date: date | None = None
     remarks: str | None = None
     critical_issue: str | None = None
+    issue_category: str | None = None
+    issue_detail: str | None = None
     has_issue: bool
+    has_issue_override: bool | None = None
+    has_issue_reasons: dict[str, bool] | None = None
     correction_reason: str | None = None
     version: int
     supervisor_updated_at: datetime | None = None
@@ -72,7 +80,11 @@ class SnapshotListItem(BaseModel):
     mh_incurred_hours: Decimal
     remarks: str | None = None
     critical_issue: str | None = None
+    issue_category: str | None = None
+    issue_detail: str | None = None
     has_issue: bool
+    has_issue_override: bool | None = None
+    has_issue_reasons: dict[str, bool] | None = None
     deadline_date: date | None = None
     correction_reason: str | None = None
     is_deleted: bool
@@ -92,7 +104,10 @@ class SnapshotUpdate(BaseModel):
     deadline_date: date | None = None
     remarks: str | None = None
     critical_issue: str | None = None
+    issue_category: str | None = None
+    issue_detail: str | None = None
     has_issue: bool | None = None
+    has_issue_override: bool | None = None
     correction_reason: str | None = None
 
 
@@ -104,7 +119,11 @@ class SnapshotUpdateResponse(BaseModel):
     deadline_date: date | None = None
     remarks: str | None = None
     critical_issue: str | None = None
+    issue_category: str | None = None
+    issue_detail: str | None = None
     has_issue: bool
+    has_issue_override: bool | None = None
+    has_issue_reasons: dict[str, bool] | None = None
     correction_reason: str | None = None
     last_updated_at: datetime
     last_updated_by: int
@@ -121,7 +140,10 @@ class BatchUpdateItem(BaseModel):
     deadline_date: date | None = None
     remarks: str | None = None
     critical_issue: str | None = None
+    issue_category: str | None = None
+    issue_detail: str | None = None
     has_issue: bool | None = None
+    has_issue_override: bool | None = None
     correction_reason: str | None = None
 
 
@@ -137,6 +159,7 @@ class BatchUpdateResponse(BaseModel):
 
 class SnapshotVersionRequest(BaseModel):
     version: int
+    correction_reason: str | None = None
 
 
 class SnapshotDeleteResponse(BaseModel):
@@ -169,6 +192,7 @@ class TaskDeactivateResponse(BaseModel):
 class InitWeekRequest(BaseModel):
     meeting_date: date
     shop_id: int
+    correction_reason: str | None = None
 
 
 class InitWeekResponse(BaseModel):
@@ -192,6 +216,7 @@ class ImportConfirmRequest(BaseModel):
     shop_id: int
     meeting_date: date
     items: list[ImportConfirmItem]
+    correction_reason: str | None = None
 
 
 class AssignRequest(BaseModel):

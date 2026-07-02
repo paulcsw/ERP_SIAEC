@@ -1,0 +1,13 @@
+{
+  "status": "blocked",
+  "reason": "Missing optional browser dependency: playwright",
+  "expected_screenshots": [
+    "aircraft_board.png",
+    "rfo_detail_drawer.png",
+    "meeting_console.png",
+    "meeting_tv.png",
+    "lobby.png",
+    "assignment_dropdown.png"
+  ],
+  "base_url": "http://127.0.0.1:8000"
+}

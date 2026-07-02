@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Audit / Maintenance - CIS ERP{% endblock %}
+{% block breadcrumb %}System Control &rsaquo; Audit / Maintenance{% endblock %}
+
+{% block head %}
+<style>
+  .p7-shell{display:flex;flex-direction:column;gap:16px;padding:20px;background:#f7f9fc;min-height:100%}
+  .p7-band{background:#fff;border:1px solid #dfe6ef;border-radius:8px;padding:16px}
+  .p7-chip{display:inline-flex;align-items:center;min-height:28px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:3px 8px;font-size:11px;font-weight:650;color:#1f3b59}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p7-shell" id="system-control-content" data-system-surface="audit">
+  <header>
+    <div class="text-[10px] uppercase tracking-wider text-surf-400 font-semibold">System Control</div>
+    <h1 class="text-2xl font-semibold text-navy-900">Audit / Maintenance</h1>
+    <p class="text-sm text-surf-500 mt-1">Audit search, app version, migration head, failed or blocked notifications, background job state, and backup / restore status.</p>
+  </header>
+
+  <section class="grid md:grid-cols-4 gap-3">
+    <div class="p7-band"><div class="text-[11px] uppercase text-surf-500 font-semibold">App version</div><div class="text-xl font-bold">{{ app_version }}</div></div>
+    <div class="p7-band"><div class="text-[11px] uppercase text-surf-500 font-semibold">Migration head</div><div class="text-sm font-mono font-bold mt-2">{{ migration_head }}</div></div>
+    <div class="p7-band"><div class="text-[11px] uppercase text-surf-500 font-semibold">Failed / blocked notifications</div><div class="text-xl font-bold">{{ failed_deliveries|length }}</div></div>
+    <div class="p7-band"><div class="text-[11px] uppercase text-surf-500 font-semibold">Backup / restore status</div><div class="text-sm font-bold mt-2">External backup managed</div></div>
+  </section>
+
+  <section class="p7-band">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="text-lg font-semibold text-navy-900">Audit search</h2>
+      <span class="p7-chip">{{ audit_entries|length }} recent entries</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="tbl" style="min-width:860px">
+        <thead><tr><th>Created</th><th>Actor</th><th>Entity</th><th>Entity ID</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for entry in audit_entries %}
+          <tr>
+            <td class="text-xs">{{ entry.created_at.strftime('%Y-%m-%d %H:%M') if entry.created_at else '-' }}</td>
+            <td class="text-xs">{{ entry.actor }}</td>
+            <td class="text-xs">{{ entry.entity_type }}</td>
+            <td class="text-xs">{{ entry.entity_id }}</td>
+            <td><span class="p7-chip">{{ entry.action }}</span></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-sm text-surf-400 py-8">No audit entries</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="p7-band">
+    <h2 class="text-lg font-semibold text-navy-900 mb-3">Background job state</h2>
+    <div class="overflow-x-auto">
+      <table class="tbl" style="min-width:760px">
+        <thead><tr><th>Started</th><th>Job</th><th>Status</th><th>Details</th><th>Error</th></tr></thead>
+        <tbody>
+        {% for run in background_job_runs %}
+          <tr>
+            <td class="text-xs">{{ run.started_at.strftime('%Y-%m-%d %H:%M') if run.started_at else '-' }}</td>
+            <td class="text-xs">{{ run.job_type }}</td>
+            <td><span class="p7-chip">{{ run.status }}</span></td>
+            <td class="text-xs">{{ run.details_json or '' }}</td>
+            <td class="text-xs">{{ run.error or '' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-sm text-surf-400 py-8">No background job runs</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

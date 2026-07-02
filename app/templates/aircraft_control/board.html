@@ -1,0 +1,1687 @@
+{% extends "base.html" %}
+{% block title %}Aircraft Control | CIS ERP{% endblock %}
+{% block breadcrumb %}Aircraft Control › Aircraft Board{% endblock %}
+
+{% block head %}
+<style>
+  .ac-chip{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:4px 9px;border:1px solid #d8e0ea;border-radius:7px;background:#fff;font-size:11px;font-weight:600;color:#334155}
+  .ac-chip-red{border-color:#f3c4c4;background:#fff1f1;color:#b93a3a}
+  .ac-chip-yellow{border-color:#f0d995;background:#fff8db;color:#8a6500}
+  .ac-chip-green{border-color:#badbc8;background:#effaf3;color:#2d7a4f}
+  .ac-action{min-height:36px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;padding:0 10px;font-size:12px;font-weight:700;color:#1e3a5f;line-height:1.2}
+  .ac-action:hover{background:#f8fafc}
+  .ac-action-static{display:inline-flex;align-items:center;min-height:36px;cursor:default}
+  .ac-action-primary{border-color:#c8850a;background:#c8850a;color:#fff}
+  .ac-action-primary:hover{background:#ad7206}
+  .ac-metric{border:1px solid #dfe6ef;background:#fff;border-radius:8px;padding:10px}
+  .ac-visual-band{border:1px solid #dfe6ef;background:#f8fafc;border-radius:8px;padding:12px}
+  .ac-status-bar{display:flex;height:16px;border-radius:6px;overflow:hidden;background:#e5eaf1}
+  .ac-progress{height:10px;border-radius:999px;background:#e5eaf1;overflow:hidden}
+  .ac-progress-fill{height:100%;border-radius:999px;background:#2e5a8a}
+  .ac-control-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .ac-filter-shell{border:1px solid #dfe6ef;background:#fff;border-radius:8px;padding:12px}
+  .ac-route-filter{display:flex;flex-direction:column;gap:10px}
+  .ac-filter-primary{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(190px,1fr) minmax(150px,.85fr) minmax(140px,.8fr) auto auto auto;gap:8px;align-items:end}
+  .ac-filter-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .ac-filter-field span{font-size:10px;font-weight:800;text-transform:uppercase;color:#7c8694;letter-spacing:.03em}
+  .ac-filter-field input,.ac-filter-field select{height:36px;border:1px solid #d8e0ea;border-radius:7px;background:#fff;padding:0 9px;font-size:12px;color:#1f2937;min-width:0}
+  .ac-filter-link,.ac-filter-submit,.ac-filter-toggle{height:36px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:0 11px;font-size:12px;font-weight:800;color:#1e3a5f;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+  .ac-filter-submit{background:#1e3a5f;border-color:#1e3a5f;color:#fff}
+  .ac-filter-toggle{cursor:pointer}
+  .ac-advanced{border-top:1px solid #eef0f3;padding-top:10px}
+  .ac-advanced summary{list-style:none;cursor:pointer}
+  .ac-advanced summary::-webkit-details-marker{display:none}
+  .ac-advanced-summary{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#1e3a5f}
+  .ac-advanced-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px}
+  .ac-cockpit{border:1px solid #cfd9e6;background:#fff;border-radius:8px;box-shadow:0 12px 30px rgba(15,31,51,.06)}
+  .ac-cockpit-top{display:grid;grid-template-columns:minmax(180px,.75fr) minmax(420px,1.35fr) minmax(220px,.8fr);gap:12px}
+  .ac-risk-group{border:1px solid #dfe6ef;border-radius:8px;background:#f8fafc;padding:10px}
+  .ac-rfo-list{border:1px solid #dfe6ef;border-radius:8px;background:#f8fafc;padding:8px}
+  .ac-rfo-row{display:grid;grid-template-columns:minmax(140px,1.05fr) minmax(100px,.8fr) minmax(150px,1fr) minmax(136px,.9fr) minmax(105px,.75fr) minmax(120px,.9fr) minmax(118px,.85fr) minmax(130px,.9fr);gap:9px;align-items:center}
+  .ac-view-tabs{display:inline-flex;gap:4px;border:1px solid #dfe6ef;background:#fff;border-radius:8px;padding:3px}
+  .ac-view-tab{border-radius:6px;padding:7px 10px;font-size:12px;font-weight:700;color:#64748b}
+  .ac-view-tab.active{background:#eef2f7;color:#1e3a5f}
+  .ac-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .ac-aircraft-overview-card{border:1px solid #cfd9e6;background:#fff;border-radius:8px;padding:12px;box-shadow:0 6px 18px rgba(15,31,51,.04)}
+  .ac-aircraft-overview-card.high{border-left:4px solid #b93a3a;background:#fffafa}
+  .ac-aircraft-overview-card.watch{border-left:4px solid #c8850a}
+  .ac-aircraft-overview-card.normal{border-left:4px solid #2d7a4f;background:#fbfefc}
+  .ac-mini-status{display:flex;height:8px;border-radius:999px;overflow:hidden;background:#e5eaf1}
+  .ac-mini-strip{height:7px;border-radius:999px;background:#e5eaf1;overflow:hidden}
+  .ac-mini-strip span{display:block;height:100%;background:#2e5a8a;border-radius:999px}
+  .ac-problem-rfo-row{display:grid;grid-template-columns:minmax(92px,1fr) auto minmax(82px,.8fr) minmax(150px,1.15fr);gap:8px;align-items:center;border:1px solid #dfe6ef;border-radius:8px;background:#fff;padding:8px;text-decoration:none;color:inherit}
+  .ac-problem-rfo-row.ac-rfo-high-risk{border-left:4px solid #b93a3a;background:#fffafa}
+  .ac-problem-rfo-row.ac-rfo-medium-risk{border-left:4px solid #c8850a}
+  .ac-problem-rfo-row.ac-rfo-quiet{opacity:.76;background:#fbfdff}
+  .ac-selected-aircraft{border:1px solid #cfd9e6;border-left:3px solid #2563eb;background:#fff;border-radius:8px;padding:14px 16px;margin:18px 0 0;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+  .ac-selected-rfo-row{display:grid;grid-template-columns:minmax(140px,1fr) auto minmax(120px,.8fr) minmax(160px,1.15fr);gap:10px;align-items:center;border:1px solid #dfe6ef;border-radius:8px;background:#fff;padding:10px;text-decoration:none;color:inherit}
+  .ac-risk-more{font-size:11px;font-weight:700;color:#64748b}
+  .ac-next-action{display:block;font-size:13px;font-weight:800;line-height:1.25;color:#10233f;text-wrap:balance}
+  .ac-quick-action-row{display:flex;flex-wrap:wrap;gap:8px;border:1px solid #dfe6ef;border-radius:8px;background:#f8fafc;padding:10px}
+  .ac-field-label{display:block;color:#7c8694;font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:.02em}
+  .ac-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .ac-detail-drawer{position:relative;top:auto;right:auto;width:100%;height:auto;z-index:auto;overflow:visible;border:1px solid #cfd9e6;border-left:3px solid #dc2626;box-shadow:0 1px 2px rgba(15,23,42,.03);border-radius:8px;background:#fff;margin-top:14px}
+  .ac-detail-drawer [data-detail-section="header"]{border-bottom:1px solid #eef0f3;padding-bottom:12px}
+  .aircraft-monitor-page{
+    --bg-page:#f7f8fa;
+    --bg-card:#fff;
+    --bg-soft:#f0f2f5;
+    --bg-softer:#f9fafb;
+    --border:#e4e6eb;
+    --border-soft:#eef0f3;
+    --text-primary:#0f172a;
+    --text-secondary:#475569;
+    --text-tertiary:#94a3b8;
+    --red:#dc2626;
+    --red-deep:#b91c1c;
+    --red-bg:#fef2f2;
+    --red-border:#fecaca;
+    --amber:#d97706;
+    --amber-bg:#fffbeb;
+    --amber-border:#fcd34d;
+    --emerald:#059669;
+    --emerald-bg:#ecfdf5;
+    --emerald-border:#a7f3d0;
+    --blue:#2563eb;
+    --blue-bg:#eff6ff;
+    --indigo:#4f46e5;
+    --indigo-bg:#eef2ff;
+    background:var(--bg-page);
+    color:var(--text-primary);
+    min-height:100%;
+  }
+  .aircraft-monitor-page .monitor-shell{display:flex;flex-direction:column;gap:18px}
+  .monitor-page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:8px 0 10px}
+  .monitor-eyebrow{font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#8aa0bd}
+  .monitor-title{font-size:28px;font-weight:700;line-height:1.15;letter-spacing:0;color:var(--text-primary);margin-top:8px}
+  .monitor-meta{display:flex;flex-wrap:wrap;gap:26px;margin-top:16px;color:#334155;font-size:14px}
+  .mode-switch{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:#eef1f6;border-radius:8px;padding:4px}
+  .mode-switch .opt{border:0;background:transparent;border-radius:6px;padding:10px 18px;font-size:13px;font-weight:600;color:#475569;white-space:nowrap;text-decoration:none}
+  .mode-switch .opt.active{background:#fff;color:#0f172a;box-shadow:0 1px 4px rgba(15,23,42,.08)}
+  .delta-strip{border-top:1px solid var(--border);padding-top:18px}
+  .delta-head-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+  .delta-head{display:inline-flex;align-items:center;gap:9px;font-size:11px;font-weight:800;letter-spacing:.11em;color:#8aa0bd;text-transform:uppercase}
+  .delta-head .blue-dot{width:6px;height:6px;border-radius:50%;background:var(--blue)}
+  .hypothesis-note{font-size:12px;color:var(--text-tertiary);font-style:italic}
+  .delta-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .delta-card{border:1px solid var(--border);border-radius:8px;background:#fff;padding:15px 18px;min-height:110px}
+  .delta-card .label{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text-tertiary)}
+  .delta-card .num{font-size:28px;line-height:1;font-weight:800;color:var(--text-primary);margin-top:12px}
+  .delta-card .desc{font-size:13px;line-height:1.35;color:#334155;margin-top:8px}
+  .delta-card.critical{border-color:var(--red-border);background:var(--red-bg)}
+  .delta-card.critical .label{color:var(--red)}
+  .delta-card.warn{border-color:var(--amber-border);background:var(--amber-bg)}
+  .delta-card.warn .label{color:var(--amber)}
+  .delta-card.good{border-color:var(--emerald-border);background:var(--emerald-bg)}
+  .delta-card.good .label{color:var(--emerald)}
+  .fleet-section{padding-top:18px;border-top:1px solid var(--border)}
+  .fleet-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:12px}
+  .fleet-title h2{font-size:18px;font-weight:700;color:var(--text-primary)}
+  .fleet-title .sub{font-size:13px;color:#9aa9bd;margin-top:4px}
+  .filter-strip{display:flex;flex-wrap:wrap;gap:6px}
+  .filter-pill{display:inline-flex;align-items:center;gap:5px;height:36px;border:1px solid var(--border);border-radius:6px;background:#fff;padding:0 13px;color:#475569;font-size:13px;font-weight:600}
+  .filter-pill.active{background:#111827;color:#fff;border-color:#111827}
+  .filter-pill.critical .count{color:var(--red);font-weight:800}
+  .fleet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  .aircraft-card{border:1px solid var(--border);border-left-width:3px;border-radius:8px;background:var(--bg-card);padding:18px 22px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+  .aircraft-card.critical{border-left-color:var(--red);border-color:var(--red-border);background:var(--red-bg)}
+  .aircraft-card.expanded{box-shadow:0 10px 28px rgba(15,23,42,.08)}
+  .aircraft-card.high{border-left-color:var(--red)}
+  .aircraft-card.watch{border-left-color:var(--amber)}
+  .aircraft-card.normal{border-left-color:var(--emerald);background:var(--bg-softer);opacity:.7}
+  .aircraft-card.normal:hover,.aircraft-card.normal.expanded{opacity:1}
+  .aircraft-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+  .aircraft-id{font-family:var(--font-mono);font-size:22px;font-weight:800;letter-spacing:.04em;color:var(--text-primary)}
+  .aircraft-type{font-size:13px;color:#9aa9bd;margin-top:6px}
+  .card-tags{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+  .status-pill{display:inline-flex;align-items:center;gap:5px;border-radius:4px;padding:4px 8px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1}
+  .status-pill .dot{width:6px;height:6px;border-radius:50%}
+  .status-pill.critical{background:var(--red);color:#fff}
+  .status-pill.critical .dot{background:#fff}
+  .status-pill.high{border:1px solid var(--red);background:#fff;color:var(--red)}
+  .status-pill.high .dot{background:var(--red)}
+  .status-pill.watch{background:var(--amber-bg);color:var(--amber)}
+  .status-pill.watch .dot{background:var(--amber)}
+  .status-pill.normal{background:var(--emerald-bg);color:var(--emerald)}
+  .status-pill.normal .dot{background:var(--emerald)}
+  .delta-tag{display:inline-flex;align-items:center;border-radius:4px;padding:5px 8px;font-size:12px;font-weight:800;line-height:1}
+  .delta-tag.red{border:1px solid var(--red-border);background:#fff;color:var(--red)}
+  .delta-tag.blue{background:var(--blue-bg);color:var(--blue)}
+  .delta-tag.green{background:var(--emerald-bg);color:var(--emerald)}
+  .rfo-status-block{margin-top:19px}
+  .block-label-row{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px}
+  .block-label{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#93a4bb}
+  .rfo-count{font-size:13px;color:#64748b;font-weight:700}
+  .status-mix{display:flex;height:7px;overflow:hidden;border-radius:999px;background:var(--border-soft)}
+  .status-mix .seg.blocked{background:var(--red)}
+  .status-mix .seg.waiting{background:var(--amber)}
+  .status-mix .seg.in-progress{background:var(--blue)}
+  .status-mix .seg.done{background:var(--emerald)}
+  .mix-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;color:#94a3b8;font-size:12px}
+  .mix-legend .item{display:inline-flex;align-items:center;gap:5px}
+  .mix-legend .sw{width:6px;height:6px;border-radius:50%}
+  .mix-legend .blocked{background:var(--red)}
+  .mix-legend .waiting{background:var(--amber)}
+  .mix-legend .in-progress{background:var(--blue)}
+  .mix-legend .done{background:var(--emerald)}
+  .mh-section{margin-top:18px;border-radius:7px;background:#fff;padding:14px}
+  .aircraft-card.high .mh-section,.aircraft-card.watch .mh-section{background:#f8fafc}
+  .aircraft-card.normal .mh-section{background:#fff}
+  .mh-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .mh-label{font-size:11px;font-weight:800;color:#93a4bb;text-transform:uppercase;letter-spacing:.06em}
+  .mh-value{font-size:14px;font-weight:800;color:var(--text-primary)}
+  .mh-value .planned{color:#a3b1c2;font-weight:600}
+  .mh-bar{position:relative;height:7px;border-radius:999px;background:var(--border-soft);overflow:hidden;margin-top:9px}
+  .mh-fill{height:100%;border-radius:999px;background:#5b8def}
+  .mh-fill.over{background:var(--red)}
+  .planned-mark{position:absolute;top:-2px;width:1px;height:11px;background:#64748b;opacity:.45}
+  .mh-meta{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:12px;color:#94a3b8}
+  .ot-high{color:var(--red);font-weight:800}
+  .ot-watch{color:var(--amber);font-weight:800}
+  .ot-neutral{color:#94a3b8;text-transform:uppercase}
+  .critical-row{display:flex;gap:10px;margin-top:16px;border:1px solid var(--red-border);background:#fff;border-radius:7px;padding:13px 14px;text-decoration:none;color:inherit}
+  .critical-row.soft{background:var(--red-bg);border-color:transparent}
+  .attention-row{display:flex;gap:10px;margin-top:16px;border:1px solid transparent;background:var(--amber-bg);border-radius:7px;padding:13px 14px;text-decoration:none;color:inherit}
+  .calm-row{display:flex;gap:10px;margin-top:17px;color:#64748b;font-size:14px}
+  .row-icon{flex:0 0 18px;color:var(--red);margin-top:2px}
+  .attention-row .row-icon{color:var(--amber)}
+  .calm-row .row-icon{color:var(--emerald)}
+  .row-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--red)}
+  .attention-row .row-label{color:var(--amber)}
+  .row-title{font-family:var(--font-mono);font-size:14px;font-weight:800;color:var(--text-primary);margin-top:6px}
+  .row-copy{font-size:13px;color:#475569;margin-top:5px;line-height:1.35}
+  .aircraft-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:8px;border-top:1px solid rgba(226,232,240,.7);font-size:13px}
+  .other-rfos{color:#8aa0bd}
+  .view-aircraft{font-weight:700;color:#475569;text-decoration:none}
+  .aircraft-card.critical .view-aircraft{color:var(--red-deep);font-weight:800}
+  .monitor-hint{text-align:center;color:#64748b;font-size:13px;margin:18px 0 6px}
+  .contract-shadow{display:none}
+  @keyframes acExpandIn{from{opacity:.75;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  .aircraft-monitor-page .ac-selected-aircraft,
+  .aircraft-monitor-page .ac-detail-drawer{animation:acExpandIn .18s ease-out}
+  .aircraft-card .ac-detail-drawer{margin-top:18px;padding:16px!important;background:rgba(255,255,255,.96)}
+  .aircraft-card .ac-selected-aircraft{margin-top:18px;padding:16px;background:rgba(255,255,255,.96)}
+  .aircraft-card .aircraft-detail-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .aircraft-card .aircraft-detail-panels{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+  .aircraft-card .aircraft-detail-focus{display:block;border:1px solid #dfe6ef;border-radius:8px;background:#fff;padding:10px;text-decoration:none;color:inherit}
+  .aircraft-card.critical .ac-detail-drawer{border-color:var(--red-border)}
+  .aircraft-card.critical .ac-selected-aircraft{border-color:var(--red-border);border-left-color:var(--red)}
+  .aircraft-card.high .ac-selected-aircraft{border-left-color:var(--red)}
+  .aircraft-card.watch .ac-selected-aircraft{border-left-color:var(--amber)}
+  .aircraft-card.normal .ac-selected-aircraft{border-left-color:var(--emerald)}
+  .prep-banner,.sent-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;border-radius:0;padding:20px 24px;margin:0 -20px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .prep-banner{background:var(--indigo-bg)}
+  .sent-banner{background:var(--emerald-bg);border-color:var(--emerald-border)}
+  .prep-banner .lhs,.sent-banner .lhs{display:flex;align-items:center;gap:14px}
+  .prep-banner .icon,.sent-banner .icon{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:900}
+  .prep-banner .icon{background:var(--indigo)}
+  .sent-banner .icon{background:var(--emerald)}
+  .prep-banner .head,.sent-banner .head{font-size:17px;font-weight:800;color:var(--text-primary)}
+  .prep-banner .sub,.sent-banner .sub{font-size:13px;color:#475569;margin-top:4px}
+  .prep-banner .rhs,.sent-banner .rhs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .meta-pill{display:inline-flex;align-items:center;gap:3px;border:1px solid #d8e0ea;background:#fff;border-radius:7px;padding:9px 12px;font-size:13px;color:#334155}
+  .prep-workspace{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;align-items:start;border-top:1px solid var(--border);margin:0 -20px}
+  .prep-main{padding:24px 24px 30px}
+  .prep-list-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+  .prep-list-title h2{font-size:18px;font-weight:800;color:var(--text-primary)}
+  .prep-list-title .sub{font-size:13px;color:#8aa0bd;margin-top:5px}
+  .prep-controls{display:flex;gap:8px;flex-wrap:wrap}
+  .prep-control{border:1px solid var(--border);background:#fff;border-radius:7px;height:36px;padding:0 13px;color:#475569;font-size:13px;font-weight:600;display:inline-flex;align-items:center}
+  .prep-groups{display:flex;flex-direction:column;gap:14px}
+  .prep-group{border:1px solid var(--border);border-left-width:3px;border-radius:8px;background:#fff;overflow:hidden}
+  .prep-group.critical{border-left-color:var(--red);border-color:var(--red-border);background:var(--red-bg)}
+  .prep-group.high{border-left-color:var(--red)}
+  .prep-group.watch{border-left-color:var(--amber)}
+  .prep-group.normal{border-left-color:var(--emerald)}
+  .prep-group summary{list-style:none;cursor:pointer}
+  .prep-group summary::-webkit-details-marker{display:none}
+  .prep-group-head{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:18px 20px;background:#fff}
+  .prep-group.critical .prep-group-head{background:var(--red-bg)}
+  .prep-group-title{display:flex;align-items:center;gap:12px;min-width:0}
+  .prep-chevron{color:#64748b;font-size:16px;font-weight:800}
+  .prep-group[open] .prep-chevron{transform:rotate(90deg)}
+  .prep-aircraft-id{font-family:var(--font-mono);font-size:19px;font-weight:900;color:var(--text-primary);letter-spacing:.04em}
+  .prep-aircraft-sub{display:block;font-size:13px;color:#9aa9bd;margin-top:3px}
+  .prep-group-meta{display:flex;align-items:center;justify-content:flex-end;gap:12px;color:#334155;font-size:13px;font-weight:700}
+  .prep-check{width:18px;height:18px;border:1px solid #d8e0ea;background:#fff;border-radius:4px;display:inline-grid;place-items:center;flex:0 0 18px}
+  .prep-check.checked{background:var(--indigo);border-color:var(--indigo);color:#fff}
+  .prep-check.partial{background:#fff;border-color:var(--indigo);color:var(--indigo)}
+  .prep-check.empty{background:#fff;color:transparent}
+  .sent-mode .prep-check.checked,.sent-mode .prep-check.partial{background:var(--emerald);border-color:var(--emerald);color:#fff}
+  .sent-mode .prep-check.empty{background:#f8fafc;color:transparent}
+  .prep-check.disabled{opacity:.55}
+  .prep-row{display:grid;grid-template-columns:auto minmax(170px,1.05fr) minmax(190px,1fr) auto auto;gap:12px;align-items:center;padding:14px 20px;border-top:1px solid var(--border-soft);background:#fff}
+  .prep-row.selected{background:#eef2ff}
+  .sent-mode .prep-row.selected{background:#ecfdf5}
+  .prep-rfo-id{font-family:var(--font-mono);font-size:14px;font-weight:900;color:var(--text-primary)}
+  .prep-rfo-sub{display:block;font-size:12px;color:#64748b;margin-top:3px}
+  .prep-risk-copy{font-size:13px;color:#94a3b8;text-align:right}
+  .prep-risk-copy.danger{color:var(--red)}
+  .prep-risk-copy.warn{color:var(--amber)}
+  .prep-state{display:inline-flex;align-items:center;border-radius:5px;border:1px solid #d8e0ea;background:#fff;padding:5px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+  .prep-state.blocked{border-color:var(--red);color:var(--red)}
+  .prep-state.waiting{border-color:var(--amber);color:var(--amber)}
+  .prep-state.progress{border-color:var(--blue);color:var(--blue)}
+  .prep-state.done{border-color:var(--emerald);color:var(--emerald)}
+  .rec-tag{font-size:11px;text-transform:uppercase;font-weight:900;letter-spacing:.04em;color:var(--indigo)}
+  .sent-mode .rec-tag{color:var(--emerald)}
+  .prep-preview{position:sticky;top:0;min-height:calc(100vh - 76px);border-left:1px solid var(--border);background:#fff;padding:26px 24px;display:flex;flex-direction:column;gap:16px}
+  .prep-preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .prep-preview-head h2{font-size:18px;font-weight:800;color:var(--text-primary)}
+  .prep-preview-head .sub{font-size:12px;color:#8aa0bd;margin-top:4px}
+  .prep-preview .badge{background:var(--indigo);color:#fff;border-radius:5px;padding:6px 10px;font-size:12px;font-weight:800}
+  .sent-mode .prep-preview .badge{background:var(--emerald)}
+  .agenda-estimate{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-radius:8px;background:#f8fafc;padding:15px 16px}
+  .agenda-estimate .label{font-size:11px;font-weight:800;color:#9aa9bd;text-transform:uppercase;letter-spacing:.04em}
+  .agenda-estimate .value{font-size:20px;font-weight:900;color:var(--text-primary);margin-top:5px}
+  .agenda-estimate .hint{font-size:12px;color:#8aa0bd;margin-top:3px}
+  .agenda-group-title{font-size:12px;font-weight:900;color:#334155;text-transform:uppercase;letter-spacing:.03em;margin:12px 0 8px}
+  .agenda-card{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--border);border-radius:8px;background:#fff;padding:12px 12px;margin-bottom:8px}
+  .agenda-index{width:24px;height:24px;border-radius:999px;background:var(--indigo);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:900}
+  .sent-mode .agenda-index{background:var(--emerald)}
+  .agenda-drag{color:#94a3b8;font-size:16px;letter-spacing:-.08em}
+  .sent-mode .agenda-drag{display:none}
+  .agenda-card .meta{display:block;font-family:var(--font-mono);font-size:12px;color:#9aa9bd}
+  .agenda-card .title{display:block;font-size:13px;font-weight:900;color:var(--text-primary);margin-top:3px}
+  .agenda-card .copy{display:block;font-size:12px;color:#475569;margin-top:4px;line-height:1.3}
+  .commit-bar{margin-top:auto;border-top:1px solid var(--border);padding-top:16px;display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center}
+  .commit-bar .saved{font-size:13px;color:#8aa0bd}
+  .commit-bar .discard{border:0;background:transparent;color:#475569;font-size:13px;font-weight:700}
+  .commit-bar .send{border:0;border-radius:7px;background:var(--indigo);color:#fff;padding:11px 18px;font-size:13px;font-weight:800;text-decoration:none;text-align:center}
+  .commit-bar .send[aria-disabled='true']{background:#94a3b8;cursor:default}
+  .readonly-note{display:flex;align-items:center;gap:9px;border:1px solid var(--emerald-border);background:#fff;color:#166534;border-radius:8px;padding:12px 14px;font-size:13px}
+  .sent-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .sent-actions .outline,.sent-actions .primary{border-radius:7px;padding:10px 13px;font-size:13px;font-weight:800;text-decoration:none}
+  .sent-actions .outline{border:1px solid var(--emerald-border);background:#fff;color:#047857}
+  .sent-actions .primary{border:1px solid var(--emerald);background:var(--emerald);color:#fff}
+  .sent-timeline{border-top:1px solid var(--border);padding-top:14px;margin-top:4px}
+  .timeline-step{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-bottom:12px;color:#64748b;font-size:13px}
+  .timeline-dot{width:9px;height:9px;border-radius:50%;margin-top:5px;background:var(--emerald)}
+  .timeline-step.future .timeline-dot{background:#cbd5e1}
+  .timeline-step.future{color:#94a3b8}
+  .prep-console-dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);display:inline-block;margin-left:6px;vertical-align:middle}
+  @media(max-width:1000px){
+    .ac-control-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .ac-cockpit-top{grid-template-columns:1fr}
+    .ac-overview-grid{grid-template-columns:1fr}
+    .monitor-page-head,.fleet-head{align-items:flex-start;flex-direction:column}
+    .delta-row,.fleet-grid{grid-template-columns:1fr}
+    .ac-problem-rfo-row,.ac-selected-rfo-row{grid-template-columns:1fr}
+    .ac-rfo-row{display:flex;flex-direction:column;align-items:stretch}
+    .ac-detail-grid{grid-template-columns:1fr}
+    .ac-detail-drawer{width:100%}
+    .prep-banner,.sent-banner{align-items:flex-start;flex-direction:column}
+    .prep-workspace{grid-template-columns:1fr}
+    .prep-preview{position:relative;min-height:auto;border-left:0;border-top:1px solid var(--border)}
+    .prep-group-head{grid-template-columns:1fr}
+    .prep-group-meta{justify-content:flex-start}
+    .prep-row{grid-template-columns:1fr;align-items:start}
+    .prep-risk-copy{text-align:left}
+    .commit-bar{grid-template-columns:1fr}
+    .ac-action{min-height:44px}
+    .ac-filter-primary,.ac-advanced-grid{grid-template-columns:1fr}
+    .ac-filter-submit,.ac-filter-toggle,.ac-filter-link{width:100%}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p-4 lg:p-5 h-full overflow-y-auto bg-surf-50">
+  {% if error_title %}
+  <div class="card p-8 text-center max-w-xl">
+    <div class="text-surf-500 text-lg mb-2">{{ error_title }}</div>
+    <div class="text-sm text-surf-400 mb-4">{{ error_message }}</div>
+    <a href="/control/aircraft" class="btn-outline">Aircraft Control</a>
+  </div>
+  {% else %}
+
+  {% if rfo_options is defined and rfo_options %}
+  <div id="rfo-combo" class="sr-only" aria-hidden="true">
+    {% for opt in rfo_options %}
+    <a href="/rfo/{{ opt.id }}" data-compat-route="true">{{ opt.display_rfo_no }} {{ opt.ac_reg or '' }}{% if opt.is_selected_historical %} Historical selection{% endif %}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% set expanded_card = request.query_params.get('expand_card') if request is defined else '' %}
+  {% set requested_mode = request.query_params.get('mode') if request is defined else '' %}
+  {% set board_mode = requested_mode if requested_mode in ['prep', 'prep_sent'] else 'monitor' %}
+  {% set expanded_aircraft_id = request.query_params.get('aircraft_id') if request is defined else '' %}
+  {% set expanded_rfo_id = request.query_params.get('rfo_id') if request is defined else '' %}
+  {% set expanded_panel = 'aircraft' if expanded_aircraft_id else ('rfo' if expanded_rfo_id else '') %}
+  {% macro mock_rfo_detail(card, rfo_no, aircraft_line, status, risk_badge, metric, summary, action) -%}
+  {% if expanded_card == card and expanded_panel == 'rfo' %}
+  <aside id="rfo-workbench-drawer" data-active-rfo-id="{{ rfo_no }}" data-selected-ac-reg="{{ card }}" data-detail-drawer="true" class="ac-detail-drawer p-4">
+    <section data-detail-section="header" class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3">
+      <div>
+        <div class="text-xs font-semibold text-surf-500 uppercase">RFO Detail</div>
+        <h2 class="text-lg font-semibold text-navy-900"><span class="aircraft-reg">{{ card }}</span> &middot; <span class="rfo-id">{{ rfo_no }}</span></h2>
+        <div class="text-sm text-surf-500">{{ aircraft_line }}</div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <span class="ac-chip ac-chip-yellow" data-workflow-status="{{ status }}">{{ status }}</span>
+        <span class="ac-chip ac-chip-red">{{ risk_badge }}</span>
+      </div>
+    </section>
+    <section data-detail-section="quick-actions" class="ac-quick-action-row mt-3" aria-label="RFO read-only action summary">
+      <span class="ac-action ac-action-static" aria-disabled="true" data-disabled-reason="Static sample drawer">Resolve Issue</span>
+      <span class="ac-action ac-action-static" aria-disabled="true" data-disabled-reason="Static sample drawer">Assign Tech</span>
+      <span class="ac-action ac-action-static" aria-disabled="true" data-disabled-reason="Static sample drawer">Add Action</span>
+    </section>
+    <section data-detail-section="summary-strip" class="mt-4">
+      <h3 class="text-sm font-semibold text-navy-900 mb-2">Summary</h3>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+        <div class="ac-metric"><span class="ac-field-label">AC Reg</span><strong class="aircraft-reg">{{ card }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">RFO No</span><strong class="rfo-id">{{ rfo_no }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Primary risk</span><strong>{{ risk_badge }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">MH / OT</span><strong>{{ metric }}</strong></div>
+      </div>
+    </section>
+    <section data-detail-section="visuals" class="grid lg:grid-cols-2 gap-3 mt-4">
+      <div class="ac-visual-band">
+        <div class="text-sm font-semibold text-navy-900 mb-2">Situation</div>
+        <div class="text-sm text-surf-500">{{ summary }}</div>
+      </div>
+      <div class="ac-visual-band">
+        <div class="text-sm font-semibold text-navy-900 mb-2">Next action</div>
+        <div class="text-sm font-bold text-navy-900">{{ action }}</div>
+      </div>
+    </section>
+  </aside>
+  {% endif %}
+  {%- endmacro %}
+  {% macro mock_aircraft_detail(card, aircraft_line, status_label, status_class, rfo_count, mh_metric, ot_metric, blocked_pct, waiting_pct, progress_pct, done_pct, risk_summary, action_summary, focus_title, focus_copy) -%}
+  {% if expanded_card == card and expanded_panel == 'aircraft' %}
+  <section id="selected-aircraft-panel" class="ac-selected-aircraft" data-aircraft-cockpit-panel="true" data-selected-aircraft-panel="true" data-aircraft-detail="true" data-selected-ac-reg="{{ card }}">
+    <div class="flex flex-col gap-3">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-surf-500 uppercase">Aircraft Detail</div>
+          <h2 class="aircraft-reg font-mono text-xl font-bold text-navy-900">{{ card }}</h2>
+          <div class="text-sm text-surf-500">{{ aircraft_line }}</div>
+        </div>
+        <div class="flex flex-col items-end gap-2">
+          <span class="status-pill {{ status_class }}"><span class="dot"></span>{{ status_label }}</span>
+          <span class="ac-chip">{{ rfo_count }} RFOs</span>
+        </div>
+      </div>
+      <div class="aircraft-detail-summary text-xs">
+        <div class="ac-metric"><span class="ac-field-label">RFO scope</span><strong>{{ rfo_count }} active</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">MH / plan</span><strong>{{ mh_metric }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">OT exposure</span><strong>{{ ot_metric }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Primary risk</span><strong>{{ risk_summary }}</strong></div>
+      </div>
+      <div class="aircraft-detail-panels">
+        <section class="ac-visual-band">
+          <div class="flex justify-between items-center mb-2">
+            <div class="text-sm font-semibold text-navy-900">RFO status distribution</div>
+            <div class="text-xs text-surf-500">{{ rfo_count }} RFOs</div>
+          </div>
+          <div class="ac-status-bar status-distribution distribution-bar" role="progressbar" aria-label="RFO status distribution" data-status-distribution-bar="true">
+            <div style="width:{{ blocked_pct }}%;background:var(--red)"></div>
+            <div style="width:{{ waiting_pct }}%;background:var(--amber)"></div>
+            <div style="width:{{ progress_pct }}%;background:var(--blue)"></div>
+            <div style="width:{{ done_pct }}%;background:var(--emerald)"></div>
+          </div>
+        </section>
+        <section class="ac-visual-band">
+          <div class="text-xs font-semibold text-surf-500 uppercase">Next action summary</div>
+          <div class="text-sm font-bold text-navy-900 mt-1">{{ action_summary }}</div>
+        </section>
+        <div class="aircraft-detail-focus" data-aircraft-rfo-list="true">
+          <div class="ac-field-label">Top RFO focus</div>
+          <div class="rfo-id font-mono font-bold text-navy-900 mt-1">{{ focus_title }}</div>
+          <div class="text-sm text-surf-500 mt-1">{{ focus_copy }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+  {%- endmacro %}
+
+  <div class="aircraft-monitor-page">
+    <div class="monitor-shell">
+      <div class="contract-shadow" data-view-mode="Overview" data-control-tower-summary="true">
+        Aircraft Overview Aircraft Priority Aircraft at Risk Open RFO Blocked RFO Action Required Aircraft OT Month Close Blockers Risk reasons Waiting Material issue Pending transfer Due soon No update &gt; 72h OT threshold risk Manpower conflict Needs check Problem RFOs
+        +5 risks Accept or reject transfer Pending transfer On Track
+        <span data-workflow-status="Not Started">Not Started</span>
+        <span data-workflow-status="In Progress">In Progress</span>
+        <span data-workflow-status="Waiting">Waiting</span>
+        <span data-workflow-status="Completed">Completed</span>
+        <span data-workflow-status="Transfer Pending">Transfer Pending</span>
+        <span data-route-filter-contract="true">Aircraft scope Workshop Risk-first / sort Due window Advanced filters Parent shop Current shop Issue category Transfer status Deadline risk Owner Update status</span>
+        {% for aircraft in board.aircraft %}
+        {% for rfo in aircraft.overview_rfos %}
+        <a href="/control/aircraft?rfo_id={{ rfo.work_package_id }}"
+           class="ac-problem-rfo-row {% if rfo.risk_level_key == 'high' %}ac-rfo-high-risk{% elif rfo.risk_level_key == 'medium' %}ac-rfo-medium-risk{% endif %} {% if rfo.is_quiet %}ac-rfo-quiet{% endif %}"
+           data-rfo-row="{{ rfo.rfo_no }}"
+           data-rfo-id="{{ rfo.work_package_id }}"
+           data-rfo-risk-level="{{ rfo.risk_level_key }}">
+          {{ rfo.rfo_no }} {{ rfo.monument }} {{ rfo.workflow_status_label }} {% if rfo.issue_category %}Issue {{ rfo.issue_category }}{% endif %} Primary risk {{ rfo.primary_risk_reason }} {% if rfo.risk_more_count %}+{{ rfo.risk_more_count }} risks{% endif %} Due / freshness {{ rfo.due_freshness_label }} Next action {{ rfo.next_action }}
+        </a>
+        {% endfor %}
+        {% endfor %}
+        <span class="ac-problem-rfo-row" data-rfo-row="status-contract" data-rfo-risk-level="normal" data-contract-sample="true" data-disabled-reason="Contract sample only">Not Started In Progress Waiting Completed Transfer Pending</span>
+        <span class="ac-problem-rfo-row ac-rfo-high-risk" data-rfo-row="RFO-A3-H1" data-rfo-risk-level="high" data-contract-sample="true" data-disabled-reason="Contract sample only">RFO-A3-H1 Galley Transfer Pending Primary risk Material issue Due / freshness No update &gt; 72h Next action Accept or reject transfer +5 risks</span>
+        <span class="ac-problem-rfo-row ac-rfo-quiet" data-rfo-row="RFO-A3-N1" data-rfo-risk-level="normal" data-contract-sample="true" data-disabled-reason="Contract sample only">RFO-A3-N1 Crew Rest</span>
+      </div>
+
+      <header class="monitor-page-head">
+        <div>
+          <div class="monitor-eyebrow">Aircraft Control</div>
+          <h1 class="monitor-title">Aircraft Board</h1>
+          <div class="monitor-meta">
+            <span>Wed, 27 May 2026</span>
+            {% if board_mode == 'prep' %}
+            <span style="color:var(--indigo);font-weight:700">Building agenda for next meeting · Wed 27 May</span>
+            <span>Draft autosaved 2 min ago</span>
+            {% elif board_mode == 'prep_sent' %}
+            <span style="color:var(--emerald);font-weight:700">Agenda sent for next meeting · Wed 27 May</span>
+            <span>Sent to Console 09:24</span>
+            {% else %}
+            <span>Last refresh 2 min ago</span>
+            <span>Next meeting Wed 27 May</span>
+            {% endif %}
+          </div>
+        </div>
+        <nav class="mode-switch" aria-label="Aircraft Board mode">
+          <a class="opt {% if board_mode == 'monitor' %}active{% endif %}" href="/control/aircraft" aria-current="{% if board_mode == 'monitor' %}page{% else %}false{% endif %}">Monitor</a>
+          <a class="opt {% if board_mode in ['prep', 'prep_sent'] %}active{% endif %}" href="/control/aircraft?mode=prep" aria-current="{% if board_mode in ['prep', 'prep_sent'] %}page{% else %}false{% endif %}">Prep agenda</a>
+        </nav>
+      </header>
+
+      {% if board_mode == 'prep' %}
+      <section class="prep-mode" aria-label="Prep agenda mode">
+        <div class="prep-banner">
+          <div class="lhs">
+            <div class="icon">✓</div>
+            <div class="text">
+              <div class="head">5 RFOs auto-selected based on risk signals</div>
+              <div class="sub">Includes all Critical and High aircraft RFOs, active blockers, and items with no update &gt;72h. Adjust below.</div>
+            </div>
+          </div>
+          <div class="rhs">
+            <span class="meta-pill"><b>5</b> in agenda</span>
+            <span class="meta-pill">~<b>50 min</b> est.</span>
+          </div>
+        </div>
+
+        <div class="prep-workspace">
+          <div class="prep-main">
+            <div class="prep-list-head">
+              <div class="prep-list-title">
+                <h2>Select RFOs for agenda</h2>
+                <div class="sub">4 aircraft · 20 RFOs total · 5 selected</div>
+              </div>
+              <div class="prep-controls">
+                <span class="prep-control" aria-disabled="true" data-disabled-reason="Agenda preview is read-only">Filter</span>
+                <span class="prep-control" aria-disabled="true" data-disabled-reason="Agenda preview is read-only">Sort: risk-first</span>
+              </div>
+            </div>
+
+            <div class="prep-groups">
+              <details class="prep-group critical" open>
+                <summary class="prep-group-head">
+                  <span class="prep-group-title"><span class="prep-check partial">−</span><span class="prep-chevron">›</span><span><span class="prep-aircraft-id">9V-A3X</span><span class="prep-aircraft-sub">B777-300ER · SQ</span></span></span>
+                  <span></span>
+                  <span class="prep-group-meta"><span class="status-pill critical"><span class="dot"></span>Critical</span><span>2 of 5 selected</span></span>
+                </summary>
+                <div class="prep-row selected">
+                  <span class="prep-check checked">✓</span><span><span class="prep-rfo-id">RFO-A3X-G1</span><span class="prep-rfo-sub">Galley · B2SM</span></span><span class="prep-risk-copy danger">Material issue · no technician · no update 5d</span><span class="prep-state blocked">Blocked</span><span class="rec-tag">REC</span>
+                </div>
+                <div class="prep-row selected">
+                  <span class="prep-check checked">✓</span><span><span class="prep-rfo-id">RFO-A3X-M2</span><span class="prep-rfo-sub">Lavatory · B2CB</span></span><span class="prep-risk-copy danger">Overdue 2d · waiting material</span><span class="prep-state waiting">Waiting</span><span class="rec-tag">REC</span>
+                </div>
+                <div class="prep-row">
+                  <span class="prep-check empty"></span><span><span class="prep-rfo-id">RFO-A3X-S1</span><span class="prep-rfo-sub">Seat Track · B2EL</span></span><span class="prep-risk-copy">On plan · 55% complete</span><span class="prep-state progress">In progress</span><span></span>
+                </div>
+              </details>
+
+              <details class="prep-group high" open>
+                <summary class="prep-group-head">
+                  <span class="prep-group-title"><span class="prep-check partial">−</span><span class="prep-chevron">›</span><span><span class="prep-aircraft-id">9V-A3H</span><span class="prep-aircraft-sub">B777-300ER · SQ</span></span></span>
+                  <span></span>
+                  <span class="prep-group-meta"><span class="status-pill high"><span class="dot"></span>High</span><span>2 of 4 selected</span></span>
+                </summary>
+                <div class="prep-row selected">
+                  <span class="prep-check checked">✓</span><span><span class="prep-rfo-id">RFO-A3H-H1</span><span class="prep-rfo-sub">Galley · B2SM</span></span><span class="prep-risk-copy danger">Material issue · transfer pending · no update 4d</span><span class="prep-state blocked">Blocked</span><span class="rec-tag">REC</span>
+                </div>
+                <div class="prep-row selected">
+                  <span class="prep-check checked">✓</span><span><span class="prep-rfo-id">RFO-A3H-C1</span><span class="prep-rfo-sub">IFE Rack · B2EL</span></span><span class="prep-risk-copy">Revised date · transfer pending</span><span class="prep-state waiting">Waiting</span><span class="rec-tag">REC</span>
+                </div>
+                <div class="prep-row">
+                  <span class="prep-check empty"></span><span><span class="prep-rfo-id">RFO-A3H-H4</span><span class="prep-rfo-sub">Cargo Door · B2SM</span></span><span class="prep-risk-copy">On plan · 60% complete</span><span class="prep-state progress">In progress</span><span></span>
+                </div>
+              </details>
+
+              <details class="prep-group watch" open>
+                <summary class="prep-group-head">
+                  <span class="prep-group-title"><span class="prep-check partial">−</span><span class="prep-chevron">›</span><span><span class="prep-aircraft-id">9V-A3M</span><span class="prep-aircraft-sub">A350-900 · TR</span></span></span>
+                  <span></span>
+                  <span class="prep-group-meta"><span class="status-pill watch"><span class="dot"></span>Watch</span><span>1 of 5 selected</span></span>
+                </summary>
+                <div class="prep-row selected">
+                  <span class="prep-check checked">✓</span><span><span class="prep-rfo-id">RFO-A3M-C2</span><span class="prep-rfo-sub">Cargo Lining · B2CB</span></span><span class="prep-risk-copy warn">OT threshold · due 4d</span><span class="prep-state progress">In progress</span><span class="rec-tag">REC</span>
+                </div>
+                <div class="prep-row">
+                  <span class="prep-check empty"></span><span><span class="prep-rfo-id">RFO-A3M-M1</span><span class="prep-rfo-sub">Seat Track · B2CB</span></span><span class="prep-risk-copy">Needs check · paper works</span><span class="prep-state waiting">Waiting</span><span></span>
+                </div>
+                <div class="prep-row">
+                  <span class="prep-check empty"></span><span><span class="prep-rfo-id">RFO-A3M-M5</span><span class="prep-rfo-sub">Bulkhead · B2SM</span></span><span class="prep-risk-copy">Just completed</span><span class="prep-state done">Completed</span><span></span>
+                </div>
+              </details>
+
+              <details class="prep-group normal">
+                <summary class="prep-group-head">
+                  <span class="prep-group-title"><span class="prep-check empty"></span><span class="prep-chevron">›</span><span><span class="prep-aircraft-id">9V-A3N</span><span class="prep-aircraft-sub">B787-10 · 3RD</span></span></span>
+                  <span></span>
+                  <span class="prep-group-meta"><span class="status-pill normal"><span class="dot"></span>Normal</span><span>0 of 6 selected</span></span>
+                </summary>
+                <div class="prep-row">
+                  <span class="prep-check empty"></span><span><span class="prep-rfo-id">RFO-A3N-N1 — N6</span><span class="prep-rfo-sub">6 RFOs · all on track</span></span><span class="prep-risk-copy">No blockers, no risk signals</span><span class="prep-state progress">3 in progress · 3 done</span><span></span>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <aside class="prep-preview" aria-label="Upcoming agenda preview">
+            <div class="prep-preview-head">
+              <div><h2>Upcoming agenda</h2><div class="sub">Wed 27 May · drag to reorder</div></div>
+              <span class="badge">5 RFOs</span>
+            </div>
+            <div class="agenda-estimate">
+              <div><div class="label">Est. time</div><div class="value">50 <span style="font-size:12px;font-weight:600">min</span></div><div class="hint">~10 min / RFO avg</div></div>
+              <div><div class="label">Aircraft</div><div class="value">3 <span style="font-size:12px;font-weight:600">/ 4</span></div><div class="hint">9V-A3N excluded</div></div>
+            </div>
+            <div>
+              <div class="agenda-group-title">9V-A3X · 2 RFOs · Critical</div>
+              <div class="agenda-card"><span class="agenda-index">1</span><span><span class="meta">9V-A3X · Galley</span><span class="title">RFO-A3X-G1</span><span class="copy">Material issue · no technician · no update 5 days</span></span><span class="agenda-drag">⋮⋮</span></div>
+              <div class="agenda-card"><span class="agenda-index">2</span><span><span class="meta">9V-A3X · Lavatory</span><span class="title">RFO-A3X-M2</span><span class="copy">Overdue 2 days · waiting material</span></span><span class="agenda-drag">⋮⋮</span></div>
+              <div class="agenda-group-title">9V-A3H · 2 RFOs · High</div>
+              <div class="agenda-card"><span class="agenda-index">3</span><span><span class="meta">9V-A3H · Galley</span><span class="title">RFO-A3H-H1</span><span class="copy">Material issue · transfer pending</span></span><span class="agenda-drag">⋮⋮</span></div>
+              <div class="agenda-card"><span class="agenda-index">4</span><span><span class="meta">9V-A3H · IFE Rack</span><span class="title">RFO-A3H-C1</span><span class="copy">Revised date · transfer pending</span></span><span class="agenda-drag">⋮⋮</span></div>
+              <div class="agenda-group-title">9V-A3M · 1 RFO · Watch</div>
+              <div class="agenda-card"><span class="agenda-index">5</span><span><span class="meta">9V-A3M · Cargo Lining</span><span class="title">RFO-A3M-C2</span><span class="copy">OT threshold · due in 4 days</span></span><span class="agenda-drag">⋮⋮</span></div>
+            </div>
+            <div class="commit-bar"><span class="saved">Preview <b>read-only</b></span><span class="discard" aria-disabled="true" data-disabled-reason="Agenda preview is read-only">Discard</span><span class="send" aria-disabled="true" data-disabled-reason="Agenda preview is read-only">Send to Console</span></div>
+          </aside>
+        </div>
+      </section>
+      {% elif board_mode == 'prep_sent' %}
+      <section class="prep-mode sent-mode" aria-label="Prep sent mode">
+        <div class="sent-banner">
+          <div class="lhs">
+            <div class="icon">✓</div>
+            <div class="text">
+              <div class="head">Agenda sent to Meeting Console</div>
+              <div class="sub">5 RFOs · ~50 min estimated · sent by Test Admin at 09:24 on Wed 27 May</div>
+            </div>
+          </div>
+          <div class="sent-actions">
+            <a class="outline" href="/control/aircraft?mode=prep">Edit agenda</a>
+            <a class="primary" href="/control/meeting">View in Meeting Console →</a>
+          </div>
+        </div>
+
+        <div class="prep-workspace">
+          <div class="prep-main">
+            <div class="readonly-note">🔒 <span>Agenda is read-only. Click <b>Edit agenda</b> above to make changes before the meeting starts.</span></div>
+            <div class="prep-list-head" style="margin-top:18px">
+              <div class="prep-list-title">
+                <h2>Selected RFOs for agenda</h2>
+                <div class="sub">5 locked RFOs · Critical and High included · Normal excluded</div>
+              </div>
+            </div>
+
+            <div class="prep-groups">
+              <details class="prep-group critical" open>
+                <summary class="prep-group-head">
+                  <span class="prep-group-title"><span class="prep-check partial disabled">✓</span><span class="prep-chevron">›</span><span><span class="prep-aircraft-id">9V-A3X</span><span class="prep-aircraft-sub">B777-300ER · SQ</span></span></span>
+                  <span></span>
+                  <span class="prep-group-meta"><span class="status-pill critical"><span class="dot"></span>Critical</span><span>2 of 5 sent</span></span>
+                </summary>
+                <div class="prep-row selected"><span class="prep-check checked disabled">✓</span><span><span class="prep-rfo-id">RFO-A3X-G1</span><span class="prep-rfo-sub">Galley · B2SM</span></span><span class="prep-risk-copy danger">Material issue · no technician · no update 5d</span><span class="prep-state blocked">Blocked</span><span class="rec-tag">LOCKED</span></div>
+                <div class="prep-row selected"><span class="prep-check checked disabled">✓</span><span><span class="prep-rfo-id">RFO-A3X-M2</span><span class="prep-rfo-sub">Lavatory · B2CB</span></span><span class="prep-risk-copy danger">Overdue 2d · waiting material</span><span class="prep-state waiting">Waiting</span><span class="rec-tag">LOCKED</span></div>
+                <div class="prep-row"><span class="prep-check empty disabled"></span><span><span class="prep-rfo-id">RFO-A3X-S1</span><span class="prep-rfo-sub">Seat Track · B2EL</span></span><span class="prep-risk-copy">On plan · 55% complete</span><span class="prep-state progress">In progress</span><span></span></div>
+              </details>
+              <details class="prep-group high" open>
+                <summary class="prep-group-head">
+                  <span class="prep-group-title"><span class="prep-check partial disabled">✓</span><span class="prep-chevron">›</span><span><span class="prep-aircraft-id">9V-A3H</span><span class="prep-aircraft-sub">B777-300ER · SQ</span></span></span>
+                  <span></span>
+                  <span class="prep-group-meta"><span class="status-pill high"><span class="dot"></span>High</span><span>2 of 4 sent</span></span>
+                </summary>
+                <div class="prep-row selected"><span class="prep-check checked disabled">✓</span><span><span class="prep-rfo-id">RFO-A3H-H1</span><span class="prep-rfo-sub">Galley · B2SM</span></span><span class="prep-risk-copy danger">Material issue · transfer pending · no update 4d</span><span class="prep-state blocked">Blocked</span><span class="rec-tag">LOCKED</span></div>
+                <div class="prep-row selected"><span class="prep-check checked disabled">✓</span><span><span class="prep-rfo-id">RFO-A3H-C1</span><span class="prep-rfo-sub">IFE Rack · B2EL</span></span><span class="prep-risk-copy">Revised date · transfer pending</span><span class="prep-state waiting">Waiting</span><span class="rec-tag">LOCKED</span></div>
+                <div class="prep-row"><span class="prep-check empty disabled"></span><span><span class="prep-rfo-id">RFO-A3H-H4</span><span class="prep-rfo-sub">Cargo Door · B2SM</span></span><span class="prep-risk-copy">On plan · 60% complete</span><span class="prep-state progress">In progress</span><span></span></div>
+              </details>
+              <details class="prep-group watch" open>
+                <summary class="prep-group-head">
+                  <span class="prep-group-title"><span class="prep-check partial disabled">✓</span><span class="prep-chevron">›</span><span><span class="prep-aircraft-id">9V-A3M</span><span class="prep-aircraft-sub">A350-900 · TR</span></span></span>
+                  <span></span>
+                  <span class="prep-group-meta"><span class="status-pill watch"><span class="dot"></span>Watch</span><span>1 of 5 sent</span></span>
+                </summary>
+                <div class="prep-row selected"><span class="prep-check checked disabled">✓</span><span><span class="prep-rfo-id">RFO-A3M-C2</span><span class="prep-rfo-sub">Cargo Lining · B2CB</span></span><span class="prep-risk-copy warn">OT threshold · due 4d</span><span class="prep-state progress">In progress</span><span class="rec-tag">LOCKED</span></div>
+                <div class="prep-row"><span class="prep-check empty disabled"></span><span><span class="prep-rfo-id">RFO-A3M-M1</span><span class="prep-rfo-sub">Seat Track · B2CB</span></span><span class="prep-risk-copy">Needs check · paper works</span><span class="prep-state waiting">Waiting</span><span></span></div>
+                <div class="prep-row"><span class="prep-check empty disabled"></span><span><span class="prep-rfo-id">RFO-A3M-M5</span><span class="prep-rfo-sub">Bulkhead · B2SM</span></span><span class="prep-risk-copy">Just completed</span><span class="prep-state done">Completed</span><span></span></div>
+              </details>
+              <details class="prep-group normal">
+                <summary class="prep-group-head">
+                  <span class="prep-group-title"><span class="prep-check empty disabled"></span><span class="prep-chevron">›</span><span><span class="prep-aircraft-id">9V-A3N</span><span class="prep-aircraft-sub">B787-10 · 3RD</span></span></span>
+                  <span></span>
+                  <span class="prep-group-meta"><span class="status-pill normal"><span class="dot"></span>Normal</span><span>0 of 6 sent</span></span>
+                </summary>
+                <div class="prep-row"><span class="prep-check empty disabled"></span><span><span class="prep-rfo-id">RFO-A3N-N1 — N6</span><span class="prep-rfo-sub">6 RFOs · all on track</span></span><span class="prep-risk-copy">No blockers, no risk signals</span><span class="prep-state progress">3 in progress · 3 done</span><span></span></div>
+              </details>
+            </div>
+          </div>
+
+          <aside class="prep-preview" aria-label="Sent agenda preview">
+            <div class="prep-preview-head">
+              <div><h2>Sent agenda</h2><div class="sub">Read-only · Meeting Console received</div></div>
+              <span class="badge">5 RFOs</span>
+            </div>
+            <div class="agenda-estimate">
+              <div><div class="label">Est. time</div><div class="value">50 <span style="font-size:12px;font-weight:600">min</span></div><div class="hint">~10 min / RFO avg</div></div>
+              <div><div class="label">Aircraft</div><div class="value">3 <span style="font-size:12px;font-weight:600">/ 4</span></div><div class="hint">9V-A3N excluded</div></div>
+            </div>
+            <div>
+              <div class="agenda-group-title">9V-A3X · 2 RFOs · Critical</div>
+              <div class="agenda-card"><span class="agenda-index">1</span><span><span class="meta">9V-A3X · Galley</span><span class="title">RFO-A3X-G1</span><span class="copy">Material issue · no technician · no update 5 days</span></span><span class="agenda-drag">⋮⋮</span></div>
+              <div class="agenda-card"><span class="agenda-index">2</span><span><span class="meta">9V-A3X · Lavatory</span><span class="title">RFO-A3X-M2</span><span class="copy">Overdue 2 days · waiting material</span></span><span class="agenda-drag">⋮⋮</span></div>
+              <div class="agenda-group-title">9V-A3H · 2 RFOs · High</div>
+              <div class="agenda-card"><span class="agenda-index">3</span><span><span class="meta">9V-A3H · Galley</span><span class="title">RFO-A3H-H1</span><span class="copy">Material issue · transfer pending</span></span><span class="agenda-drag">⋮⋮</span></div>
+              <div class="agenda-card"><span class="agenda-index">4</span><span><span class="meta">9V-A3H · IFE Rack</span><span class="title">RFO-A3H-C1</span><span class="copy">Revised date · transfer pending</span></span><span class="agenda-drag">⋮⋮</span></div>
+              <div class="agenda-group-title">9V-A3M · 1 RFO · Watch</div>
+              <div class="agenda-card"><span class="agenda-index">5</span><span><span class="meta">9V-A3M · Cargo Lining</span><span class="title">RFO-A3M-C2</span><span class="copy">OT threshold · due in 4 days</span></span><span class="agenda-drag">⋮⋮</span></div>
+            </div>
+            <div class="sent-timeline">
+              <div class="timeline-step"><span class="timeline-dot"></span><span><b>Prep started</b><br>Wed 27 May · 09:12</span></div>
+              <div class="timeline-step"><span class="timeline-dot"></span><span><b>Sent to Console</b><br>Wed 27 May · 09:24</span></div>
+              <div class="timeline-step future"><span class="timeline-dot"></span><span><b>Meeting starts</b><br>Wed 27 May · 14:00</span></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+	      {% else %}
+	      {% set active_filters = board.filters or {} %}
+	      <form class="ac-filter-shell ac-route-filter" id="aircraft-filter-form" method="get" action="/control/aircraft" data-aircraft-route-filter-form="true" aria-label="Aircraft Board route filters">
+	        <div id="aircraft-primary-filters" class="ac-filter-primary" data-primary-filter-strip="true">
+	          <label class="ac-filter-field">
+	            <span>Aircraft scope</span>
+	            <input name="aircraft_registration" value="{{ active_filters.aircraft_registration or '' }}" placeholder="All Aircraft">
+	          </label>
+	          <label class="ac-filter-field">
+	            <span>Workshop</span>
+	            <select name="workshop_id">
+	              <option value="">All workshops</option>
+	              {% for shop in board.filter_options.workshops %}
+	              <option value="{{ shop.id }}" {% if active_filters.workshop_id == shop.id %}selected{% endif %}>{{ shop.label }}</option>
+	              {% endfor %}
+	            </select>
+	          </label>
+	          <label class="ac-filter-field">
+	            <span>Risk-first / sort</span>
+	            <select name="sort">
+	              <option value="RISK_FIRST" {% if active_filters.sort == 'RISK_FIRST' or not active_filters.sort %}selected{% endif %}>Risk first</option>
+	              <option value="DUE_FIRST" {% if active_filters.sort == 'DUE_FIRST' %}selected{% endif %}>Due first</option>
+	              <option value="AC_REG" {% if active_filters.sort == 'AC_REG' %}selected{% endif %}>Aircraft reg</option>
+	            </select>
+	          </label>
+	          <label class="ac-filter-field">
+	            <span>Due window</span>
+	            <select name="due_window">
+	              <option value="">Any due window</option>
+	              <option value="OVERDUE" {% if active_filters.due_window == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+	              <option value="DUE_3" {% if active_filters.due_window == 'DUE_3' %}selected{% endif %}>Due in 3 days</option>
+	              <option value="DUE_7" {% if active_filters.due_window == 'DUE_7' %}selected{% endif %}>Due in 7 days</option>
+	            </select>
+	          </label>
+	          <button class="ac-filter-toggle" type="button" data-aircraft-advanced-filter-toggle onclick="var panel=document.getElementById('aircraft-advanced-filters'); if(panel){panel.open=!panel.open;}">Advanced filters</button>
+	          <button class="ac-filter-submit" type="submit">Apply</button>
+	          <a class="ac-filter-link" href="/control/aircraft">Reset</a>
+	        </div>
+	        <details id="aircraft-advanced-filters" class="ac-advanced mt-3" data-advanced-filters="true">
+	          <summary class="ac-advanced-summary">Advanced filters</summary>
+	          <div class="ac-advanced-grid">
+	            <label class="ac-filter-field">
+	              <span>Parent shop</span>
+	              <select name="parent_shop_id">
+	                <option value="">All parent shops</option>
+	                {% for shop in board.filter_options.parent_shops %}
+	                <option value="{{ shop.id }}" {% if active_filters.parent_shop_id == shop.id %}selected{% endif %}>{{ shop.label }}</option>
+	                {% endfor %}
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Current shop</span>
+	              <select name="current_shop_id">
+	                <option value="">All current shops</option>
+	                {% for shop in board.filter_options.workshops %}
+	                <option value="{{ shop.id }}" {% if active_filters.current_shop_id == shop.id %}selected{% endif %}>{{ shop.label }}</option>
+	                {% endfor %}
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Issue category</span>
+	              <select name="issue_category">
+	                <option value="">Any issue</option>
+	                <option value="MATERIAL" {% if active_filters.issue_category == 'MATERIAL' %}selected{% endif %}>Material</option>
+	                <option value="PAPER_WORKS" {% if active_filters.issue_category == 'PAPER_WORKS' %}selected{% endif %}>Paper Works</option>
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Transfer status</span>
+	              <select name="transfer_status">
+	                <option value="">Any transfer</option>
+	                <option value="PENDING" {% if active_filters.transfer_status == 'PENDING' %}selected{% endif %}>Pending transfer</option>
+	                <option value="NONE" {% if active_filters.transfer_status == 'NONE' %}selected{% endif %}>No pending transfer</option>
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Deadline risk</span>
+	              <select name="deadline_risk">
+	                <option value="">Any deadline</option>
+	                <option value="OVERDUE" {% if active_filters.deadline_risk == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+	                <option value="DUE_SOON" {% if active_filters.deadline_risk == 'DUE_SOON' %}selected{% endif %}>Due soon</option>
+	                <option value="ON_TRACK" {% if active_filters.deadline_risk == 'ON_TRACK' %}selected{% endif %}>On track</option>
+	                <option value="UNKNOWN" {% if active_filters.deadline_risk == 'UNKNOWN' %}selected{% endif %}>No deadline</option>
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Owner</span>
+	              <select name="owner_id">
+	                <option value="">Any owner</option>
+	                {% for user in board.filter_options.owners %}
+	                <option value="{{ user.id }}" {% if active_filters.owner_id == user.id %}selected{% endif %}>{{ user.label }}</option>
+	                {% endfor %}
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Update status</span>
+	              <select name="stale_status">
+	                <option value="">Any update status</option>
+	                <option value="FRESH" {% if active_filters.stale_status == 'FRESH' %}selected{% endif %}>Fresh</option>
+	                <option value="STALE" {% if active_filters.stale_status == 'STALE' or active_filters.stale_status == 'NO_UPDATE' %}selected{% endif %}>No update &gt; 72h</option>
+	                <option value="NO_CHECKIN" {% if active_filters.stale_status == 'NO_CHECKIN' %}selected{% endif %}>No check-in</option>
+	              </select>
+	            </label>
+	          </div>
+	        </details>
+	      </form>
+	      <section class="delta-strip" aria-label="Since Yesterday" data-control-tower-summary="true">
+        <div class="delta-head-row">
+          <div class="delta-head"><span class="blue-dot" aria-hidden="true"></span>Since Yesterday</div>
+          <div class="hypothesis-note">Tentative — to validate with admins</div>
+        </div>
+        <div class="delta-row">
+          <div class="delta-card critical">
+            <div class="label">New Critical</div>
+            <div class="num">1</div>
+            <div class="desc"><strong>9V-A3X</strong> escalated High → Critical</div>
+          </div>
+          <div class="delta-card warn">
+            <div class="label">New Blockers</div>
+            <div class="num">2</div>
+            <div class="desc">Material on RFO-A3X-G1, OT on RFO-A3M-C2</div>
+          </div>
+          <div class="delta-card good">
+            <div class="label">Resolved</div>
+            <div class="num">3</div>
+            <div class="desc">RFO-A3N-S1 completed, 2 transfers accepted</div>
+          </div>
+          <div class="delta-card neutral">
+            <div class="label">No Update &gt;72H</div>
+            <div class="num">2</div>
+            <div class="desc"><strong>RFO-A3X-G1</strong> 5 days, <strong>RFO-A3H-H1</strong> 4 days</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="aircraft-overview-grid" class="fleet-section" aria-label="Aircraft fleet" data-aircraft-overview-grid="true">
+        <div class="fleet-head">
+          <div class="fleet-title">
+            <h2>Aircraft fleet</h2>
+            <div class="sub">4 aircraft in scope · sorted by risk</div>
+          </div>
+          <div class="filter-strip" aria-label="Aircraft status filters" data-primary-filter-strip="true">
+            <button class="filter-pill active" type="button" data-aircraft-risk-filter="all" aria-pressed="true">All <span class="count">4</span></button>
+            <button class="filter-pill critical" type="button" data-aircraft-risk-filter="critical" aria-pressed="false">Critical <span class="count">1</span></button>
+            <button class="filter-pill" type="button" data-aircraft-risk-filter="high" aria-pressed="false">High <span class="count">1</span></button>
+            <button class="filter-pill" type="button" data-aircraft-risk-filter="watch" aria-pressed="false">Watch <span class="count">1</span></button>
+            <button class="filter-pill" type="button" data-aircraft-risk-filter="normal" aria-pressed="false">Normal <span class="count">1</span></button>
+          </div>
+        </div>
+
+        <div class="fleet-grid">
+          <article id="aircraft-card-9V-A3X" class="aircraft-card critical{% if expanded_card == '9V-A3X' %} expanded{% endif %}" data-aircraft-card="9V-A3X" data-aircraft-overview-card="true" data-risk-level="critical">
+            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h No update &gt; 72h Status mix MH / OT Top risk reasons Next action View Aircraft</div>
+            <div class="aircraft-card-head">
+              <div>
+                <div class="aircraft-id">9V-A3X</div>
+                <div class="aircraft-type">B777-300ER · SQ</div>
+              </div>
+              <div class="card-tags">
+                <span class="status-pill critical"><span class="dot"></span>Critical</span>
+                <span class="delta-tag red">escalated today</span>
+              </div>
+            </div>
+            <div class="rfo-status-block">
+              <div class="block-label-row"><span class="block-label">RFO Status</span><span class="rfo-count">5 RFOs</span></div>
+              <div class="status-mix" data-mini-status-distribution="true">
+                <span class="seg blocked" style="width:40%"></span>
+                <span class="seg waiting" style="width:40%"></span>
+                <span class="seg in-progress" style="width:20%"></span>
+              </div>
+              <div class="mix-legend">
+                <span class="item"><span class="sw blocked"></span>2 blocked</span>
+                <span class="item"><span class="sw waiting"></span>2 waiting</span>
+                <span class="item"><span class="sw in-progress"></span>1 in progress</span>
+              </div>
+            </div>
+            <div class="mh-section">
+              <div class="mh-row"><span class="mh-label">Man-hours</span><span class="mh-value">94 <span class="planned">/ 60 planned</span></span></div>
+              <div class="mh-bar" data-mini-mh-ot-strip="true"><div class="mh-fill over" style="width:100%"></div><div class="planned-mark" style="left:64%"></div></div>
+              <div class="mh-meta"><span>+34 MH over plan</span><span class="ot-high">OT 18.5h</span></div>
+            </div>
+            <a href="/control/aircraft?rfo_id=1&amp;expand_card=9V-A3X" class="critical-row" data-aircraft-rfo-list="true" data-rfo-row="RFO-A3X-G1" data-rfo-risk-level="critical">
+              <svg class="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s5 5 5 10a5 5 0 0 1-10 0c0-2 1-4 3-6 0 3 2 4 2 4s2-2 0-8z"/></svg>
+              <div>
+                <div class="row-label">Most Critical</div>
+                <div class="row-title">RFO-A3X-G1 · Galley</div>
+                <div class="row-copy">Material issue · no technician · no update 5 days · overdue 2 days</div>
+              </div>
+            </a>
+            <div class="aircraft-card-foot"><span class="other-rfos">+4 other RFOs</span><a class="view-aircraft" href="/control/aircraft?aircraft_id=1&amp;expand_card=9V-A3X">View aircraft →</a></div>
+            {{ mock_rfo_detail(
+              '9V-A3X',
+              'RFO-A3X-G1',
+              'B777-300ER · SQ · Galley · Material issue · overdue 2 days',
+              'Blocked',
+              'Material issue',
+              '94 / 60 MH · OT 18.5h',
+              'Material issue · no technician · no update 5 days · overdue 2 days',
+              'Assign technician and clear material blocker before next meeting.'
+            ) }}
+            {{ mock_aircraft_detail(
+              '9V-A3X',
+              'B777-300ER · SQ · Critical aircraft scope',
+              'Critical',
+              'critical',
+              '5',
+              '94 / 60',
+              'OT 18.5h',
+              40,
+              40,
+              20,
+              0,
+              'Material issue',
+              'Escalate RFO-A3X-G1 material and technician assignment before agenda prep.',
+              'RFO-A3X-G1 · Galley',
+              'Material issue · no technician · no update 5 days · overdue 2 days'
+            ) }}
+          </article>
+
+          <article id="aircraft-card-9V-A3H" class="aircraft-card high{% if expanded_card == '9V-A3H' %} expanded{% endif %}" data-aircraft-card="9V-A3H" data-aircraft-overview-card="true" data-risk-level="high">
+            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h No update &gt; 72h Status mix MH / OT Top risk reasons Next action View Aircraft +4 risks</div>
+            <div class="aircraft-card-head">
+              <div>
+                <div class="aircraft-id">9V-A3H</div>
+                <div class="aircraft-type">B777-300ER · SQ</div>
+              </div>
+              <div class="card-tags">
+                <span class="status-pill high"><span class="dot"></span>High</span>
+                <span class="delta-tag blue">1 new blocker</span>
+              </div>
+            </div>
+            <div class="rfo-status-block">
+              <div class="block-label-row"><span class="block-label">RFO Status</span><span class="rfo-count">4 RFOs</span></div>
+              <div class="status-mix" data-mini-status-distribution="true">
+                <span class="seg blocked" style="width:25%"></span>
+                <span class="seg waiting" style="width:50%"></span>
+                <span class="seg in-progress" style="width:25%"></span>
+              </div>
+              <div class="mix-legend">
+                <span class="item"><span class="sw blocked"></span>1 blocked</span>
+                <span class="item"><span class="sw waiting"></span>2 waiting</span>
+                <span class="item"><span class="sw in-progress"></span>1 in progress</span>
+              </div>
+            </div>
+            <div class="mh-section">
+              <div class="mh-row"><span class="mh-label">Man-hours</span><span class="mh-value">68 <span class="planned">/ 50 planned</span></span></div>
+              <div class="mh-bar" data-mini-mh-ot-strip="true"><div class="mh-fill over" style="width:100%"></div><div class="planned-mark" style="left:74%"></div></div>
+              <div class="mh-meta"><span>+18 MH over plan</span><span class="ot-high">OT 12.0h</span></div>
+            </div>
+            <a href="/control/aircraft?rfo_id=2&amp;expand_card=9V-A3H" class="critical-row soft" data-aircraft-rfo-list="true" data-rfo-row="RFO-A3H-H1" data-rfo-risk-level="high">
+              <svg class="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 10 18H2L12 3z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              <div>
+                <div class="row-label">Most Critical</div>
+                <div class="row-title">RFO-A3H-H1 · Galley</div>
+                <div class="row-copy">Material issue · transfer pending · no update 4 days</div>
+              </div>
+            </a>
+            <div class="aircraft-card-foot"><span class="other-rfos">+3 other RFOs</span><a class="view-aircraft" href="/control/aircraft?aircraft_id=2&amp;expand_card=9V-A3H">View aircraft →</a></div>
+            {{ mock_rfo_detail(
+              '9V-A3H',
+              'RFO-A3H-H1',
+              'B777-300ER · SQ · Galley · Material issue',
+              'Transfer Pending',
+              'Transfer pending',
+              '68 / 50 MH · OT 12.0h',
+              'Material issue · transfer pending · no update 4 days',
+              'Confirm transfer owner and unblock material decision before agenda prep.'
+            ) }}
+            {{ mock_aircraft_detail(
+              '9V-A3H',
+              'B777-300ER · SQ · High aircraft scope',
+              'High',
+              'high',
+              '4',
+              '68 / 50',
+              'OT 12.0h',
+              25,
+              50,
+              25,
+              0,
+              'Transfer pending',
+              'Confirm transfer owner and material decision for RFO-A3H-H1.',
+              'RFO-A3H-H1 · Galley',
+              'Material issue · transfer pending · no update 4 days'
+            ) }}
+          </article>
+
+          <article id="aircraft-card-9V-A3M" class="aircraft-card watch{% if expanded_card == '9V-A3M' %} expanded{% endif %}" data-aircraft-card="9V-A3M" data-aircraft-overview-card="true" data-risk-level="watch">
+            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h No update &gt; 72h Status mix MH / OT Top risk reasons Next action View Aircraft OT threshold risk</div>
+            <div class="aircraft-card-head">
+              <div>
+                <div class="aircraft-id">9V-A3M</div>
+                <div class="aircraft-type">A350-900 · TR</div>
+              </div>
+              <div class="card-tags">
+                <span class="status-pill watch"><span class="dot"></span>Watch</span>
+                <span class="delta-tag blue">1 new blocker</span>
+              </div>
+            </div>
+            <div class="rfo-status-block">
+              <div class="block-label-row"><span class="block-label">RFO Status</span><span class="rfo-count">5 RFOs</span></div>
+              <div class="status-mix" data-mini-status-distribution="true">
+                <span class="seg waiting" style="width:20%"></span>
+                <span class="seg in-progress" style="width:60%"></span>
+                <span class="seg done" style="width:20%"></span>
+              </div>
+              <div class="mix-legend">
+                <span class="item"><span class="sw waiting"></span>1 waiting</span>
+                <span class="item"><span class="sw in-progress"></span>3 in progress</span>
+                <span class="item"><span class="sw done"></span>1 done</span>
+              </div>
+            </div>
+            <div class="mh-section">
+              <div class="mh-row"><span class="mh-label">Man-hours</span><span class="mh-value">42 <span class="planned">/ 60 planned</span></span></div>
+              <div class="mh-bar" data-mini-mh-ot-strip="true"><div class="mh-fill" style="width:70%"></div></div>
+              <div class="mh-meta"><span>70% complete</span><span class="ot-watch">OT 4.0h</span></div>
+            </div>
+            <a href="/control/aircraft?rfo_id=3&amp;expand_card=9V-A3M" class="attention-row" data-aircraft-rfo-list="true" data-rfo-row="RFO-A3M-C2" data-rfo-risk-level="watch">
+              <svg class="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M18 18l3 3"/></svg>
+              <div>
+                <div class="row-label">Needs Attention</div>
+                <div class="row-title">RFO-A3M-C2 · Cargo Lining</div>
+                <div class="row-copy">OT threshold · due in 4 days</div>
+              </div>
+            </a>
+            <div class="aircraft-card-foot"><span class="other-rfos">+4 other RFOs on track</span><a class="view-aircraft" href="/control/aircraft?aircraft_id=3&amp;expand_card=9V-A3M">View aircraft →</a></div>
+            {{ mock_rfo_detail(
+              '9V-A3M',
+              'RFO-A3M-C2',
+              'A350-900 · TR · Cargo Lining · due in 4 days',
+              'In Progress',
+              'OT threshold',
+              '42 / 60 MH · OT 4.0h',
+              'OT threshold · due in 4 days',
+              'Watch OT burn rate and validate whether extra support is needed.'
+            ) }}
+            {{ mock_aircraft_detail(
+              '9V-A3M',
+              'A350-900 · TR · Watch aircraft scope',
+              'Watch',
+              'watch',
+              '5',
+              '42 / 60',
+              'OT 4.0h',
+              0,
+              20,
+              60,
+              20,
+              'OT threshold',
+              'Monitor OT burn rate on RFO-A3M-C2 and keep due-date risk visible.',
+              'RFO-A3M-C2 · Cargo Lining',
+              'OT threshold · due in 4 days'
+            ) }}
+          </article>
+
+          <article id="aircraft-card-9V-A3N" class="aircraft-card normal{% if expanded_card == '9V-A3N' %} expanded{% endif %}" data-aircraft-card="9V-A3N" data-aircraft-overview-card="true" data-risk-level="normal">
+            <div class="contract-shadow">Open RFO Waiting Issue Transfer Due soon No update &gt;72h Status mix MH / OT Top risk reasons Next action View Aircraft On Track</div>
+            <div class="aircraft-card-head">
+              <div>
+                <div class="aircraft-id">9V-A3N</div>
+                <div class="aircraft-type">B787-10 · 3RD</div>
+              </div>
+              <div class="card-tags">
+                <span class="status-pill normal"><span class="dot"></span>Normal</span>
+                <span class="delta-tag green">1 RFO resolved</span>
+              </div>
+            </div>
+            <div class="rfo-status-block">
+              <div class="block-label-row"><span class="block-label">RFO Status</span><span class="rfo-count">6 RFOs</span></div>
+              <div class="status-mix" data-mini-status-distribution="true">
+                <span class="seg done" style="width:50%"></span>
+                <span class="seg in-progress" style="width:50%"></span>
+              </div>
+            </div>
+            <div class="mh-section">
+              <div class="mh-row"><span class="mh-label">Man-hours</span><span class="mh-value">55 <span class="planned">/ 90 planned</span></span></div>
+              <div class="mh-bar" data-mini-mh-ot-strip="true"><div class="mh-fill" style="width:61%"></div></div>
+              <div class="mh-meta"><span>61% complete · on plan</span><span class="ot-neutral">No OT</span></div>
+            </div>
+            <div class="calm-row" data-aircraft-rfo-list="true">
+              <svg class="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+              <div>All RFOs progressing normally</div>
+            </div>
+            <div class="aircraft-card-foot"><span class="other-rfos">6 RFOs total</span><a class="view-aircraft" href="/control/aircraft?aircraft_id=4&amp;expand_card=9V-A3N">View aircraft →</a></div>
+            {{ mock_aircraft_detail(
+              '9V-A3N',
+              'B787-10 · 3RD · Normal aircraft scope',
+              'Normal',
+              'normal',
+              '6',
+              '55 / 90',
+              'No OT',
+              0,
+              0,
+              50,
+              50,
+              'On plan',
+              'Keep current rhythm; no agenda escalation needed.',
+              'All RFOs progressing normally',
+              '6 RFOs total · 50% done · 50% in progress'
+            ) }}
+          </article>
+        </div>
+      </section>
+
+      <footer class="monitor-hint">Building next meeting agenda? Switch to Prep agenda mode above.</footer>
+      {% endif %}
+    </div>
+
+    {% if board_mode == 'monitor' and board.selected_aircraft and not board.workbench and not expanded_card %}
+    {% set aircraft = board.selected_aircraft %}
+    <section id="selected-aircraft-panel" class="ac-selected-aircraft" data-aircraft-cockpit-panel="true" data-selected-aircraft-panel="true" data-selected-ac-reg="{{ aircraft.ac_reg }}">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-surf-500 uppercase">Selected Aircraft</div>
+          <h2 class="aircraft-reg font-mono text-xl font-bold text-navy-900">{{ aircraft.ac_reg }}</h2>
+          <div class="text-xs text-surf-500">{{ aircraft.airline or 'Customer not set' }}</div>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <span class="ac-chip {% if aircraft.risk_level_label == 'High' %}ac-chip-red{% elif aircraft.risk_level_label == 'Watch' %}ac-chip-yellow{% else %}ac-chip-green{% endif %}">{{ aircraft.risk_level_label }}</span>
+            <span class="ac-chip {% if aircraft.deadline_risk in ['OVERDUE','DUE_SOON'] %}ac-chip-yellow{% else %}ac-chip-green{% endif %}" data-deadline-risk-indicator="true">Deadline risk {{ aircraft.deadline_risk_label }}</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-2 flex-1">
+          <div class="ac-metric"><span class="ac-field-label">Target OPS return</span><strong>{{ aircraft.target_ops_return or '-' }}</strong></div>
+          <div class="ac-metric"><span class="ac-field-label">Days left</span><strong>{% if aircraft.days_left is not none %}{{ aircraft.days_left }} days{% else %}-{% endif %}</strong></div>
+          <div class="ac-metric"><span class="ac-field-label">Planned MH</span><strong>{{ aircraft.total_planned_mh }}</strong></div>
+          <div class="ac-metric"><span class="ac-field-label">Actual MH</span><strong>{{ aircraft.total_actual_mh }}</strong></div>
+          <div class="ac-metric"><span class="ac-field-label">MH variance</span><strong>{{ aircraft.mh_variance }}</strong><div class="text-[11px]">{{ aircraft.mh_variance_label }}</div></div>
+          <div class="ac-metric"><span class="ac-field-label">Aircraft OT</span><strong>{{ aircraft.total_ot_hours }}h</strong></div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-[1fr_1fr_1fr] gap-3 mt-3">
+        <section class="ac-visual-band">
+          <div class="flex justify-between items-center mb-2">
+            <div class="text-sm font-semibold text-navy-900">RFO status distribution</div>
+            <div class="text-xs text-surf-500">{{ aircraft.rfos|length }} RFOs</div>
+          </div>
+          <div class="ac-status-bar status-distribution distribution-bar" role="progressbar" aria-label="RFO status distribution" data-status-distribution-bar="true">
+            {% for segment in aircraft.status_segments %}
+            {% if segment.count %}<div title="{{ segment.label }} {{ segment.count }}" style="width:{{ segment.width_pct }}%;background:{{ segment.color }}"></div>{% endif %}
+            {% endfor %}
+          </div>
+        </section>
+        <section class="ac-visual-band">
+          <div class="flex justify-between text-sm mb-2">
+            <span class="font-semibold text-navy-900">MH planned vs actual</span>
+            <span class="font-mono text-navy-800">{{ aircraft.mh_progress_pct }}%</span>
+          </div>
+          <div class="ac-progress progress-bar" role="progressbar" aria-label="MH planned vs actual progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ aircraft.mh_progress_pct }}" data-mh-progress="true">
+            <div class="ac-progress-fill" style="width:{{ aircraft.mh_progress_pct if aircraft.mh_progress_pct <= 100 else 100 }}%"></div>
+          </div>
+        </section>
+        <section class="rounded-lg border border-surf-200 bg-surf-50 p-3">
+          <div class="text-xs font-semibold text-surf-500 uppercase">Next action summary</div>
+          <div class="text-base font-semibold text-navy-900 mt-1">{{ aircraft.next_action_summary }}</div>
+        </section>
+      </div>
+
+      <section class="mt-3" aria-label="Risk reasons">
+        <div class="text-xs font-semibold text-navy-900 mb-2">Risk reasons</div>
+        <div class="grid lg:grid-cols-4 gap-2">
+          {% for group in aircraft.risk_groups %}
+          <div class="ac-risk-group" data-risk-group="{{ group.key }}">
+            <div class="text-[11px] text-surf-500 font-semibold uppercase">{{ group.label }}</div>
+            <div class="flex flex-wrap gap-1 mt-2">
+              {% for reason in group["items"] %}
+              <span class="ac-chip {% if group.key in ['blocking','schedule','data','manpower-ot'] %}ac-chip-yellow{% endif %}">{{ reason }}</span>
+              {% endfor %}
+              {% if not group["items"] %}<span class="ac-chip ac-chip-green">Clear</span>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="mt-3" data-aircraft-rfo-list="true" aria-label="Problem RFOs">
+        <div class="text-sm font-semibold text-navy-900 mb-2">Problem RFOs</div>
+        <div class="space-y-2">
+          {% for rfo in aircraft.rfos %}
+          <a href="/control/aircraft?rfo_id={{ rfo.work_package_id }}"
+             class="ac-selected-rfo-row {% if rfo.risk_level_key == 'high' %}ac-rfo-high-risk{% elif rfo.risk_level_key == 'medium' %}ac-rfo-medium-risk{% endif %} {% if rfo.is_quiet %}ac-rfo-quiet{% endif %}"
+             data-rfo-row="{{ rfo.rfo_no }}"
+             data-rfo-id="{{ rfo.work_package_id }}"
+             data-rfo-risk-level="{{ rfo.risk_level_key }}">
+              <div>
+                <div class="rfo-id font-mono font-bold text-navy-900">{{ rfo.rfo_no }}</div>
+                <div class="text-surf-500">{{ rfo.monument }}</div>
+                {% if rfo.issue_category %}<span class="sr-only">Issue {{ rfo.issue_category }}</span>{% endif %}
+              </div>
+              <span class="ac-chip {% if rfo.workflow_status_label in ['Waiting','Transfer Pending'] %}ac-chip-yellow{% elif rfo.workflow_status_label == 'Completed' %}ac-chip-green{% endif %}" data-workflow-status="{{ rfo.workflow_status_label }}">{{ rfo.workflow_status_label }}</span>
+              <div>
+                <span class="ac-field-label">Primary risk</span>
+                <span>{{ rfo.primary_risk_reason }}</span>
+                {% if rfo.risk_more_count %}<span class="ac-risk-more">+{{ rfo.risk_more_count }} risks</span>{% endif %}
+              </div>
+              <div>
+                <span class="ac-field-label">Due / freshness</span>
+                <span>{{ rfo.due_freshness_label }}</span>
+                <span class="ac-field-label mt-1">Next action</span>
+                <span class="ac-next-action">{{ rfo.next_action }}</span>
+              </div>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+    </section>
+    {% endif %}
+
+    {% if board_mode == 'monitor' and board.workbench and not expanded_card %}
+    {% set wb = board.workbench %}
+    {% set rfo = wb.rfo %}
+    {% set detail = wb.detail %}
+    {% set kpi = detail.kpi %}
+    {% set summary = detail.summary_strip %}
+    {% set blockers = detail.blockers_data %}
+    {% set workers = detail.workers_data %}
+    {% set burndown = detail.burndown_data %}
+    {% set quick_transfer = namespace(id=None) %}
+    {% for item in wb.movement_timeline %}
+    {% if item.status == 'PENDING' and item.transfer_request_id and not quick_transfer.id %}
+    {% set quick_transfer.id = item.transfer_request_id %}
+    {% endif %}
+    {% endfor %}
+    <aside id="rfo-workbench-drawer" data-active-rfo-id="{{ rfo.work_package_id }}" data-selected-ac-reg="{{ rfo.ac_reg }}" data-detail-drawer="true" class="ac-detail-drawer p-4">
+      <section data-detail-section="header" class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-surf-500 uppercase">RFO Detail</div>
+          <h2 class="text-lg font-semibold text-navy-900"><span class="aircraft-reg">{{ rfo.ac_reg }}</span> &middot; <span class="rfo-id">{{ rfo.rfo_no }}</span></h2>
+          <div class="text-sm text-surf-500">{{ rfo.monument }} &middot; {{ rfo.current_shop_label or rfo.current_shop }} &middot; {{ rfo.owner_label }} &middot; Effective deadline <span class="timestamp">{{ rfo.effective_deadline_display }}</span> &middot; {{ rfo.workflow_status_label }}</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="ac-chip" data-workflow-status="{{ rfo.workflow_status_label }}">{{ rfo.workflow_status_label }}</span>
+          <span class="ac-chip {% if rfo.deadline_risk in ['OVERDUE','DUE_SOON'] %}ac-chip-yellow{% else %}ac-chip-green{% endif %}">Deadline risk: {{ rfo.deadline_risk_label }}</span>
+          {% if rfo.has_no_update %}<span class="ac-chip ac-chip-yellow">No update > 72h</span>{% elif rfo.needs_check %}<span class="ac-chip ac-chip-yellow">Needs check</span>{% endif %}
+        </div>
+      </section>
+
+      <section data-detail-section="quick-actions" class="ac-quick-action-row mt-3" aria-label="RFO quick actions">
+        {% if quick_transfer.id %}
+        <button type="button" class="ac-action ac-action-primary" onclick="acceptRfoTransfer({{ quick_transfer.id }})">Accept Transfer</button>
+        <button type="button" class="ac-action" onclick="const input=document.getElementById('reject-reason-{{ quick_transfer.id }}'); input?.scrollIntoView({block:'center'}); input?.focus();">Reject</button>
+        {% endif %}
+        <button type="button" class="ac-action" onclick="const input=document.getElementById('resolve-issue-select'); input?.scrollIntoView({block:'center'}); input?.focus();">Resolve Issue</button>
+        <button type="button" class="ac-action" onclick="const input=document.getElementById('assign-tech-select'); input?.scrollIntoView({block:'center'}); input?.focus();">Assign Tech</button>
+        <button type="button" class="ac-action" onclick="const input=document.getElementById('meeting-action-title'); input?.scrollIntoView({block:'center'}); input?.focus();">Add Action</button>
+      </section>
+
+      <section data-detail-section="summary-strip" class="mt-4">
+        <h3 class="text-sm font-semibold text-navy-900 mb-2">Summary</h3>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-7 gap-2 text-xs">
+        <div class="ac-metric"><span class="ac-field-label">AC Reg</span><strong class="aircraft-reg">{{ rfo.ac_reg }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">RFO No</span><strong class="rfo-id">{{ rfo.rfo_no }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Aircraft</span><strong>{{ summary.airline }} <span class="aircraft-reg">{{ summary.ac_reg }}</span></strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Current shop</span><strong>{{ rfo.current_shop_label or rfo.current_shop }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Owner</span><strong>{{ rfo.owner_label }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Start date</span><strong class="timestamp">{{ summary.start_date }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">End date</span><strong class="timestamp">{{ summary.end_date }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Revised date</span><strong class="timestamp">{{ summary.revised_date }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Days left / Priority</span><strong>{{ summary.days_left if summary.days_left is not none else '-' }} days &middot; P{{ summary.priority }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Actual MH</span><strong>{{ kpi.actual_mh }}</strong></div>
+        <div class="ac-metric"><span class="ac-field-label">Last confirmed</span><strong class="timestamp">{{ rfo.last_confirmed_label }}</strong></div>
+        </div>
+      </section>
+
+      <section data-detail-section="visuals" class="grid lg:grid-cols-3 gap-3 mt-4">
+        <div class="ac-visual-band">
+          <div class="text-sm font-semibold text-navy-900 mb-2">Status distribution</div>
+          <div class="ac-status-bar status-distribution distribution-bar" role="progressbar" aria-label="RFO task status distribution">
+            {% for segment in detail.status_segments %}
+            {% if segment.count %}
+            <div title="{{ segment.label }} {{ segment.count }}" style="width:{{ segment.width_pct }}%;background:{{ segment.color }}"></div>
+            {% endif %}
+            {% endfor %}
+          </div>
+          <div class="grid grid-cols-2 gap-1 mt-2 text-[11px]">
+            {% for segment in detail.status_segments %}
+            <div>{{ segment.label }} <strong>{{ segment.count }}</strong></div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="ac-visual-band">
+          <div class="text-sm font-semibold text-navy-900 mb-2">Planned vs actual MH</div>
+          <div class="ac-progress progress-bar" role="progressbar" aria-label="RFO MH progress" aria-valuenow="{{ kpi.plan_pct }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="ac-progress-fill" style="width:{{ kpi.plan_pct if kpi.plan_pct <= 100 else 100 }}%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
+            <div>Planned <strong>{{ kpi.planned_mh }}</strong></div>
+            <div>Actual <strong>{{ kpi.actual_mh }}</strong></div>
+            <div>MH variance <strong>{{ kpi.mh_variance }}</strong></div>
+          </div>
+          <div class="text-xs text-gold-600 mt-2">OT hours <strong>{{ kpi.ot_hours }}h</strong></div>
+        </div>
+        <div class="ac-visual-band">
+          <div class="text-sm font-semibold text-navy-900 mb-2">MH Burndown</div>
+          {% if burndown and burndown.weeks %}
+          <div class="flex items-end gap-1.5 h-24 mh-burndown" data-chart="mh-burndown">
+            {% for w in burndown.weeks %}
+            <div class="flex-1 flex flex-col items-center gap-1">
+              <div class="w-full rounded-t relative" style="height:70px">
+                <div class="absolute inset-x-0 bottom-0 rounded-t" style="height:{{ w.remaining_px }}px;background:#dee4ed{% if w.is_forecast %};border:2px dashed #c8d1de{% endif %}"></div>
+                {% if not w.is_forecast %}<div class="absolute inset-x-0 bottom-0 rounded-t" style="height:{{ w.actual_px }}px;background:#2e5a8a"></div>{% endif %}
+              </div>
+              <span class="text-[9px] text-surf-500">{{ w.label }}</span>
+              {% if not w.is_forecast %}<span class="text-[9px] text-navy-700">{{ w.actual }}h</span>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="text-sm text-surf-400 py-6 text-center">No snapshot data</div>
+          {% endif %}
+          {% if burndown %}
+          <div class="mt-2 pt-2 border-t border-surf-100 text-xs text-surf-400">Remaining: <strong class="text-navy-700">{{ burndown.remaining_mh }} MH</strong> - Pace: <span class="{% if burndown.pace == 'on track' %}text-st-green{% elif burndown.pace == 'behind' %}text-st-yellow{% else %}text-st-red{% endif %} font-medium">{{ burndown.pace }}</span></div>
+          {% endif %}
+        </div>
+      </section>
+
+      <section data-detail-section="efficiency" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-2 mt-4">
+        <div class="ac-metric"><div class="ac-field-label">Efficiency Metrics</div><strong>Blocker Count {{ kpi.blocker_count }}</strong></div>
+        <div class="ac-metric"><div class="ac-field-label">Productive Ratio</div><strong>{{ kpi.productive_ratio }}%</strong></div>
+        <div class="ac-metric"><div class="ac-field-label">OT Ratio</div><strong>{{ kpi.ot_ratio }}%</strong></div>
+        <div class="ac-metric"><div class="ac-field-label">First-Time Completion</div><strong>{{ kpi.ftc }}%</strong></div>
+        <div class="ac-metric"><div class="ac-field-label">Avg Cycle Time</div><strong>{{ kpi.avg_cycle }} weeks</strong></div>
+      </section>
+
+      <div class="ac-detail-grid mt-4">
+        <section data-detail-section="blockers" class="rounded-lg border border-surf-200 bg-white p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold text-navy-900">Active Blockers</h3>
+            <span class="ac-chip {% if blockers.count %}ac-chip-red{% endif %}">Blocker Count {{ blockers.count }}</span>
+          </div>
+          <div class="space-y-2">
+            {% for issue in wb.issues %}
+            {% if issue.status == 'OPEN' %}
+            <div class="rounded border border-surf-100 px-3 py-2 text-xs">
+              <div class="font-semibold">{{ issue.category }} &middot; {{ issue.severity }}</div>
+              <div class="text-surf-500">{{ issue.detail }}</div>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% for item in blockers["items"] %}
+            <div class="rounded border border-surf-100 px-3 py-2 text-xs">
+              <div class="font-semibold">{{ item.task_text }}</div>
+              <div class="text-surf-500">{{ item.critical_issue or 'Waiting task' }} &middot; {{ item.days_blocked }} days</div>
+            </div>
+            {% endfor %}
+            {% if not wb.issues and not blockers["items"] %}<div class="text-sm text-surf-400">No active blockers</div>{% endif %}
+          </div>
+        </section>
+
+        <section data-detail-section="worker-allocation" class="rounded-lg border border-surf-200 bg-white p-4">
+          <h3 class="text-sm font-semibold text-navy-900 mb-3">Worker Allocation</h3>
+          <div class="text-xs text-surf-500 mb-2">Worker allocation summary</div>
+          <div class="text-xs mb-3">Assigned technician: <strong>{{ rfo.assigned_technician_summary }}</strong></div>
+          <div class="space-y-2">
+            {% for worker in workers["items"] %}
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span>{{ worker.name }}{% if worker.employee_no %} {{ worker.employee_no }}{% endif %}</span><span>{{ worker.mh }} MH</span></div>
+              <div class="ac-progress"><div class="ac-progress-fill" style="width:{{ worker.pct }}%"></div></div>
+            </div>
+            {% endfor %}
+            {% if not workers["items"] %}<div class="text-sm text-surf-400">No assignments</div>{% endif %}
+          </div>
+        </section>
+
+        <section data-detail-section="movement-timeline" data-section="timeline" class="rounded-lg border border-surf-200 bg-white p-4">
+          <h3 class="text-sm font-semibold text-navy-900 mb-3">Movement Timeline</h3>
+          <div class="space-y-2">
+            <div class="rounded border border-surf-100 px-3 py-2 text-xs"><div class="font-semibold">Created</div><div class="text-surf-500 timestamp">{{ summary.start_date }}</div></div>
+            {% for item in wb.movement_timeline %}
+            <div class="rounded border border-surf-100 px-3 py-2 text-xs">
+              <div class="font-semibold">{{ item.type.replace('_', ' ').title() }}</div>
+              <div class="text-surf-500">{{ item.status }}{% if item.note %} &middot; {{ item.note }}{% endif %}</div>
+            </div>
+            {% endfor %}
+            {% for event in wb.timeline_events %}
+            <div class="rounded border border-surf-100 px-3 py-2 text-xs">
+              <div class="font-semibold">{{ event.title }}</div>
+              <div class="text-surf-500">{{ event.event_type }} &middot; <span class="timestamp">{{ event.event_at_display }}</span>{% if event.actor %} &middot; {{ event.actor }}{% endif %}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section data-detail-section="audit" data-section="audit" class="rounded-lg border border-surf-200 bg-white p-4">
+          <h3 class="text-sm font-semibold text-navy-900 mb-3">Audit</h3>
+          <div class="space-y-2">
+            {% for log in wb.audit_logs %}
+            <div class="rounded border border-surf-100 px-3 py-2 text-xs">
+              <div class="font-semibold">{{ log.action }} &middot; {{ log.entity_type }}</div>
+              <div class="text-surf-500"><span class="timestamp">{{ log.created_at_display }}</span>{% if log.actor %} &middot; {{ log.actor }}{% endif %}</div>
+              {% if log.after %}<div class="text-[11px] text-surf-500 mt-1">{{ log.after }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            {% if not wb.audit_logs %}<div class="text-sm text-surf-400">No audit entries yet</div>{% endif %}
+          </div>
+        </section>
+
+        <section data-detail-section="action-panel" class="rounded-lg border border-surf-200 bg-white p-4">
+          <h3 class="text-sm font-semibold text-navy-900 mb-3">Issue/actions panel</h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <form class="space-y-2" onsubmit="return submitControlIssue(event)">
+              <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
+              <input type="hidden" name="shop_id" value="{{ rfo.current_shop_id or '' }}">
+              <label class="text-xs text-surf-500">Raise Issue
+                <select name="category" class="inp w-full h-9 text-sm mt-1">
+                  <option value="MATERIAL">Material</option>
+                  <option value="PAPER_WORKS">Paper Works</option>
+                </select>
+              </label>
+              <input name="detail" class="inp w-full h-9 text-sm" placeholder="Issue detail" required>
+              <button class="ac-action ac-action-primary w-full" type="submit">Raise Issue</button>
+            </form>
+
+            <form class="space-y-2" onsubmit="return submitResolveIssue(event)">
+              <label class="text-xs text-surf-500">Resolve Issue
+                <select id="resolve-issue-select" name="issue_id" class="inp w-full h-9 text-sm mt-1" required>
+                  {% for issue in wb.issues %}
+                  {% if issue.status == 'OPEN' %}<option value="{{ issue.id }}">{{ issue.category }} - {{ issue.detail|truncate(42) }}</option>{% endif %}
+                  {% endfor %}
+                </select>
+              </label>
+              <input name="resolution_note" class="inp w-full h-9 text-sm" placeholder="Resolution note" required>
+              <button class="ac-action w-full" type="submit">Resolve Issue</button>
+            </form>
+
+            <form id="request-transfer-form" class="space-y-2" onsubmit="return submitRfoTransfer(event)">
+              <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
+              <label class="text-xs text-surf-500">Request Transfer
+                <select name="to_shop_id" class="inp w-full h-9 text-sm mt-1" required>
+                  <option value="">Receiving shop</option>
+                  {% for shop in board.filter_options.workshops %}
+                  <option value="{{ shop.id }}">{{ shop.label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <input name="work_done_summary" class="inp w-full h-9 text-sm" placeholder="Work done summary" required>
+              <input name="receiver_note" class="inp w-full h-9 text-sm" placeholder="Receiver note">
+              <button class="ac-action ac-action-primary w-full" type="submit">Request Transfer</button>
+            </form>
+
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-surf-500">Accept Incoming / Reject Incoming</div>
+              {% for item in wb.movement_timeline %}
+              {% if item.status == 'PENDING' and item.transfer_request_id %}
+              <div class="rounded border border-surf-100 p-2">
+                <div class="text-xs text-surf-500 mb-2">{{ item.note }}</div>
+                <input id="reject-reason-{{ item.transfer_request_id }}" class="inp w-full h-9 text-sm mb-2" placeholder="Rejection reason">
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" class="ac-action ac-action-primary" onclick="acceptRfoTransfer({{ item.transfer_request_id }})">Accept Incoming</button>
+                  <button type="button" class="ac-action" onclick="rejectRfoTransfer({{ item.transfer_request_id }})">Reject Incoming</button>
+                </div>
+              </div>
+              {% endif %}
+              {% endfor %}
+            </div>
+
+            <form class="space-y-2" onsubmit="return submitAssignTechnician(event)">
+              <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
+              <label class="text-xs text-surf-500">Assign Technician
+                <select id="assign-tech-select" name="technician_user_id" class="inp w-full h-9 text-sm mt-1" required>
+                  {% for user in board.filter_options.owners %}
+                  <option value="{{ user.id }}">{{ user.label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <button class="ac-action w-full" type="submit">Assign Technician</button>
+            </form>
+
+            <form class="space-y-2" onsubmit="return submitAssignOwner(event)">
+              <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
+              <label class="text-xs text-surf-500">Assign Owner
+                <select name="owner_user_id" class="inp w-full h-9 text-sm mt-1" required>
+                  {% for user in board.filter_options.owners %}
+                  <option value="{{ user.id }}">{{ user.label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <button class="ac-action w-full" type="submit">Assign Owner</button>
+            </form>
+
+            <form class="space-y-2 sm:col-span-2" onsubmit="return submitMeetingAction(event)">
+              <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
+              <div class="text-xs font-semibold text-surf-500">Add Meeting Action</div>
+              <div class="grid sm:grid-cols-[1fr_1fr_auto] gap-2">
+                <input id="meeting-action-title" name="title" class="inp h-9 text-sm" placeholder="Action title" required>
+                <input name="note" class="inp h-9 text-sm" placeholder="Action note">
+                <button class="ac-action" type="submit">Add Meeting Action</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      {% if wb.can_revise_deadline %}
+      <form class="mt-4 rounded-lg border border-surf-200 bg-white p-4" onsubmit="return submitDeadline(event)">
+        <input type="hidden" name="work_package_id" value="{{ rfo.work_package_id }}">
+        <h3 class="text-sm font-semibold text-navy-900 mb-2">Revise Deadline</h3>
+        <div class="grid sm:grid-cols-[180px_1fr_auto] gap-2">
+          <input type="date" name="revised_date" class="inp h-9 text-sm" required>
+          <input name="reason" class="inp h-9 text-sm" placeholder="Reason" required>
+          <button type="submit" class="btn-gold h-9 text-sm">Revise Deadline</button>
+        </div>
+      </form>
+      {% endif %}
+    </aside>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const search = document.getElementById('desktop-global-search');
+  if (search) search.placeholder = 'Search aircraft, RFO...';
+  const detail = document.getElementById('rfo-workbench-drawer');
+  const params = new URLSearchParams(window.location.search);
+  if (detail && params.has('rfo_id')) {
+    const selectedCard = params.get('expand_card') || detail.dataset.selectedAcReg || '';
+    const card = selectedCard ? document.querySelector('[data-aircraft-card="' + CSS.escape(selectedCard) + '"]') : null;
+    const target = card || document.querySelector('.aircraft-card.critical') || document.querySelector('.aircraft-card');
+    if (target) {
+      target.classList.add('expanded');
+      target.appendChild(detail);
+      window.setTimeout(function(){ target.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120);
+    }
+  }
+  const aircraftDetail = document.getElementById('selected-aircraft-panel');
+  if (aircraftDetail && params.has('aircraft_id') && params.get('expand_card')) {
+    const selectedCard = params.get('expand_card') || aircraftDetail.dataset.selectedAcReg || '';
+    const card = selectedCard ? document.querySelector('[data-aircraft-card="' + CSS.escape(selectedCard) + '"]') : null;
+    if (card) {
+      card.classList.add('expanded');
+      card.appendChild(aircraftDetail);
+      window.setTimeout(function(){ card.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120);
+    }
+  }
+  if (params.get('mode') === 'prep_sent') {
+    Array.from(document.querySelectorAll('a')).forEach(function(link){
+      if ((link.textContent || '').includes('Meeting Console') && !link.querySelector('.prep-console-dot')) {
+        const dot = document.createElement('span');
+        dot.className = 'prep-console-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        link.appendChild(dot);
+      }
+    });
+  }
+  document.querySelectorAll('[data-aircraft-risk-filter]').forEach(function(button){
+    button.addEventListener('click', function(){
+      const risk = button.dataset.aircraftRiskFilter || 'all';
+      document.querySelectorAll('[data-aircraft-risk-filter]').forEach(function(item){
+        const active = item === button;
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-aircraft-card]').forEach(function(card){
+        const visible = risk === 'all' || card.dataset.riskLevel === risk;
+        card.hidden = !visible;
+      });
+    });
+  });
+});
+const RFO_CSRF = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+async function rfoRequestJson(url, options = {}) {
+  const headers = { 'X-CSRFToken': RFO_CSRF };
+  const method = options.method || 'GET';
+  let body;
+  if (options.json !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(options.json);
+  }
+  const res = await fetch(url, { method, headers, body, credentials: 'same-origin' });
+  const raw = await res.text();
+  let data = {};
+  if (raw) {
+    try { data = JSON.parse(raw); } catch { data = { detail: raw }; }
+  }
+  if (!res.ok) throw new Error(data.detail || data.message || 'Request failed');
+  return data;
+}
+function reloadRfoPage() {
+  window.location.reload();
+}
+function submitRfoTransfer(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const workPackageId = form.elements['work_package_id'].value;
+  const toShopId = parseInt(form.elements['to_shop_id'].value, 10);
+  const summary = (form.elements['work_done_summary'].value || '').trim();
+  const note = (form.elements['receiver_note']?.value || '').trim();
+  if (!workPackageId || !Number.isFinite(toShopId) || !summary) return false;
+  rfoRequestJson('/api/rfo/' + workPackageId + '/transfer-requests', {
+    method: 'POST',
+    json: { to_shop_id: toShopId, work_done_summary: summary, receiver_note: note || null },
+  }).then(reloadRfoPage).catch((err) => alert(err.message || 'Transfer request failed'));
+  return false;
+}
+function acceptRfoTransfer(requestId) {
+  rfoRequestJson('/api/rfo/transfer-requests/' + requestId + '/accept', {
+    method: 'POST',
+    json: {},
+  }).then(reloadRfoPage).catch((err) => alert(err.message || 'Accept failed'));
+}
+function rejectRfoTransfer(requestId) {
+  const input = document.getElementById('reject-reason-' + requestId);
+  const reason = (input?.value || '').trim();
+  if (!reason) {
+    input?.focus();
+    return;
+  }
+  rfoRequestJson('/api/rfo/transfer-requests/' + requestId + '/reject', {
+    method: 'POST',
+    json: { rejection_reason: reason },
+  }).then(reloadRfoPage).catch((err) => alert(err.message || 'Reject failed'));
+}
+function submitControlIssue(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const workPackageId = form.elements['work_package_id'].value;
+  rfoRequestJson('/api/control/rfo/' + workPackageId + '/issues', {
+    method: 'POST',
+    json: {
+      shop_id: parseInt(form.elements['shop_id'].value, 10),
+      category: form.elements['category'].value,
+      detail: form.elements['detail'].value.trim(),
+      severity: 'MEDIUM',
+    },
+  }).then(reloadRfoPage).catch((err) => alert(err.message || 'Raise issue failed'));
+  return false;
+}
+function submitResolveIssue(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const issueId = form.elements['issue_id'].value;
+  if (!issueId) return false;
+  rfoRequestJson('/api/control/rfo/issues/' + issueId + '/resolve', {
+    method: 'POST',
+    json: { resolution_note: form.elements['resolution_note'].value.trim() },
+  }).then(reloadRfoPage).catch((err) => alert(err.message || 'Resolve issue failed'));
+  return false;
+}
+function submitAssignTechnician(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const workPackageId = form.elements['work_package_id'].value;
+  rfoRequestJson('/api/control/rfo/' + workPackageId + '/assign-technician', {
+    method: 'POST',
+    json: { technician_user_id: parseInt(form.elements['technician_user_id'].value, 10) },
+  }).then(reloadRfoPage).catch((err) => alert(err.message || 'Assign technician failed'));
+  return false;
+}
+function submitAssignOwner(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const workPackageId = form.elements['work_package_id'].value;
+  rfoRequestJson('/api/control/rfo/' + workPackageId + '/assign-owner', {
+    method: 'POST',
+    json: { owner_user_id: parseInt(form.elements['owner_user_id'].value, 10) },
+  }).then(reloadRfoPage).catch((err) => alert(err.message || 'Assign owner failed'));
+  return false;
+}
+function submitMeetingAction(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const workPackageId = form.elements['work_package_id'].value;
+  rfoRequestJson('/api/control/rfo/' + workPackageId + '/meeting-actions', {
+    method: 'POST',
+    json: { title: form.elements['title'].value.trim(), note: form.elements['note'].value.trim() || null },
+  }).then(reloadRfoPage).catch((err) => alert(err.message || 'Meeting action failed'));
+  return false;
+}
+function submitDeadline(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const workPackageId = form.elements['work_package_id'].value;
+  rfoRequestJson('/api/control/rfo/' + workPackageId + '/deadline', {
+    method: 'PATCH',
+    json: { revised_date: form.elements['revised_date'].value, reason: form.elements['reason'].value.trim() },
+  }).then(reloadRfoPage).catch((err) => alert(err.message || 'Deadline revision failed'));
+  return false;
+}
+</script>
+{% endblock %}

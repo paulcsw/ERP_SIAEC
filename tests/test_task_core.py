@@ -280,6 +280,21 @@ async def test_update_snapshot_basic(async_client, db):
 
 
 @pytest.mark.asyncio
+async def test_update_snapshot_accepts_two_decimal_mh(async_client, db):
+    shop_id, ac_id = await _seed_shop_and_aircraft(db)
+    cr = await _create_task(async_client, shop_id, ac_id)
+    snap_id = cr.json()["snapshot_id"]
+
+    r = await async_client.patch(
+        f"/api/tasks/snapshots/{snap_id}",
+        json={"version": 1, "status": "IN_PROGRESS", "mh_incurred_hours": 8.25},
+        headers=CSRF,
+    )
+    assert r.status_code == 200
+    assert Decimal(str(r.json()["mh_incurred_hours"])) == Decimal("8.25")
+
+
+@pytest.mark.asyncio
 async def test_update_snapshot_version_conflict(async_client, db):
     shop_id, ac_id = await _seed_shop_and_aircraft(db)
     cr = await _create_task(async_client, shop_id, ac_id)

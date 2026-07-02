@@ -10,9 +10,15 @@ class Settings(BaseSettings):
     AZURE_CLIENT_SECRET: str = ""
     AZURE_TENANT_ID: str = ""
     AZURE_REDIRECT_URI: str = ""
+    AUTH_MODE: str = "local"
+
+    TEAMS_WEBHOOK_URL: str = ""
+    GRAPH_MAIL_SENDER: str = ""
+    GRAPH_DEFAULT_RECIPIENTS: str = ""
 
     SESSION_MAX_AGE: int = 28800  # 8 hours
     DEBUG: bool = False
+    AUTO_MIGRATE_ON_STARTUP: bool = False
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
@@ -30,6 +36,14 @@ class Settings(BaseSettings):
             if normalized in {"0", "false", "no", "off", "release", "prod", "production"}:
                 return False
         return value
+
+    @field_validator("AUTH_MODE", mode="before")
+    @classmethod
+    def normalize_auth_mode(cls, value):
+        normalized = (value or "local").strip().lower()
+        if normalized not in {"azure", "local", "hybrid"}:
+            return "local"
+        return normalized
 
 
 settings = Settings()

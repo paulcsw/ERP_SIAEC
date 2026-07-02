@@ -11,12 +11,21 @@ async def get_current_user(request: Request) -> dict:
     user_id = request.session.get("user_id")
     if not user_id:
         raise APIError(401, "Authentication required", "AUTH_REQUIRED")
+    roles = request.session.get("roles") or []
+    if isinstance(roles, str):
+        roles = [roles]
+    display_name = (
+        request.session.get("display_name")
+        or request.session.get("employee_no")
+        or f"User {user_id}"
+    )
     return {
         "user_id": user_id,
         "employee_no": request.session.get("employee_no"),
-        "display_name": request.session.get("display_name"),
-        "roles": request.session.get("roles", []),
+        "display_name": display_name,
+        "roles": roles,
         "team": request.session.get("team"),
+        "password_reset_required": request.session.get("password_reset_required", False),
     }
 
 

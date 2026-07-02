@@ -9,6 +9,7 @@ from app.models.reference import Aircraft, WorkPackage
 from app.models.shop import Shop
 from app.models.task import TaskItem, TaskSnapshot
 from app.models.user import User
+from app.models.user_shop_access import UserShopAccess
 from app.services.ot_service import (
     apply_ot_role_scope,
     apply_ot_search_filter,
@@ -33,16 +34,19 @@ router = APIRouter(tags=["more-views"])
 
 def _ctx(request, user, **kw):
     """Build base template context for More and search pages."""
+    current_user = {
+        "user_id": user["user_id"],
+        "display_name": user.get("display_name", ""),
+        "roles": user.get("roles", []),
+        "team": user.get("team"),
+        "employee_no": user.get("employee_no", ""),
+        "email": user.get("email", ""),
+    }
+    if "shop_names" in kw:
+        current_user["shop_names"] = kw.pop("shop_names")
     return {
         "request": request,
-        "current_user": {
-            "user_id": user["user_id"],
-            "display_name": user.get("display_name", ""),
-            "roles": user.get("roles", []),
-            "team": user.get("team"),
-            "employee_no": user.get("employee_no", ""),
-            "email": user.get("email", ""),
-        },
+        "current_user": current_user,
         "active_tab": kw.pop("active_tab", "more"),
         **kw,
     }
@@ -55,6 +59,18 @@ async def _ctx_with_task_access(request: Request, user: dict, db: AsyncSession, 
         **(await build_task_access_context(db, user)),
         **kw,
     )
+
+
+async def _user_shop_names(db: AsyncSession, user_id: int) -> list[str]:
+    rows = (
+        await db.execute(
+            select(Shop.code, Shop.name, UserShopAccess.access)
+            .join(UserShopAccess, UserShopAccess.shop_id == Shop.id)
+            .where(UserShopAccess.user_id == user_id)
+            .order_by(Shop.code)
+        )
+    ).all()
+    return [f"{code} - {name} ({access})" for code, name, access in rows]
 
 
 def _normalize_search_query(value: str | None) -> str:
@@ -410,5 +426,10 @@ async def more_account(
     return templates.TemplateResponse(
         request,
         "more/account.html",
-        await _ctx_with_task_access(request, current_user, db),
+        await _ctx_with_task_access(
+            request,
+            current_user,
+            db,
+            shop_names=await _user_shop_names(db, int(current_user["user_id"])),
+        ),
     )

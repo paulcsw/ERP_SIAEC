@@ -1,8 +1,17 @@
 """OT request/response schemas (§8.3)."""
 from datetime import date, datetime, time
+from typing import Literal
 
 from pydantic import BaseModel
 
+OtReasonCode = Literal[
+    "BACKLOG",
+    "AOG",
+    "SCHEDULE_PRESSURE",
+    "MANPOWER_SHORTAGE",
+    "OVERTIME",
+    "OTHER",
+]
 
 # ── Submit ──────────────────────────────────────────────────────────
 
@@ -11,11 +20,13 @@ class OtSubmit(BaseModel):
     start_time: time
     end_time: time
     requested_minutes: int | None = None
-    reason_code: str = "OTHER"
+    reason_code: OtReasonCode = "OTHER"
     reason_text: str | None = None
     work_package_id: int | None = None
+    shop_id: int | None = None
     shop_stream_id: int | None = None
     user_ids: list[int] | None = None  # bulk/proxy
+    correction_reason: str | None = None
 
 
 # ── Single OT response ─────────────────────────────────────────────
@@ -30,7 +41,7 @@ class OtResponse(BaseModel):
     start_time: time
     end_time: time
     requested_minutes: int
-    reason_code: str
+    reason_code: OtReasonCode
     reason_text: str | None = None
     work_package_id: int | None = None
     shop_stream_id: int | None = None
@@ -64,6 +75,11 @@ class BulkOtResponse(BaseModel):
 class OtApprovalRequest(BaseModel):
     action: str  # APPROVE or REJECT
     comment: str | None = None
+    correction_reason: str | None = None
+
+
+class OtCancelRequest(BaseModel):
+    correction_reason: str | None = None
 
 
 class OtApprovalResponse(BaseModel):

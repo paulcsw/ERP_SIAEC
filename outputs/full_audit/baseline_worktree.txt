@@ -1,0 +1,27 @@
+# SIAEC ERP P0 Baseline Worktree Evidence
+Generated at: 2026-05-28T10:05:36
+
+## git_status
+$ git status --short
+returncode: 0
+
+### stdout
+<empty>
+
+
+## git_diff
+$ git diff
+returncode: 0
+
+### stdout
+<empty>
+
+
+## git_diff_staged
+$ git diff --staged
+returncode: 0
+
+### stdout
+<empty>
+
+

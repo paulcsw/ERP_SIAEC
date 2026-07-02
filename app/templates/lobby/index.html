@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lobby | SIAEC Operations Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+    --navy-900: #0f1f33;
+    --navy-700: #1e3a5f;
+    --navy-50: #eef2f7;
+    --surf-50: #f5f7fa;
+    --surf-100: #eef1f6;
+    --surf-200: #dee4ed;
+    --surf-500: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background: var(--surf-50);
+    color: var(--navy-900);
+    font-family: var(--font-sans);
+  }
+  .lobby-page {
+    min-height: 100vh;
+  }
+  .lobby-shell {
+    display: flex;
+    min-height: 100vh;
+    width: min(100%, 1024px);
+    margin: 0 auto;
+    flex-direction: column;
+    padding: 24px 32px;
+  }
+  .lobby-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--surf-200);
+    padding-bottom: 16px;
+  }
+  .brand-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .brand-subtitle {
+    margin-top: 2px;
+    color: var(--surf-500);
+    font-size: 12px;
+  }
+  .user-badge {
+    flex: 0 0 auto;
+    border: 1px solid var(--surf-200);
+    border-radius: 6px;
+    background: #fff;
+    padding: 8px 12px;
+    text-align: right;
+  }
+  .lobby-account {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lobby-logout {
+    height: 34px;
+    border: 1px solid #e4c5c5;
+    border-radius: 7px;
+    background: #fff;
+    color: #b93a3a;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 0 11px;
+  }
+  .lobby-logout:disabled {
+    cursor: wait;
+    opacity: .64;
+  }
+  .lobby-logout-error {
+    color: #b93a3a;
+    font-size: 11px;
+    margin-top: 4px;
+    text-align: right;
+  }
+  .user-name {
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .user-team {
+    margin-top: 2px;
+    color: var(--surf-500);
+    font-size: 11px;
+  }
+  .scope-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 0;
+  }
+  .eyebrow {
+    color: var(--surf-500);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 8px 0 0;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .scope-copy {
+    max-width: 680px;
+    margin: 14px 0 0;
+    color: var(--surf-500);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .scope-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 28px;
+  }
+  .scope-card {
+    display: block;
+    border: 1px solid var(--surf-200);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(15, 31, 51, .06);
+    color: inherit;
+    padding: 20px;
+    text-decoration: none;
+    transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+  }
+  .scope-card:hover {
+    border-color: #aebdd2;
+    box-shadow: 0 16px 34px rgba(15, 31, 51, .10);
+    transform: translateY(-1px);
+  }
+  .scope-card-main {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .shop-code {
+    color: var(--surf-500);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .rfo-id,
+  .aircraft-reg,
+  .timestamp {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .shop-name {
+    margin: 10px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .card-arrow {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--surf-200);
+    border-radius: 6px;
+    color: var(--navy-700);
+  }
+  .card-arrow svg {
+    width: 16px;
+    height: 16px;
+  }
+  .scope-card:hover .card-arrow {
+    border-color: #aebdd2;
+    background: var(--navy-50);
+  }
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--surf-100);
+    margin-top: 24px;
+    padding-top: 16px;
+    color: var(--surf-500);
+    font-size: 12px;
+  }
+  .card-footer strong {
+    color: var(--navy-700);
+  }
+  .empty-state {
+    border: 1px solid var(--surf-200);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(15, 31, 51, .06);
+    margin-top: 28px;
+    padding: 32px;
+    text-align: center;
+  }
+  .empty-state h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .empty-state p {
+    margin: 8px 0 0;
+    color: var(--surf-500);
+    font-size: 14px;
+  }
+  @media (max-width: 720px) {
+    .lobby-shell {
+      padding: 20px;
+    }
+    .lobby-header {
+      align-items: flex-start;
+    }
+    .lobby-account {
+      align-items: flex-end;
+      flex-direction: column;
+    }
+    .scope-grid {
+      grid-template-columns: 1fr;
+    }
+    h1 {
+      font-size: 28px;
+    }
+  }
+  </style>
+</head>
+<body>
+  <main data-page="lobby" class="lobby-page">
+    <div class="lobby-shell">
+      <header class="lobby-header">
+        <div>
+          <div class="brand-title">SIAEC Operations Portal</div>
+          <div class="brand-subtitle">Engineering operations</div>
+        </div>
+        <div class="lobby-account">
+          <div class="user-badge">
+            <div class="user-name">{{ current_user.display_name or current_user.employee_no or 'User' }}</div>
+            <div class="user-team">{{ current_user.team or 'Scope pending' }}</div>
+          </div>
+          <div>
+            <button type="button" class="lobby-logout" data-lobby-logout-action onclick="lobbyLogout(this)">Log out</button>
+            <div id="lobbyLogoutError" class="lobby-logout-error" hidden></div>
+          </div>
+        </div>
+      </header>
+
+      <section class="scope-panel">
+        <div>
+          <div class="eyebrow">Operational scope</div>
+          <h1>Select operating scope</h1>
+          <p class="scope-copy">
+            Choose the parent shop before entering Aircraft Control. Child workshop areas remain inside the selected board.
+          </p>
+        </div>
+
+        {% if parent_shops %}
+        <section class="scope-grid" aria-label="Parent shop selection">
+          {% for shop in parent_shops %}
+          <a href="/lobby/select?parent_shop_id={{ shop.id }}"
+             data-lobby-card="true"
+             data-lobby-card-name="{{ shop.name }}"
+             class="scope-card">
+            <div class="scope-card-main">
+              <div>
+                <div class="shop-code">{{ shop.code }}</div>
+                <h2 class="shop-name">{{ shop.name }}</h2>
+              </div>
+              <span class="card-arrow" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+              </span>
+            </div>
+            <div class="card-footer">
+              <strong>Aircraft Control</strong>
+              <span class="text-surf-500">Open board</span>
+            </div>
+          </a>
+          {% endfor %}
+        </section>
+        {% else %}
+        <section class="empty-state">
+          <h2>No parent shop available</h2>
+          <p>Ask an administrator to grant access to a parent shop or child workshop.</p>
+        </section>
+        {% endif %}
+      </section>
+    </div>
+  </main>
+  <script>
+  function lobbyCsrfToken() {
+    return (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+  }
+  async function lobbyLogout(button) {
+    const errorEl = document.getElementById('lobbyLogoutError');
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+    }
+    const token = lobbyCsrfToken();
+    if (!token) {
+      if (errorEl) {
+        errorEl.textContent = 'Refresh the page and try again.';
+        errorEl.hidden = false;
+      }
+      return;
+    }
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Logging out...';
+    try {
+      const resp = await fetch('/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        redirect: 'manual',
+        headers: {'X-CSRFToken': token},
+      });
+      if (resp.status >= 400) throw new Error('Logout failed');
+      window.location.replace('/login');
+    } catch (err) {
+      button.disabled = false;
+      button.textContent = originalLabel || 'Log out';
+      if (errorEl) {
+        errorEl.textContent = 'Logout failed. Please try again.';
+        errorEl.hidden = false;
+      }
+    }
+  }
+  </script>
+</body>
+</html>

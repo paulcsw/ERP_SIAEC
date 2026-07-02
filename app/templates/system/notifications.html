@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Notifications - CIS ERP{% endblock %}
+{% block breadcrumb %}System Control &rsaquo; Notifications{% endblock %}
+
+{% block head %}
+<style>
+  .p7-shell{display:flex;flex-direction:column;gap:16px;padding:20px;background:#f7f9fc;min-height:100%}
+  .p7-band{background:#fff;border:1px solid #dfe6ef;border-radius:8px;padding:16px}
+  .p7-field{border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:8px 10px;font-size:13px;width:100%}
+  .p7-field[readonly]{background:#f8fafc;color:#475569;cursor:default}
+  .p7-chip{display:inline-flex;align-items:center;min-height:28px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:3px 8px;font-size:11px;font-weight:650;color:#1f3b59}
+  .p7-config-note{margin-top:8px;color:#64748b;font-size:12px}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="p7-shell" id="system-control-content" data-system-surface="notifications">
+  <header>
+    <div class="text-[10px] uppercase tracking-wider text-surf-400 font-semibold">System Control</div>
+    <h1 class="text-2xl font-semibold text-navy-900">System Notification Control</h1>
+    <p class="text-sm text-surf-500 mt-1">Readiness, recipients, templates, and delivery log for managed notification channels.</p>
+  </header>
+
+  <section class="grid lg:grid-cols-2 gap-4">
+    <div class="p7-band">
+      <h2 class="text-lg font-semibold text-navy-900 mb-3">Readiness</h2>
+      <div class="space-y-3">
+        <div class="rounded-lg border border-surf-100 bg-surf-50 p-3">
+          <div class="flex items-center justify-between"><strong>Teams</strong><span class="p7-chip">{{ 'Ready' if notification_status.teams.ready else 'Blocked' }}</span></div>
+          <p class="text-sm text-surf-500 mt-1">{{ notification_status.teams.blocked_reason or 'Teams webhook is configured.' }}</p>
+        </div>
+        <div class="rounded-lg border border-surf-100 bg-surf-50 p-3">
+          <div class="flex items-center justify-between"><strong>Outlook</strong><span class="p7-chip">{{ 'Ready' if notification_status.outlook.ready else 'Blocked' }}</span></div>
+          <p class="text-sm text-surf-500 mt-1">{{ notification_status.outlook.blocked_reason or 'Graph sender and recipients are configured.' }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="p7-band">
+      <h2 class="text-lg font-semibold text-navy-900 mb-3">Recipients</h2>
+      <label class="block text-xs text-surf-500 mb-2">Teams recipients
+        <input class="p7-field mt-1" value="{{ configs.get('teams_recipients', '') }}" readonly aria-readonly="true" data-disabled-reason="Configured outside this screen" title="Configured outside this screen">
+      </label>
+      <label class="block text-xs text-surf-500">Outlook recipients
+        <input class="p7-field mt-1" value="{{ configs.get('outlook_recipients', '') }}" readonly aria-readonly="true" data-disabled-reason="Configured outside this screen" title="Configured outside this screen">
+      </label>
+      <div class="p7-config-note">Configured outside this screen.</div>
+    </div>
+  </section>
+
+  <section class="p7-band">
+    <h2 class="text-lg font-semibold text-navy-900 mb-3">Templates</h2>
+    <div class="grid lg:grid-cols-2 gap-3">
+      <label class="block text-xs text-surf-500">Teams message template
+        <textarea class="p7-field mt-1" rows="4" readonly aria-readonly="true" data-disabled-reason="Configured outside this screen" title="Configured outside this screen">{{ configs.get('teams_message_template', '') }}</textarea>
+      </label>
+      <label class="block text-xs text-surf-500">Outlook body template
+        <textarea class="p7-field mt-1" rows="4" readonly aria-readonly="true" data-disabled-reason="Configured outside this screen" title="Configured outside this screen">{{ configs.get('outlook_body_template', '') }}</textarea>
+      </label>
+    </div>
+    <div class="p7-config-note">Configured outside this screen.</div>
+  </section>
+
+  <section class="p7-band">
+    <h2 class="text-lg font-semibold text-navy-900 mb-3">Delivery Log</h2>
+    <div class="overflow-x-auto">
+      <table class="tbl" style="min-width:860px">
+        <thead><tr><th>Created</th><th>Event</th><th>Channel</th><th>Recipient</th><th>Status</th><th>Last Error</th></tr></thead>
+        <tbody>
+        {% for delivery in deliveries %}
+          <tr>
+            <td class="text-xs">{{ delivery.created_at.strftime('%Y-%m-%d %H:%M') if delivery.created_at else '-' }}</td>
+            <td class="text-xs">{{ delivery.event_type }}</td>
+            <td class="text-xs">{{ delivery.channel }}</td>
+            <td class="text-xs">{{ delivery.recipient or '-' }}</td>
+            <td><span class="p7-chip">{{ delivery.status }}</span></td>
+            <td class="text-xs">{{ delivery.last_error or '' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-sm text-surf-400 py-8">No delivery records</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

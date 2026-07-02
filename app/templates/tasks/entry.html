@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Data Entry - CIS ERP{% endblock %}
-{% block breadcrumb %}Tasks &rsaquo; Data Entry{% endblock %}
+{% block title %}{{ entry_title | default('Data Entry') }} - CIS ERP{% endblock %}
+{% block breadcrumb %}{{ entry_breadcrumb | default('Tasks &rsaquo; Data Entry') | safe }}{% endblock %}
 
 {% block head %}
 <style>
@@ -49,7 +49,7 @@
           onsubmit="event.preventDefault(); refreshTaskEntry({ search: (this.elements.search.value || '').trim(), ac: '', edit: '' });">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-base font-semibold text-navy-900">My Assigned Tasks</h2>
+          <h2 class="text-base font-semibold text-navy-900">{{ entry_heading | default('My Assigned Tasks') }}</h2>
           <p class="text-xs text-surf-400 mt-0.5">{{ shop_context or 'All Shops' }}</p>
         </div>
         <div class="w-32 shrink-0">
@@ -252,39 +252,46 @@
                     </div>
                     <div>
                       <label class="text-xs font-medium text-surf-400 block mb-1">MH Incurred (cumulative)</label>
-                      <input type="number" name="mh_incurred_hours" class="inp w-full text-sm" step="0.5" min="0"
+                      <input type="number" name="mh_incurred_hours" class="inp w-full text-sm" step="0.01" min="0" inputmode="decimal"
                              value="{{ editing_task.mh_incurred_hours }}">
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <input type="checkbox" name="has_issue" class="chk" id="hasIssueChk" {% if editing_task.has_issue %}checked{% endif %} value="true">
-                      <label for="hasIssueChk" class="text-sm text-navy-700">Has Active Issue</label>
                     </div>
                   </div>
 
-                  <div>
-                    <label class="text-xs font-medium text-surf-400 block mb-1.5">Worker Assignment</label>
-                    <select name="assigned_worker_id" class="inp w-full text-sm">
-                      <option value="">Unassigned</option>
-                      {% for w in editing_workers %}
-                      <option value="{{ w.id }}" {% if editing_task.assigned_worker_id == w.id %}selected{% endif %}>{{ w.name }}</option>
-                      {% endfor %}
-                    </select>
+                  <div class="space-y-3">
+                    <div>
+                      <label class="text-xs font-medium text-surf-400 block mb-1.5">Worker Assignment</label>
+                      <select name="assigned_worker_id" class="inp w-full text-sm">
+                        <option value="">Unassigned</option>
+                        {% for w in editing_workers %}
+                        <option value="{{ w.id }}" {% if editing_task.assigned_worker_id == w.id %}selected{% endif %}>{{ w.name }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="text-xs font-medium text-surf-400 block mb-1">Deadline</label>
+                      <div class="inp w-full text-sm bg-surf-50 text-surf-600 flex items-center min-h-10">
+                        {{ editing_task.deadline_date or '-' }}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-4 mb-4">
                   <div>
-                    <label class="text-xs font-medium text-surf-400 block mb-1">Deadline</label>
-                    <input type="date" name="deadline_date" class="inp w-full text-sm"
-                           value="{{ editing_task.deadline_date or '' }}">
+                    <label class="text-xs font-medium text-surf-400 block mb-1">Issue Category</label>
+                    <select name="issue_category" class="inp w-full text-sm">
+                      <option value="" {% if not editing_task.issue_category %}selected{% endif %}>None</option>
+                      <option value="MATERIAL" {% if editing_task.issue_category == 'MATERIAL' %}selected{% endif %}>Material</option>
+                      <option value="PAPER_WORKS" {% if editing_task.issue_category == 'PAPER_WORKS' %}selected{% endif %}>Paper Works</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="text-xs font-medium text-surf-400 block mb-1">Issue Detail</label>
+                    <textarea name="issue_detail" class="inp w-full text-sm" rows="2" placeholder="Describe issue detail...">{{ editing_task.issue_detail or editing_task.critical_issue or '' }}</textarea>
                   </div>
                   <div>
                     <label class="text-xs font-medium text-surf-400 block mb-1">Remarks</label>
                     <textarea name="remarks" class="inp w-full text-sm" rows="2" placeholder="Add remarks...">{{ editing_task.remarks or '' }}</textarea>
-                  </div>
-                  <div>
-                    <label class="text-xs font-medium text-surf-400 block mb-1">Critical Issue</label>
-                    <textarea name="critical_issue" class="inp w-full text-sm" rows="2" placeholder="Describe critical issue...">{{ editing_task.critical_issue or '' }}</textarea>
                   </div>
                 </div>
 
@@ -429,8 +436,8 @@
 {% block mobile_content %}
 {# ===== MOBILE DATA ENTRY ===== #}
 <div class="mob-page active" id="mob-tasks">
-  <div class="flex flex-col h-full relative overflow-hidden" id="mob-entry-wrap">
-    <div id="mob-entry-stage">
+  <div class="flex flex-col h-full min-h-0 relative overflow-hidden" id="mob-entry-wrap">
+    <div id="mob-entry-stage" class="flex-1 min-h-0 overflow-hidden">
       {# M1: Aircraft List ??initial mobile view #}
       {% include "tasks/partials/_m1_aircraft.html" %}
     </div>
@@ -440,10 +447,11 @@
 
 {% block scripts %}
 <script>
-const TASK_ENTRY_CSRF = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-const TASK_ENTRY_WORKERS_BY_SHOP = {{ workers_by_shop | tojson }};
-let taskEntryActionInFlight = false;
-let taskEntryPendingScrollState = null;
+var TASK_ENTRY_CSRF = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+var TASK_ENTRY_WORKERS_BY_SHOP = {{ workers_by_shop | tojson }};
+var taskEntryActionInFlight = false;
+var taskEntryPendingScrollState = null;
+const taskEntryBasePath = {{ entry_base_path | default('/tasks/entry') | tojson }};
 
 function setTaskEntryButtonBusy(button, busy, busyText) {
   if (!button) return;
@@ -554,7 +562,7 @@ function refreshTaskEntry(overrides = {}, options = {}) {
     params.delete('edit');
   }
   const query = params.toString() ? '?' + params.toString() : '';
-  htmx.ajax('GET', '/tasks/entry' + query, {
+  htmx.ajax('GET', taskEntryBasePath + query, {
     target: '#task-entry-content',
     swap: 'innerHTML',
     select: '#task-entry-content > *',
@@ -574,7 +582,7 @@ function syncTaskEntryUrl(mutator) {
   const params = new URLSearchParams(window.location.search || '');
   mutator(params);
   const query = params.toString() ? '?' + params.toString() : '';
-  window.history.replaceState({}, '', '/tasks/entry' + query);
+  window.history.replaceState({}, '', taskEntryBasePath + query);
 }
 
 function closeDesktopEditor() {
@@ -635,6 +643,12 @@ function toOptionalInt(value) {
   return Number.isFinite(n) ? n : null;
 }
 
+function parseIssueOverride(value) {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return null;
+}
+
 function getTaskEntryWorkersForShop(shopId) {
   if (shopId === '' || shopId === null || shopId === undefined) return [];
   return TASK_ENTRY_WORKERS_BY_SHOP[String(shopId)] || TASK_ENTRY_WORKERS_BY_SHOP[shopId] || [];
@@ -690,7 +704,7 @@ function escapeTaskEntryHtml(value) {
 function formatTaskEntryMh(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return escapeTaskEntryHtml(value);
-  return n.toFixed(1);
+  return n.toFixed(2).replace(/\.?0+$/, '');
 }
 
 function renderDesktopStatusBadge(status) {
@@ -801,6 +815,12 @@ function submitDesktopQuickUpdate(event) {
     showToast('Error', 'MH Incurred must be a valid number.', 'red');
     return false;
   }
+  const issueCategory = (form.elements['issue_category']?.value || '').trim();
+  const issueDetail = (form.elements['issue_detail']?.value || '').trim();
+  if (issueCategory && !issueDetail) {
+    showToast('Error', 'Issue detail is required when an issue category is selected.', 'red');
+    return false;
+  }
 
   runTaskEntryAction(async () => {
     setTaskEntryButtonBusy(submitBtn, true, 'Saving...');
@@ -811,10 +831,9 @@ function submitDesktopQuickUpdate(event) {
           version,
           status,
           mh_incurred_hours: mhValue,
-          deadline_date: (form.elements['deadline_date']?.value || '').trim() || null,
           remarks: (form.elements['remarks']?.value || '').trim() || null,
-          critical_issue: (form.elements['critical_issue']?.value || '').trim() || null,
-          has_issue: !!form.elements['has_issue']?.checked,
+          issue_category: issueCategory || null,
+          issue_detail: issueDetail || null,
         },
       });
       updateDesktopTaskCard(taskId, snapshotResult);

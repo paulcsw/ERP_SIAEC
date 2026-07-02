@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="60">
+  <title>Meeting Room Display | CIS ERP</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f5f7fa;color:#0f1f33;font-family:Arial,Helvetica,sans-serif}
+    .meeting-tv{min-height:100vh;padding:22px 32px 18px;display:flex;flex-direction:column;gap:16px;background:#f7f8fa}
+    .tv-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:0;border-bottom:0;font-size:13px}
+    .tv-title{font-size:18px;line-height:1;font-weight:700;letter-spacing:-.015em;color:#0f172a}
+    .tv-subtitle{font-size:13px;color:#64748b;margin-top:0;font-weight:500}
+    .tv-view-state{font-size:13px;font-weight:600;color:#334155;text-align:right}
+    .tv-filter-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:8px 10px}
+    .tv-filter-pill{display:inline-flex;align-items:center;min-height:36px;border:1px solid #cbd5e1;border-radius:999px;background:#f8fafc;color:#0f1f33;font-size:16px;font-weight:900;padding:5px 14px}
+    .tv-filter-pill.primary{background:#e8f0f8;border-color:#8fb0d1;color:#1e3a5f}
+    .tv-review-strip{display:flex;gap:10px;overflow:hidden}
+    .tv-review-card{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:10px 12px;min-width:0;flex:1 1 0}
+    .tv-review-card.now{flex:2.1 1 0;border-color:#0f1f33;box-shadow:inset 0 0 0 1px #0f1f33}
+    .tv-review-label{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#64748b}
+    .tv-review-card.now .tv-review-label{color:#0f1f33}
+    .tv-review-ac{font-family:monospace;font-size:28px;font-weight:900;color:#0f1f33;line-height:1.05;margin-top:3px}
+    .tv-review-card.now .tv-review-ac{font-size:38px}
+    .tv-review-sub{font-size:14px;color:#36516f;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tv-review-reasons{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;color:#36516f;font-size:14px;font-weight:800}
+    .tv-review-bar{height:4px;border-radius:999px;background:#eef2f7;display:flex;overflow:hidden;margin-top:10px}
+    .tv-summary{display:grid;grid-template-columns:1.2fr 1.2fr repeat(4,1fr);gap:10px}
+    .tv-tile{background:#fff;border:1px solid #d8e0ea;border-left:7px solid #2e5a8a;border-radius:8px;padding:11px;min-height:88px}
+    .tv-tile.hot{border-left-color:#d4a017;background:#fffaf0}
+    .tv-tile-label{font-size:15px;font-weight:900;color:#36516f}
+    .tv-tile-value{font-size:36px;font-weight:900;margin-top:5px;color:#0f1f33}
+    .tv-tile-reason{font-size:14px;color:#7a5206;margin-top:3px;font-weight:800}
+    .tv-visuals{display:grid;grid-template-columns:1.24fr .88fr .88fr .82fr;gap:12px}
+    .tv-panel{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:14px;overflow:hidden}
+    .tv-panel h2{font-size:24px;margin:0 0 10px;color:#0f1f33;letter-spacing:0}
+    .tv-ranking{display:grid;gap:9px}
+    .tv-rank-row{display:grid;grid-template-columns:100px 1fr 64px 78px;gap:9px;align-items:center}
+    .tv-rank-ac{font-family:monospace;font-size:25px;font-weight:900;color:#0f1f33}
+    .tv-bar-track{height:24px;border-radius:7px;background:#eef2f7;overflow:hidden;border:1px solid #cbd5e1}
+    .risk-score-bar,.aircraft-risk-ranking-bar{height:100%;background:linear-gradient(90deg,#c8850a,#f2d88a);border-radius:7px}
+    .tv-rank-score{font-size:22px;font-weight:900;color:#7a5206;text-align:right}
+    .tv-rank-open{font-size:15px;font-weight:900;color:#36516f;text-align:right}
+    .tv-reasons{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+    .tv-chip{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:999px;padding:3px 8px;font-size:14px;font-weight:900;color:#1e3a5f;background:#f8fafc}
+    .tv-chip.hot{border-color:#d4a017;color:#7a5206;background:#fff8e8}
+    .tv-status-bar,.rfo-status-distribution-bar{height:36px;border-radius:8px;background:#eef2f7;display:flex;overflow:hidden;border:1px solid #cbd5e1}
+    .status-segment{height:100%;display:flex;align-items:center;justify-content:center;min-width:0;font-size:14px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+    .tv-legend{display:grid;gap:7px;margin-top:11px}
+    .tv-legend-row{display:flex;align-items:center;justify-content:space-between;font-size:16px;color:#0f1f33;font-weight:800}
+    .tv-dot{width:14px;height:14px;border-radius:4px;display:inline-block;margin-right:7px}
+    .tv-small-bars{display:grid;gap:9px}
+    .tv-mini-track,.issue-due-signal-bar{height:16px;border-radius:7px;background:#eef2f7;overflow:hidden;border:1px solid #d8e0ea}
+    .tv-mini-fill{height:100%;background:#d4a017;border-radius:7px}
+    .tv-mh-strip,.mh-ot-strip{display:grid;gap:8px}
+    .tv-mh-row{display:grid;grid-template-columns:94px 1fr 64px;gap:8px;align-items:center;font-size:15px;font-weight:900;color:#36516f}
+    .tv-main{display:grid;grid-template-columns:1.16fr .84fr;gap:12px;min-height:0;align-items:start}
+    .tv-board-panel{background:transparent;border:0;border-radius:0;padding:0;overflow:visible}
+    .tv-board-panel h2{font-size:24px;margin:0 0 8px;color:#0f1f33;letter-spacing:0}
+    .tv-aircraft-ranked-list{display:grid;gap:8px}
+    .tv-aircraft-ranked-row,.aircraft-compact-risk-card{background:#fff;border:1px solid #d8e0ea;border-left:7px solid #2e5a8a;border-radius:8px;padding:9px;min-height:0}
+    .tv-aircraft-ranked-row.critical{border-left-color:#d4a017;background:#fffaf0}
+    .tv-aircraft-row-top{display:grid;grid-template-columns:130px 1fr 250px;gap:10px;align-items:center}
+    .tv-ac-line{display:flex;align-items:center;gap:8px}
+    .tv-ac{font-family:monospace;font-size:30px;font-weight:900;color:#0f1f33}
+    .tv-level{font-size:16px;color:#7a5206;font-weight:900;text-align:right}
+    .tv-count-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:7px}
+    .tv-count{border:1px solid #d8e0ea;border-radius:7px;background:#f8fafc;padding:6px}
+    .tv-count-label{font-size:12px;color:#5a7ba3;font-weight:900}
+    .tv-count-value{font-size:21px;font-weight:900;margin-top:1px;color:#0f1f33}
+    .mini-status-bar{height:18px;border-radius:7px;background:#eef2f7;display:flex;overflow:hidden}
+    .tv-card-rfos{margin-top:7px;border-top:1px solid #d8e0ea;padding-top:7px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .nested-rfo-risk-row{display:grid;grid-template-columns:92px 82px 1fr;gap:7px;align-items:center;border:1px solid #e5ebf3;background:#fff;border-radius:7px;padding:6px;font-size:14px;font-weight:900}
+    .tv-status-badge{display:inline-flex;align-items:center;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:900;background:#eef2f7;color:#1e3a5f}
+    .tv-rfo-list{display:grid;gap:7px}
+    .tv-rfo{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:9px}
+    .tv-rfo-head{display:grid;grid-template-columns:38px 1fr 142px;gap:10px;align-items:center}
+    .tv-rfo-rank{width:30px;height:30px;border-radius:999px;background:#1e3a5f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900}
+    .tv-rfo-title{font-family:monospace;font-size:25px;font-weight:900;color:#0f1f33}
+    .tv-rfo-glance{display:grid;grid-template-columns:92px 1fr 120px;gap:8px;align-items:center;margin-top:4px;font-size:16px;color:#36516f;font-weight:900}
+    .tv-rfo-problem{color:#7a5206}
+    .tv-rfo-due{color:#1e3a5f}
+    .tv-rfo-next-action,.tv-action{font-size:16px;font-weight:900;color:#7a5206;text-align:right}
+    .tv-detail{margin-top:8px;background:#f8fafc;border:1px solid #d8e0ea;border-left:7px solid #d4a017;border-radius:8px;padding:10px}
+    .tv-detail h3{font-size:22px;margin:0 0 6px;color:#0f1f33}
+    .tv-detail-body{font-size:17px;line-height:1.35;font-weight:800;color:#0f1f33}
+    .tv-priority-ribbon{display:flex;align-items:center;gap:10px;margin:-10px -10px 10px;padding:9px 12px;background:#b27905;color:#fff;border-radius:8px 8px 0 0}
+    .tv-priority-ribbon span{font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.18);border-radius:4px;padding:2px 9px}
+    .tv-priority-ribbon strong{font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+    .tv-footer-note{font-size:14px;color:#5a7ba3;font-weight:800}
+    .tv-summary,.tv-visuals,.tv-main{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+    .tv-contract-copy{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+    .tv-filter-strip{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+    .tv-filter-pill{min-height:28px;border-color:#e5e7eb;background:#fff;color:#334155;font-size:12px;font-weight:600;padding:3px 10px}
+    .tv-filter-pill.primary{background:#fff;border-color:#d1d5db;color:#0f172a}
+    .tv-review-strip{gap:10px;min-height:0}
+    .tv-review-card{border-color:#e5e7eb;border-radius:8px;padding:12px 14px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+    .tv-review-card.now{flex:2.4 1 0;border:1.5px solid #0f172a;box-shadow:0 2px 8px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04)}
+    .tv-review-ac{font-size:18px;font-weight:700;color:#0f172a;letter-spacing:-.02em}
+    .tv-review-card.now .tv-review-ac{font-size:32px;line-height:1}
+    .tv-review-sub{font-size:13px;color:#334155}
+    .tv-review-reasons{gap:14px;margin-top:10px;font-size:12px;color:#334155}
+    .tv-review-reasons span{position:relative;padding-left:11px}
+    .tv-review-reasons span::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:#d97706}
+    .tv-ref-body{display:grid;grid-template-columns:1fr 400px;gap:16px;flex:1;min-height:0}
+    .tv-ref-main,.tv-ref-side{display:flex;flex-direction:column;gap:16px;min-width:0}
+    .tv-hero-ref{background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.04);flex:1;display:flex;flex-direction:column;position:relative}
+    .tv-hero-ref::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#d97706}
+    .tv-hero-ref.risk-critical::before,.tv-hero-ref.risk-high::before{background:#dc2626}
+    .tv-hero-ref.risk-medium::before{background:#2563eb}
+    .tv-hero-ref.risk-normal::before{background:#059669}
+    .tv-hero-band-ref{display:flex;align-items:center;gap:14px;padding:14px 28px 0;white-space:nowrap;color:#0f172a}
+    .tv-hero-prio-ref{font-size:10.5px;font-weight:700;letter-spacing:.1em;padding:2px 9px;background:transparent;color:#d97706;border:1px solid #fde68a;border-radius:3px;text-transform:uppercase}
+    .tv-hero-decision-ref{font-size:13px;letter-spacing:.12em;font-weight:700;color:#334155;text-transform:uppercase}
+    .tv-hero-grid-ref{display:grid;grid-template-columns:1fr 280px;flex:1;min-height:0}
+    .tv-hero-left-ref{padding:16px 28px 26px;display:flex;flex-direction:column;gap:16px}
+    .tv-hero-right-ref{padding:18px 22px 22px;display:flex;flex-direction:column;gap:10px;background:#fafafb;border-left:1px solid #eef0f3}
+    .tv-hero-loc-ref{font-size:14px;color:#64748b}
+    .tv-hero-rfo-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:44px;font-weight:800;color:#0f172a;letter-spacing:-.025em;line-height:1}
+    .tv-hero-shop-ref{font-size:13px;color:#64748b}
+    .tv-hero-note-ref{background:#f9fafb;border:1px solid #eef0f3;border-radius:6px;padding:12px 14px}
+    .tv-hero-note-lbl-ref{font-size:10.5px;letter-spacing:.1em;color:#64748b;text-transform:uppercase;font-weight:700;margin-bottom:6px}
+    .tv-hero-note-body-ref{font-size:17px;line-height:1.5;color:#0f172a}
+    .tv-hero-actions-ref{margin-top:auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #eef0f3}
+    .tv-hero-actions-lbl-ref{font-size:10.5px;letter-spacing:.1em;color:#94a3b8;text-transform:uppercase;font-weight:700;flex-shrink:0}
+    .tv-hero-actions-row-ref{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;font-size:14px;color:#334155}
+    .tv-action-pill-ref{position:relative;font-weight:600}
+    .tv-action-pill-ref+.tv-action-pill-ref::before{content:"";position:absolute;left:-8px;top:50%;width:3px;height:3px;border-radius:50%;background:#94a3b8;transform:translateY(-50%)}
+    .tv-risk-ref{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:6px;min-width:0}
+    .tv-risk-due-ref{border-left:2px solid #d97706}
+    .tv-risk-mh-ref{border-left:2px solid #2563eb}
+    .tv-risk-ot-ref{border-left:2px solid #dc2626}
+    .tv-risk-confirm-ref{border-left:2px solid #64748b}
+    .tv-risk-lbl-ref{font-size:10.5px;color:#64748b;letter-spacing:.06em;text-transform:uppercase;font-weight:700;white-space:nowrap}
+    .tv-risk-val-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:18px;font-weight:700;color:#0f172a;margin-top:2px;line-height:1.05;white-space:nowrap}
+    .tv-hero-reasons-ref{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:6px;margin-top:6px}
+    .tv-hero-reason-ref{font-size:11.5px;color:#334155;position:relative;padding-left:11px}
+    .tv-hero-reason-ref::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:#d97706}
+    .tv-next-ref,.tv-log-ref{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:20px 22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+    .tv-next-lbl-ref,.tv-log-lbl-ref{font-size:10.5px;letter-spacing:.12em;color:#64748b;text-transform:uppercase;font-weight:700}
+    .tv-next-tail-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:30px;font-weight:800;color:#0f172a;margin-top:8px;line-height:1;letter-spacing:-.02em}
+    .tv-next-model-ref{font-size:13px;color:#64748b;margin-top:5px}
+    .tv-next-divider-ref{height:1px;background:#e5e7eb;margin:16px 0}
+    .tv-next-rfo-ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;font-weight:800;color:#0f172a}
+    .tv-next-rfo-name-ref{font-size:12.5px;color:#64748b;margin-top:3px}
+    .tv-next-action-ref{font-size:12px;color:#334155;margin-top:10px}
+    .tv-log-ref{flex:1;min-height:0;display:flex;flex-direction:column}
+    .tv-log-list-ref{display:flex;flex-direction:column;gap:8px;overflow:auto;margin-top:12px}
+    .tv-log-item-ref{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fafafb;border:1px solid #eef0f3;padding:9px 12px;border-radius:4px;font-size:12px}
+    .tv-bottom-ref{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+    .tv-bottom-track-ref{position:relative;height:4px;background:#f1f2f5;border-radius:2px;overflow:hidden}
+    .tv-bottom-fill-ref{position:absolute;left:0;top:0;bottom:0;background:#0f172a;width:18%}
+    .tv-bottom-labels-ref{display:flex;justify-content:space-between;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:#94a3b8;white-space:nowrap}
+    .tv-bottom-labels-ref span:first-child{color:#0f172a;font-weight:800}
+    @media(max-width:1450px){
+      .tv-summary{grid-template-columns:repeat(3,1fr)}
+      .tv-visuals{grid-template-columns:1fr 1fr}
+      .tv-main{grid-template-columns:1fr}
+      .tv-aircraft-row-top{grid-template-columns:1fr}
+    }
+    @media(max-width:900px){
+      .tv-summary,.tv-visuals{grid-template-columns:1fr}
+      .tv-header{align-items:flex-start;flex-direction:column;gap:8px}
+      .tv-view-state{text-align:left}
+    }
+  </style>
+</head>
+<body>
+
+
+
+
+
+  <main class="meeting-tv" data-display-mode="tv" data-display="tv" data-tv-layout="room-dashboard" data-tv-density="large-screen" data-testid="meeting-tv-light-layout" data-default-view="all-aircraft" data-reference-port="zip-tv-display">
+    <header class="tv-header">
+      <div>
+        <div class="tv-title">Weekly Aircraft Review</div>
+        <span class="tv-contract-copy">Meeting Room Display</span>
+        <div class="tv-subtitle">2026-05-25 · Auto-refresh 60s · Risk overview · Aircraft/RFO Risk Agenda</div>
+      </div>
+      <div class="tv-view-state"><strong>0/11</strong> RFOs reviewed</div>
+      <span class="tv-contract-copy">View: All Aircraft · Risk-first · Due window 7 days</span>
+    </header>
+
+    <section class="tv-filter-strip" data-testid="meeting-tv-filter-strip" data-filter-mode="pills" aria-label="Filter and slicing strip">
+      <span class="tv-filter-pill primary">All Aircraft</span>
+      <span class="tv-filter-pill">Workshop: All workshops</span>
+      <span class="tv-filter-pill">Risk type: All risk reasons</span>
+      <span class="tv-filter-pill">Due window 7 days</span>
+      <span class="tv-filter-pill primary">Sort by: Risk-first</span>
+    </section>
+
+    <section class="tv-review-strip" data-testid="tv-review-flow-strip" aria-label="Weekly aircraft review sequence">
+
+      <article class="tv-review-card now">
+        <div class="tv-review-label">Now · #1</div>
+        <div class="tv-review-ac">9V-A3H</div>
+        <div class="tv-review-sub">B777-300ER · SQ · 2 open</div>
+        <div class="tv-review-reasons">
+          <span>Waiting</span><span>Material issue</span><span>Pending transfer</span>
+        </div>
+        <div class="tv-review-bar">
+
+
+
+          <span style="width:50.0%;background:#2e5a8a"></span>
+
+
+
+
+
+          <span style="width:50.0%;background:#c8850a"></span>
+
+        </div>
+      </article>
+
+      <article class="tv-review-card ">
+        <div class="tv-review-label">Up next · #2</div>
+        <div class="tv-review-ac">9V-B2A</div>
+        <div class="tv-review-sub">B777-300ER · SQ · 2 open</div>
+        <div class="tv-review-reasons">
+          <span>Waiting</span><span>Material issue</span><span>Pending transfer</span>
+        </div>
+        <div class="tv-review-bar">
+
+          <span style="width:50.0%;background:#7c8694"></span>
+
+
+
+
+
+
+
+          <span style="width:50.0%;background:#c8850a"></span>
+
+        </div>
+      </article>
+
+      <article class="tv-review-card ">
+        <div class="tv-review-label">Up next · #3</div>
+        <div class="tv-review-ac">9V-P6A</div>
+        <div class="tv-review-sub">B777-300ER · SQ · 1 open</div>
+        <div class="tv-review-reasons">
+          <span>Waiting</span><span>Material issue</span><span>Pending transfer</span>
+        </div>
+        <div class="tv-review-bar">
+
+
+
+
+
+
+
+
+
+          <span style="width:100.0%;background:#c8850a"></span>
+
+        </div>
+      </article>
+
+      <article class="tv-review-card ">
+        <div class="tv-review-label">Up next · #4</div>
+        <div class="tv-review-ac">9V-B2B</div>
+        <div class="tv-review-sub">B777-300ER · TR · 2 open</div>
+        <div class="tv-review-reasons">
+          <span>Revised date</span><span>Due soon</span><span>OT threshold risk</span>
+        </div>
+        <div class="tv-review-bar">
+
+
+
+          <span style="width:100.0%;background:#2e5a8a"></span>
+
+
+
+
+
+
+
+        </div>
+      </article>
+
+      <article class="tv-review-card ">
+        <div class="tv-review-label">Up next · #5</div>
+        <div class="tv-review-ac">9V-A3M</div>
+        <div class="tv-review-sub">B777-300ER · TR · 2 open</div>
+        <div class="tv-review-reasons">
+          <span>Revised date</span><span>OT threshold risk</span><span>Needs check</span>
+        </div>
+        <div class="tv-review-bar">
+
+          <span style="width:50.0%;background:#7c8694"></span>
+
+          <span style="width:50.0%;background:#2e5a8a"></span>
+
+
+
+
+
+
+
+        </div>
+      </article>
+
+    </section>
+
+    <section class="tv-ref-body" aria-label="Meeting broadcast review surface">
+      <div class="tv-ref-main">
+        <article class="tv-hero-ref risk-critical">
+          <div class="tv-hero-band-ref">
+            <span class="tv-hero-prio-ref">Priority 1</span>
+            <span class="tv-hero-decision-ref">Accept or reject transfer · Decision needed</span>
+          </div>
+          <div class="tv-hero-grid-ref">
+            <div class="tv-hero-left-ref">
+
+              <div class="tv-hero-loc-ref">9V-A3H · Galley · A3SM - A3 Sheet Metal</div>
+              <div class="tv-hero-rfo-ref">RFO-A3-H1</div>
+              <div class="tv-hero-shop-ref">Owner Test Supervisor · Tech 1 assigned: Test Worker</div>
+              <div class="tv-hero-note-ref">
+                <div class="tv-hero-note-lbl-ref">Situation</div>
+                <div class="tv-hero-note-body-ref">
+                  Material:
+                  Material issue blocks installation Deadline 2026-05-26; revised date exists.
+                </div>
+              </div>
+              <div class="tv-hero-actions-ref">
+                <div class="tv-hero-actions-lbl-ref">Decision options</div>
+                <div class="tv-hero-actions-row-ref">
+                  <span class="tv-action-pill-ref">Change owner</span>
+                  <span class="tv-action-pill-ref">Update issue</span>
+                  <span class="tv-action-pill-ref">Request transfer</span>
+                  <span class="tv-action-pill-ref">Revise date</span>
+                </div>
+              </div>
+
+            </div>
+            <div class="tv-hero-right-ref">
+              <div class="tv-risk-ref tv-risk-due-ref"><div><div class="tv-risk-lbl-ref">Due</div><div class="tv-risk-val-ref">2026-05-26</div></div></div>
+              <div class="tv-risk-ref tv-risk-mh-ref"><div><div class="tv-risk-lbl-ref">MH</div><div class="tv-risk-val-ref">/14.0</div></div></div>
+              <div class="tv-risk-ref tv-risk-ot-ref"><div><div class="tv-risk-lbl-ref">OT</div><div class="tv-risk-val-ref">3.0 h</div></div></div>
+              <div class="tv-risk-ref tv-risk-confirm-ref"><div><div class="tv-risk-lbl-ref">Last update</div><div class="tv-risk-val-ref">2026-05-21 08:08</div></div></div>
+              <div class="tv-hero-reasons-ref">
+
+                <span class="tv-hero-reason-ref">Waiting</span><span class="tv-hero-reason-ref">Material issue</span><span class="tv-hero-reason-ref">Pending transfer</span><span class="tv-hero-reason-ref">Revised date</span><span class="tv-hero-reason-ref">Due soon</span><span class="tv-hero-reason-ref">No update &gt; 72h</span>
+
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="tv-ref-side" role="complementary">
+        <section class="tv-next-ref">
+          <div class="tv-next-lbl-ref">Next up</div>
+
+          <div class="tv-next-tail-ref">9V-B2A</div>
+          <div class="tv-next-model-ref">B2SM - B2 Sheet Metal</div>
+          <div class="tv-next-divider-ref"></div>
+          <div class="tv-next-rfo-ref">RFO-B2A-001</div>
+          <div class="tv-next-rfo-name-ref">Galley</div>
+          <div class="tv-next-action-ref">Accept or reject transfer</div>
+
+        </section>
+        <section class="tv-log-ref">
+          <div class="tv-log-lbl-ref">Live decision log</div>
+          <div class="tv-log-list-ref">
+
+
+            <div class="tv-log-item-ref">No decisions recorded yet — start of meeting</div>
+
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="tv-summary" aria-label="Executive Summary">
+      <article class="tv-tile hot"><div class="tv-tile-label">Active Aircraft</div><div class="tv-tile-value">7</div><div class="tv-tile-reason">Aircraft in meeting scope</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">Critical Aircraft</div><div class="tv-tile-value">2</div><div class="tv-tile-reason">Risk-first comparison</div></article>
+      <article class="tv-tile"><div class="tv-tile-label">Open RFO</div><div class="tv-tile-value">11</div><div class="tv-tile-reason">Needs discussion</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">Waiting RFO</div><div class="tv-tile-value">5</div><div class="tv-tile-reason">Blocker or shop response</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">Material Issues</div><div class="tv-tile-value">4</div><div class="tv-tile-reason">Open blockers</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">Pending Transfers</div><div class="tv-tile-value">3</div><div class="tv-tile-reason">Receiver action</div></article>
+      <article class="tv-tile"><div class="tv-tile-label">Due Soon</div><div class="tv-tile-value">5</div><div class="tv-tile-reason">Deadline window</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">No update &gt; 72h</div><div class="tv-tile-value">5</div><div class="tv-tile-reason">Needs check</div></article>
+      <article class="tv-tile"><div class="tv-tile-label">OT threshold risk</div><div class="tv-tile-value">5</div><div class="tv-tile-reason">OT attached</div></article>
+    </section>
+
+    <section class="tv-visuals" aria-label="Visual Overview">
+      <section class="tv-panel" data-tv-chart="top-risk-aircraft" data-testid="aircraft-risk-ranking">
+        <h2>Risk Overview · Top Risk Aircraft</h2>
+        <div class="tv-ranking">
+
+          <div>
+            <div class="tv-rank-row">
+              <div class="tv-rank-ac">9V-A3H</div>
+              <div class="tv-bar-track"><div class="risk-score-bar aircraft-risk-ranking-bar" style="width:100.0%"></div></div>
+              <div class="tv-rank-score">26</div>
+              <div class="tv-rank-open">2 open</div>
+            </div>
+            <div class="tv-footer-note">Risk reasons</div>
+            <div class="tv-reasons" aria-label="Risk reasons">
+              <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="tv-rank-row">
+              <div class="tv-rank-ac">9V-B2A</div>
+              <div class="tv-bar-track"><div class="risk-score-bar aircraft-risk-ranking-bar" style="width:81.0%"></div></div>
+              <div class="tv-rank-score">21</div>
+              <div class="tv-rank-open">2 open</div>
+            </div>
+            <div class="tv-footer-note">Risk reasons</div>
+            <div class="tv-reasons" aria-label="Risk reasons">
+              <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="tv-rank-row">
+              <div class="tv-rank-ac">9V-P6A</div>
+              <div class="tv-bar-track"><div class="risk-score-bar aircraft-risk-ranking-bar" style="width:46.0%"></div></div>
+              <div class="tv-rank-score">12</div>
+              <div class="tv-rank-open">1 open</div>
+            </div>
+            <div class="tv-footer-note">Risk reasons</div>
+            <div class="tv-reasons" aria-label="Risk reasons">
+              <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="tv-rank-row">
+              <div class="tv-rank-ac">9V-B2B</div>
+              <div class="tv-bar-track"><div class="risk-score-bar aircraft-risk-ranking-bar" style="width:38.0%"></div></div>
+              <div class="tv-rank-score">10</div>
+              <div class="tv-rank-open">2 open</div>
+            </div>
+            <div class="tv-footer-note">Risk reasons</div>
+            <div class="tv-reasons" aria-label="Risk reasons">
+              <span class="tv-chip hot">Revised date</span><span class="tv-chip hot">Due soon</span><span class="tv-chip hot">OT threshold risk</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="tv-rank-row">
+              <div class="tv-rank-ac">9V-A3M</div>
+              <div class="tv-bar-track"><div class="risk-score-bar aircraft-risk-ranking-bar" style="width:19.0%"></div></div>
+              <div class="tv-rank-score">5</div>
+              <div class="tv-rank-open">2 open</div>
+            </div>
+            <div class="tv-footer-note">Risk reasons</div>
+            <div class="tv-reasons" aria-label="Risk reasons">
+              <span class="tv-chip hot">Revised date</span><span class="tv-chip hot">OT threshold risk</span><span class="tv-chip hot">Needs check</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="tv-rank-row">
+              <div class="tv-rank-ac">9V-A3N</div>
+              <div class="tv-bar-track"><div class="risk-score-bar aircraft-risk-ranking-bar" style="width:0.0%"></div></div>
+              <div class="tv-rank-score">0</div>
+              <div class="tv-rank-open">1 open</div>
+            </div>
+            <div class="tv-footer-note">Risk reasons</div>
+            <div class="tv-reasons" aria-label="Risk reasons">
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="tv-panel" data-tv-chart="rfo-status-distribution" data-testid="rfo-status-distribution">
+        <h2>Overall RFO Status Distribution</h2>
+        <div class="tv-status-bar rfo-status-distribution-bar">
+
+
+          <div class="status-segment" style="width:15.4%;background:#94a3b8">2</div>
+
+
+
+          <div class="status-segment" style="width:46.2%;background:#2e5a8a">6</div>
+
+
+
+
+
+          <div class="status-segment" style="width:15.4%;background:#2d7a4f">2</div>
+
+
+
+          <div class="status-segment" style="width:23.1%;background:#6d28d9">3</div>
+
+
+        </div>
+        <div class="tv-legend">
+
+          <div class="tv-legend-row"><span><i class="tv-dot" style="background:#94a3b8"></i>Not Started</span><strong>2</strong></div>
+
+          <div class="tv-legend-row"><span><i class="tv-dot" style="background:#2e5a8a"></i>In Progress</span><strong>6</strong></div>
+
+          <div class="tv-legend-row"><span><i class="tv-dot" style="background:#d4a017"></i>Waiting</span><strong>0</strong></div>
+
+          <div class="tv-legend-row"><span><i class="tv-dot" style="background:#2d7a4f"></i>Completed</span><strong>2</strong></div>
+
+          <div class="tv-legend-row"><span><i class="tv-dot" style="background:#6d28d9"></i>Transfer Pending</span><strong>3</strong></div>
+
+        </div>
+      </section>
+
+      <section class="tv-panel" data-testid="issue-due-signals">
+        <h2>Issue / Due / Revised Signals</h2>
+        <div class="tv-small-bars">
+
+          <div>
+            <div class="tv-legend-row"><span>Material issue</span><strong>4</strong></div>
+            <div class="tv-mini-track issue-due-signal-bar"><div class="tv-mini-fill" style="width:80.0%;background:#d4a017"></div></div>
+          </div>
+
+          <div>
+            <div class="tv-legend-row"><span>Paper Works issue</span><strong>1</strong></div>
+            <div class="tv-mini-track issue-due-signal-bar"><div class="tv-mini-fill" style="width:20.0%;background:#6d28d9"></div></div>
+          </div>
+
+          <div>
+            <div class="tv-legend-row"><span>Pending transfer</span><strong>3</strong></div>
+            <div class="tv-mini-track issue-due-signal-bar"><div class="tv-mini-fill" style="width:60.0%;background:#2e5a8a"></div></div>
+          </div>
+
+          <div>
+            <div class="tv-legend-row"><span>Due soon</span><strong>5</strong></div>
+            <div class="tv-mini-track issue-due-signal-bar"><div class="tv-mini-fill" style="width:100.0%;background:#c8850a"></div></div>
+          </div>
+
+          <div>
+            <div class="tv-legend-row"><span>Overdue</span><strong>0</strong></div>
+            <div class="tv-mini-track issue-due-signal-bar"><div class="tv-mini-fill" style="width:0%;background:#b93a3a"></div></div>
+          </div>
+
+          <div>
+            <div class="tv-legend-row"><span>Revised date</span><strong>4</strong></div>
+            <div class="tv-mini-track issue-due-signal-bar"><div class="tv-mini-fill" style="width:80.0%;background:#5a7ba3"></div></div>
+          </div>
+
+          <div>
+            <div class="tv-legend-row"><span>No update > 72h</span><strong>5</strong></div>
+            <div class="tv-mini-track issue-due-signal-bar"><div class="tv-mini-fill" style="width:100.0%;background:#a56b08"></div></div>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="tv-panel" data-testid="mh-ot-summary">
+        <h2>MH / OT Summary</h2>
+        <div class="tv-mh-strip mh-ot-strip">
+          <div class="tv-mh-row"><span>Planned MH</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:100%;background:#2e5a8a"></div></div><strong>97.0</strong></div>
+          <div class="tv-mh-row"><span>Actual MH</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:59.8%;background:#2d7a4f"></div></div><strong>58.0</strong></div>
+          <div class="tv-mh-row"><span>OT hours</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:100%;background:#d4a017"></div></div><strong>198.4</strong></div>
+          <div class="tv-mh-row"><span>Variance</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:100%;background:#5a7ba3"></div></div><strong>-39.0</strong></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="tv-main">
+      <section class="tv-board-panel" data-tv-aircraft-risk-board data-testid="aircraft-risk-board" data-board-density="filled" aria-label="Aircraft Risk Board">
+        <h2>Aircraft Risk Board</h2>
+        <div class="tv-footer-note">Top problematic RFOs nested under each Aircraft</div>
+        <div class="tv-aircraft-ranked-list">
+
+          <article class="tv-aircraft-ranked-row tv-agenda-item aircraft-compact-risk-card critical">
+            <div class="tv-aircraft-row-top">
+              <div>
+                <div class="tv-ac-line">
+                  <div class="tv-ac">9V-A3H</div>
+                </div>
+                <div class="tv-level">Critical</div>
+              </div>
+              <div>
+                <div class="mini-status-bar">
+
+
+
+                  <span class="status-segment" style="width:50.0%;background:#2e5a8a"></span>
+
+
+
+
+
+                  <span class="status-segment" style="width:50.0%;background:#c8850a"></span>
+
+                </div>
+                <div class="tv-mh-row mh-ot-strip" style="margin-top:6px"><span>MH/OT</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:59.1%;background:#2e5a8a"></div></div><strong>13.0/22.0</strong></div>
+              </div>
+              <div class="tv-count-grid">
+                <div class="tv-count"><div class="tv-count-label">Open</div><div class="tv-count-value">2</div></div>
+                <div class="tv-count"><div class="tv-count-label">Wait</div><div class="tv-count-value">2</div></div>
+                <div class="tv-count"><div class="tv-count-label">Issue</div><div class="tv-count-value">2</div></div>
+                <div class="tv-count"><div class="tv-count-label">Transfer</div><div class="tv-count-value">1</div></div>
+              </div>
+            </div>
+            <div class="tv-reasons">
+              <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span>
+            </div>
+            <div class="tv-card-rfos">
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-A3-H1</strong>
+                <span class="tv-status-badge">Transfer Pending</span>
+                <span>Accept or reject transfer</span>
+              </div>
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-A3-H2</strong>
+                <span class="tv-status-badge">In Progress</span>
+                <span>Resolve issue</span>
+              </div>
+
+            </div>
+          </article>
+
+          <article class="tv-aircraft-ranked-row tv-agenda-item aircraft-compact-risk-card critical">
+            <div class="tv-aircraft-row-top">
+              <div>
+                <div class="tv-ac-line">
+                  <div class="tv-ac">9V-B2A</div>
+                </div>
+                <div class="tv-level">Critical</div>
+              </div>
+              <div>
+                <div class="mini-status-bar">
+
+                  <span class="status-segment" style="width:50.0%;background:#7c8694"></span>
+
+
+
+
+
+
+
+                  <span class="status-segment" style="width:50.0%;background:#c8850a"></span>
+
+                </div>
+                <div class="tv-mh-row mh-ot-strip" style="margin-top:6px"><span>MH/OT</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:58.8%;background:#2e5a8a"></div></div><strong>10.0/17.0</strong></div>
+              </div>
+              <div class="tv-count-grid">
+                <div class="tv-count"><div class="tv-count-label">Open</div><div class="tv-count-value">2</div></div>
+                <div class="tv-count"><div class="tv-count-label">Wait</div><div class="tv-count-value">1</div></div>
+                <div class="tv-count"><div class="tv-count-label">Issue</div><div class="tv-count-value">1</div></div>
+                <div class="tv-count"><div class="tv-count-label">Transfer</div><div class="tv-count-value">1</div></div>
+              </div>
+            </div>
+            <div class="tv-reasons">
+              <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span>
+            </div>
+            <div class="tv-card-rfos">
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-B2A-001</strong>
+                <span class="tv-status-badge">Transfer Pending</span>
+                <span>Accept or reject transfer</span>
+              </div>
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-B2A-002</strong>
+                <span class="tv-status-badge">Not Started</span>
+                <span>Confirm update</span>
+              </div>
+
+            </div>
+          </article>
+
+          <article class="tv-aircraft-ranked-row tv-agenda-item aircraft-compact-risk-card critical">
+            <div class="tv-aircraft-row-top">
+              <div>
+                <div class="tv-ac-line">
+                  <div class="tv-ac">9V-P6A</div>
+                </div>
+                <div class="tv-level">High</div>
+              </div>
+              <div>
+                <div class="mini-status-bar">
+
+
+
+
+
+
+
+
+
+                  <span class="status-segment" style="width:100.0%;background:#c8850a"></span>
+
+                </div>
+                <div class="tv-mh-row mh-ot-strip" style="margin-top:6px"><span>MH/OT</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:37.5%;background:#2e5a8a"></div></div><strong>3.0/8.0</strong></div>
+              </div>
+              <div class="tv-count-grid">
+                <div class="tv-count"><div class="tv-count-label">Open</div><div class="tv-count-value">1</div></div>
+                <div class="tv-count"><div class="tv-count-label">Wait</div><div class="tv-count-value">1</div></div>
+                <div class="tv-count"><div class="tv-count-label">Issue</div><div class="tv-count-value">1</div></div>
+                <div class="tv-count"><div class="tv-count-label">Transfer</div><div class="tv-count-value">1</div></div>
+              </div>
+            </div>
+            <div class="tv-reasons">
+              <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span>
+            </div>
+            <div class="tv-card-rfos">
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-P6-001</strong>
+                <span class="tv-status-badge">Transfer Pending</span>
+                <span>Accept or reject transfer</span>
+              </div>
+
+            </div>
+          </article>
+
+          <article class="tv-aircraft-ranked-row tv-agenda-item aircraft-compact-risk-card critical">
+            <div class="tv-aircraft-row-top">
+              <div>
+                <div class="tv-ac-line">
+                  <div class="tv-ac">9V-B2B</div>
+                </div>
+                <div class="tv-level">High</div>
+              </div>
+              <div>
+                <div class="mini-status-bar">
+
+
+
+                  <span class="status-segment" style="width:100.0%;background:#2e5a8a"></span>
+
+
+
+
+
+
+
+                </div>
+                <div class="tv-mh-row mh-ot-strip" style="margin-top:6px"><span>MH/OT</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:71.4%;background:#2e5a8a"></div></div><strong>10.0/14.0</strong></div>
+              </div>
+              <div class="tv-count-grid">
+                <div class="tv-count"><div class="tv-count-label">Open</div><div class="tv-count-value">2</div></div>
+                <div class="tv-count"><div class="tv-count-label">Wait</div><div class="tv-count-value">1</div></div>
+                <div class="tv-count"><div class="tv-count-label">Issue</div><div class="tv-count-value">1</div></div>
+                <div class="tv-count"><div class="tv-count-label">Transfer</div><div class="tv-count-value">0</div></div>
+              </div>
+            </div>
+            <div class="tv-reasons">
+              <span class="tv-chip hot">Revised date</span><span class="tv-chip hot">Due soon</span><span class="tv-chip hot">OT threshold risk</span>
+            </div>
+            <div class="tv-card-rfos">
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-B2B-002</strong>
+                <span class="tv-status-badge">In Progress</span>
+                <span>Resolve issue</span>
+              </div>
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-B2B-001</strong>
+                <span class="tv-status-badge">In Progress</span>
+                <span>Review deadline risk</span>
+              </div>
+
+            </div>
+          </article>
+
+          <article class="tv-aircraft-ranked-row tv-agenda-item aircraft-compact-risk-card ">
+            <div class="tv-aircraft-row-top">
+              <div>
+                <div class="tv-ac-line">
+                  <div class="tv-ac">9V-A3M</div>
+                </div>
+                <div class="tv-level">Watch</div>
+              </div>
+              <div>
+                <div class="mini-status-bar">
+
+                  <span class="status-segment" style="width:50.0%;background:#7c8694"></span>
+
+                  <span class="status-segment" style="width:50.0%;background:#2e5a8a"></span>
+
+
+
+
+
+
+
+                </div>
+                <div class="tv-mh-row mh-ot-strip" style="margin-top:6px"><span>MH/OT</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:40.0%;background:#2e5a8a"></div></div><strong>6.0/15.0</strong></div>
+              </div>
+              <div class="tv-count-grid">
+                <div class="tv-count"><div class="tv-count-label">Open</div><div class="tv-count-value">2</div></div>
+                <div class="tv-count"><div class="tv-count-label">Wait</div><div class="tv-count-value">0</div></div>
+                <div class="tv-count"><div class="tv-count-label">Issue</div><div class="tv-count-value">0</div></div>
+                <div class="tv-count"><div class="tv-count-label">Transfer</div><div class="tv-count-value">0</div></div>
+              </div>
+            </div>
+            <div class="tv-reasons">
+              <span class="tv-chip hot">Revised date</span><span class="tv-chip hot">OT threshold risk</span><span class="tv-chip hot">Needs check</span>
+            </div>
+            <div class="tv-card-rfos">
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-A3-M2</strong>
+                <span class="tv-status-badge">Not Started</span>
+                <span>Confirm update</span>
+              </div>
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-A3-M1</strong>
+                <span class="tv-status-badge">In Progress</span>
+                <span>Monitor</span>
+              </div>
+
+            </div>
+          </article>
+
+          <article class="tv-aircraft-ranked-row tv-agenda-item aircraft-compact-risk-card ">
+            <div class="tv-aircraft-row-top">
+              <div>
+                <div class="tv-ac-line">
+                  <div class="tv-ac">9V-A3N</div>
+                </div>
+                <div class="tv-level">Normal</div>
+              </div>
+              <div>
+                <div class="mini-status-bar">
+
+
+
+                  <span class="status-segment" style="width:50.0%;background:#2e5a8a"></span>
+
+
+
+                  <span class="status-segment" style="width:50.0%;background:#2d7a4f"></span>
+
+
+
+                </div>
+                <div class="tv-mh-row mh-ot-strip" style="margin-top:6px"><span>MH/OT</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:72.7%;background:#2e5a8a"></div></div><strong>8.0/11.0</strong></div>
+              </div>
+              <div class="tv-count-grid">
+                <div class="tv-count"><div class="tv-count-label">Open</div><div class="tv-count-value">1</div></div>
+                <div class="tv-count"><div class="tv-count-label">Wait</div><div class="tv-count-value">0</div></div>
+                <div class="tv-count"><div class="tv-count-label">Issue</div><div class="tv-count-value">0</div></div>
+                <div class="tv-count"><div class="tv-count-label">Transfer</div><div class="tv-count-value">0</div></div>
+              </div>
+            </div>
+            <div class="tv-reasons">
+
+            </div>
+            <div class="tv-card-rfos">
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-A3-N1</strong>
+                <span class="tv-status-badge">Completed</span>
+                <span>Monitor</span>
+              </div>
+
+              <div class="nested-rfo-risk-row">
+                <strong>RFO-A3-N2</strong>
+                <span class="tv-status-badge">In Progress</span>
+                <span>Monitor</span>
+              </div>
+
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <section class="tv-panel" data-tv-top-risk-rfos data-testid="top-risk-rfos" data-card-density="glance" aria-label="Top Risk RFOs">
+        <h2>Top Risk RFOs</h2>
+        <div class="tv-rfo-list">
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">1</div>
+              <div>
+                <div class="tv-rfo-title">9V-A3H · RFO-A3-H1</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">Transfer Pending</span>
+                  <span class="tv-rfo-problem">MATERIAL</span>
+                  <span class="tv-rfo-due">2026-05-26 · Revised</span>
+                </div>
+                <div class="tv-reasons">
+                  <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span>
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Accept or reject transfer</div>
+            </div>
+          </article>
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">2</div>
+              <div>
+                <div class="tv-rfo-title">9V-B2A · RFO-B2A-001</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">Transfer Pending</span>
+                  <span class="tv-rfo-problem">MATERIAL</span>
+                  <span class="tv-rfo-due">2026-05-27 · Revised</span>
+                </div>
+                <div class="tv-reasons">
+                  <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span>
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Accept or reject transfer</div>
+            </div>
+          </article>
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">3</div>
+              <div>
+                <div class="tv-rfo-title">9V-P6A · RFO-P6-001</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">Transfer Pending</span>
+                  <span class="tv-rfo-problem">MATERIAL</span>
+                  <span class="tv-rfo-due">2026-05-27</span>
+                </div>
+                <div class="tv-reasons">
+                  <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span>
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Accept or reject transfer</div>
+            </div>
+          </article>
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">4</div>
+              <div>
+                <div class="tv-rfo-title">9V-A3H · RFO-A3-H2</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">In Progress</span>
+                  <span class="tv-rfo-problem">MATERIAL</span>
+                  <span class="tv-rfo-due">2026-05-28</span>
+                </div>
+                <div class="tv-reasons">
+                  <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Due soon</span>
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Resolve issue</div>
+            </div>
+          </article>
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">5</div>
+              <div>
+                <div class="tv-rfo-title">9V-B2B · RFO-B2B-002</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">In Progress</span>
+                  <span class="tv-rfo-problem">PAPER_WORKS</span>
+                  <span class="tv-rfo-due">2026-05-29</span>
+                </div>
+                <div class="tv-reasons">
+                  <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Paper Works issue</span>
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Resolve issue</div>
+            </div>
+          </article>
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">6</div>
+              <div>
+                <div class="tv-rfo-title">9V-A3M · RFO-A3-M2</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">Not Started</span>
+                  <span class="tv-rfo-problem">Needs check</span>
+                  <span class="tv-rfo-due">2026-05-31</span>
+                </div>
+                <div class="tv-reasons">
+                  <span class="tv-chip hot">Needs check</span><span class="tv-chip hot">Manpower conflict</span>
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Confirm update</div>
+            </div>
+          </article>
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">7</div>
+              <div>
+                <div class="tv-rfo-title">9V-B2A · RFO-B2A-002</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">Not Started</span>
+                  <span class="tv-rfo-problem">Needs check</span>
+                  <span class="tv-rfo-due">2026-05-29</span>
+                </div>
+                <div class="tv-reasons">
+                  <span class="tv-chip hot">Needs check</span><span class="tv-chip hot">Manpower conflict</span>
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Confirm update</div>
+            </div>
+          </article>
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">8</div>
+              <div>
+                <div class="tv-rfo-title">9V-B2B · RFO-B2B-001</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">In Progress</span>
+                  <span class="tv-rfo-problem">Revised date</span>
+                  <span class="tv-rfo-due">2026-05-28 · Revised</span>
+                </div>
+                <div class="tv-reasons">
+                  <span class="tv-chip hot">Revised date</span><span class="tv-chip hot">Due soon</span><span class="tv-chip hot">OT threshold risk</span>
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Review deadline risk</div>
+            </div>
+          </article>
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">9</div>
+              <div>
+                <div class="tv-rfo-title">9V-A3M · RFO-A3-M1</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">In Progress</span>
+                  <span class="tv-rfo-problem">Revised date</span>
+                  <span class="tv-rfo-due">2026-05-29 · Revised</span>
+                </div>
+                <div class="tv-reasons">
+                  <span class="tv-chip hot">Revised date</span><span class="tv-chip hot">OT threshold risk</span>
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Monitor</div>
+            </div>
+          </article>
+
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">10</div>
+              <div>
+                <div class="tv-rfo-title">9V-A3N · RFO-A3-N1</div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">Completed</span>
+                  <span class="tv-rfo-problem">No issue</span>
+                  <span class="tv-rfo-due">2026-06-02</span>
+                </div>
+                <div class="tv-reasons">
+
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>Monitor</div>
+            </div>
+          </article>
+
+        </div>
+
+        <div class="tv-detail" aria-label="Top Risk Item">
+          <div class="tv-priority-ribbon">
+            <span>Priority 1</span>
+            <strong>Accept or reject transfer</strong>
+          </div>
+          <h3>Top Risk Item</h3>
+
+          <div class="tv-detail-body">
+            9V-A3H / RFO-A3-H1 · Transfer Pending · 2026-05-26 · Revised<br>
+            Next action Accept or reject transfer
+          </div>
+          <div class="tv-reasons">
+            <span class="tv-chip hot">Waiting</span><span class="tv-chip hot">Material issue</span><span class="tv-chip hot">Pending transfer</span><span class="tv-chip hot">Revised date</span><span class="tv-chip hot">Due soon</span>
+          </div>
+
+        </div>
+      </section>
+    </section>
+    <div class="tv-bottom-ref" aria-label="Meeting progress">
+      <div class="tv-bottom-track-ref"><div class="tv-bottom-fill-ref"></div></div>
+      <div class="tv-bottom-labels-ref">
+        <span>9V-A3H</span><span>9V-B2A</span><span>9V-P6A</span><span>9V-B2B</span><span>9V-A3M</span><span>9V-A3N</span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -53,6 +53,7 @@ def _month_options() -> list[dict]:
     return opts
 
 
+@router.get("/control/manpower")
 @router.get("/stats/ot")
 async def ot_stats_page(
     request: Request,
@@ -208,11 +209,11 @@ async def ot_stats_page(
     ]
     reason_colors = {
         "BACKLOG": "bg-navy-600", "SCHEDULE_PRESSURE": "bg-navy-400",
-        "AOG": "bg-st-red", "MANPOWER_SHORTAGE": "bg-gold-500", "OTHER": "bg-surf-300",
+        "AOG": "bg-st-red", "MANPOWER_SHORTAGE": "bg-gold-500", "OVERTIME": "bg-navy-500", "OTHER": "bg-surf-300",
     }
     reason_text_colors = {
         "BACKLOG": "text-white", "SCHEDULE_PRESSURE": "text-white",
-        "AOG": "text-white", "MANPOWER_SHORTAGE": "text-navy-900", "OTHER": "text-navy-700",
+        "AOG": "text-white", "MANPOWER_SHORTAGE": "text-navy-900", "OVERTIME": "text-white", "OTHER": "text-navy-700",
     }
     leading_reason = reason_bars[0]["code"].replace("_", " ").title() if reason_bars else None
     leading_reason_pct = round(reason_bars[0]["pct"]) if reason_bars else 0
@@ -290,4 +291,3 @@ async def ot_stats_page(
         weekly_footer=weekly_footer,
         is_sup_or_admin=is_sup_or_admin,
     ))
-

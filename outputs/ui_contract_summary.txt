@@ -1,0 +1,13 @@
+P8 UI contract summary
+
+PASS - UI/SSR route contract
+Command: .venv312/bin/python scripts/verify_ui_contract.py --phase P8
+Result: PASS: UI contract for P8; 53 templates; 65 SSR GET routes.
+
+PASS - Forbidden label check
+Command: .venv312/bin/python scripts/verify_forbidden_labels.py --phase P8 --json
+Result: finding_count 0 across current primary shell and supervisor-facing surfaces.
+
+PASS - P8 documentation/output contract
+Command: .venv312/bin/pytest tests/acceptance/test_p8_documentation_and_outputs.py -q
+Result: 5 passed in 0.01s

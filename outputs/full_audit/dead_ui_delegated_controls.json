@@ -1,0 +1,107 @@
+[
+  {
+    "surface": "Legacy/More/Search",
+    "file": "app/templates/more/index.html",
+    "line": 84,
+    "label": "Log out",
+    "evidence": "global template JS selector: `querySelector(All)?\\([\"\\'][^\"\\']*\\[data\\-logout\\-action\\][^\"\\']*[\"\\']\\)`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 69,
+    "label": "No Change for All Visible",
+    "evidence": "same-file JS selector: `matches\\([\"\\'][^\"\\']*\\[data\\-bulk\\-no\\-change\\][^\"\\']*[\"\\']\\)`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 125,
+    "label": "No Change for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `dataset\\.checkinAction\\b`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 128,
+    "label": "In Progress for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `dataset\\.checkinAction\\b`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 131,
+    "label": "Waiting for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `matches\\([\"\\'][^\"\\']*\\[data\\-open\\-waiting\\][^\"\\']*[\"\\']\\)`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 134,
+    "label": "Done for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `dataset\\.checkinAction\\b`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 137,
+    "label": "Transfer for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `matches\\([\"\\'][^\"\\']*\\[data\\-open\\-transfer\\][^\"\\']*[\"\\']\\)`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 154,
+    "label": "Save Waiting",
+    "evidence": "same-file JS selector: `matches\\([\"\\'][^\"\\']*\\[data\\-submit\\-waiting\\][^\"\\']*[\"\\']\\)`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 169,
+    "label": "Request Transfer",
+    "evidence": "same-file JS selector: `matches\\([\"\\'][^\"\\']*\\[data\\-submit\\-transfer\\][^\"\\']*[\"\\']\\)`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 188,
+    "label": "No Change for All Visible",
+    "evidence": "same-file JS selector: `matches\\([\"\\'][^\"\\']*\\[data\\-bulk\\-no\\-change\\][^\"\\']*[\"\\']\\)`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 205,
+    "label": "No Change for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `dataset\\.checkinAction\\b`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 206,
+    "label": "In Progress for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `dataset\\.checkinAction\\b`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 207,
+    "label": "Waiting for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `matches\\([\"\\'][^\"\\']*\\[data\\-open\\-waiting\\][^\"\\']*[\"\\']\\)`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 208,
+    "label": "Done for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `dataset\\.checkinAction\\b`"
+  },
+  {
+    "surface": "Workshop Floor",
+    "file": "app/templates/workshop/checkin.html",
+    "line": 209,
+    "label": "Transfer for {{ rfo.rfo_no }}",
+    "evidence": "same-file JS selector: `matches\\([\"\\'][^\"\\']*\\[data\\-open\\-transfer\\][^\"\\']*[\"\\']\\)`"
+  }
+]

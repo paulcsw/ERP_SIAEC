@@ -156,16 +156,39 @@
         <div>Team: {{ ot.user_team }}</div>
       </div>
     </div>
-  </div>
-  {% endif %}
-</div>
-{% endblock %}
+	  </div>
+	  {% endif %}
+	  {% if ot %}
+	  <div class="modal-overlay" id="modal-ot-action" data-ot-action-modal="true">
+	    <div class="card w-full sm:w-[460px]" onclick="event.stopPropagation()">
+	      <div class="px-5 py-4 border-b border-surf-100 flex items-center justify-between">
+	        <h3 id="ot-action-title" class="font-semibold text-navy-900">Confirm OT action</h3>
+	        <button type="button" onclick="closeOtActionModal()" class="text-surf-400 hover:text-navy-700 text-lg">&times;</button>
+	      </div>
+	      <div class="p-5 space-y-3">
+	        <p id="ot-action-copy" class="text-sm text-surf-500"></p>
+	        <label id="ot-action-comment-wrap" class="block">
+	          <span class="text-[10px] text-surf-400 uppercase tracking-wider font-medium mb-1 block">Reason</span>
+	          <textarea id="ot-action-comment" class="inp w-full text-sm" rows="3" placeholder="Enter rejection reason"></textarea>
+	        </label>
+	        <div id="ot-action-error" class="hidden text-xs text-st-red"></div>
+	        <div class="flex gap-3">
+	          <button type="button" class="btn-outline flex-1" onclick="closeOtActionModal()">Cancel</button>
+	          <button type="button" id="ot-action-confirm" class="btn-gold flex-1" onclick="confirmOtAction(this)">Confirm</button>
+	        </div>
+	      </div>
+	    </div>
+	  </div>
+	  {% endif %}
+	</div>
+	{% endblock %}
 
 {% block scripts %}
 <script>
-const csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-const otDetailRefreshHref = {{ (detail_href or back_href or '/ot') | tojson }};
-let otDetailActionInFlight = false;
+	var csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+	var otDetailRefreshHref = {{ (detail_href or back_href or '/ot') | tojson }};
+	var otDetailActionInFlight = false;
+	var otPendingAction = null;
 
 function getOtErrorMessage(payload, fallback) {
   if (!payload) return fallback;
@@ -231,71 +254,119 @@ function refreshOtDesktop(path) {
     pushURL: true,
   });
 }
-async function runOtDetailAction(actionFn) {
-  if (otDetailActionInFlight) return;
-  otDetailActionInFlight = true;
+	async function runOtDetailAction(actionFn) {
+	  if (otDetailActionInFlight) return;
+	  otDetailActionInFlight = true;
   try {
     await actionFn();
   } finally {
     otDetailActionInFlight = false;
-  }
-}
+	  }
+	}
 
-async function cancelOt(id, button) {
-  if (!confirm('Cancel this OT request?')) return;
-  await runOtDetailAction(async () => {
-    setOtButtonBusy(button, true, 'Cancelling...');
-    try {
-      await otRequestJson(`/api/ot/${id}/cancel`, { method: 'PATCH' });
-      showToast('Cancelled', 'OT request cancelled', 'green');
-      refreshOtDesktop(otDetailRefreshHref);
-    } catch (err) {
-      showToast('Error', err.message || 'Failed', 'red');
-    } finally {
-      setOtButtonBusy(button, false);
-    }
-  });
-}
+	function openOtActionModal(config) {
+	  otPendingAction = config;
+	  document.getElementById('ot-action-title').textContent = config.title;
+	  document.getElementById('ot-action-copy').textContent = config.copy;
+	  document.getElementById('ot-action-confirm').textContent = config.confirmLabel || 'Confirm';
+	  document.getElementById('ot-action-comment').value = '';
+	  document.getElementById('ot-action-error').classList.add('hidden');
+	  document.getElementById('ot-action-error').textContent = '';
+	  document.getElementById('ot-action-comment-wrap').classList.toggle('hidden', !config.commentRequired);
+	  showModal('modal-ot-action');
+	}
 
-async function endorseOt(id, action, button) {
-  const comment = action === 'REJECT' ? prompt('Rejection reason:') : null;
-  if (action === 'REJECT' && comment === null) return;
-  await runOtDetailAction(async () => {
-    setOtButtonBusy(button, true, action === 'APPROVE' ? 'Endorsing...' : 'Rejecting...');
-    try {
-      await otRequestJson(`/api/ot/${id}/endorse`, {
-        method: 'POST',
-        json: { action, comment },
-      });
-      showToast(action === 'APPROVE' ? 'Endorsed' : 'Rejected', `OT-${id} ${action.toLowerCase()}d`, action === 'APPROVE' ? 'green' : 'red');
-      refreshOtDesktop(otDetailRefreshHref);
-    } catch (err) {
-      showToast('Error', err.message || 'Failed', 'red');
-    } finally {
-      setOtButtonBusy(button, false);
-    }
-  });
-}
+	function closeOtActionModal() {
+	  otPendingAction = null;
+	  closeModal('modal-ot-action');
+	}
 
-async function approveOt(id, action, button) {
-  const comment = action === 'REJECT' ? prompt('Rejection reason:') : null;
-  if (action === 'REJECT' && comment === null) return;
-  await runOtDetailAction(async () => {
-    setOtButtonBusy(button, true, action === 'APPROVE' ? 'Approving...' : 'Rejecting...');
-    try {
-      await otRequestJson(`/api/ot/${id}/approve`, {
-        method: 'POST',
-        json: { action, comment },
-      });
-      showToast(action === 'APPROVE' ? 'Approved' : 'Rejected', `OT-${id} ${action.toLowerCase()}d`, action === 'APPROVE' ? 'green' : 'red');
-      refreshOtDesktop(otDetailRefreshHref);
-    } catch (err) {
-      showToast('Error', err.message || 'Failed', 'red');
-    } finally {
-      setOtButtonBusy(button, false);
-    }
-  });
-}
+	async function confirmOtAction(button) {
+	  if (!otPendingAction) return;
+	  const actionConfig = otPendingAction;
+	  const comment = document.getElementById('ot-action-comment').value.trim();
+	  const errorEl = document.getElementById('ot-action-error');
+	  if (actionConfig.commentRequired && !comment) {
+	    errorEl.textContent = 'Reason is required.';
+	    errorEl.classList.remove('hidden');
+	    return;
+	  }
+	  await runOtDetailAction(async () => {
+	    const sourceButton = actionConfig.button;
+	    setOtButtonBusy(sourceButton, true, actionConfig.busyText);
+	    button.disabled = true;
+	    button.textContent = actionConfig.busyText || 'Saving...';
+	    try {
+	      const json = actionConfig.json ? Object.assign({}, actionConfig.json) : undefined;
+	      if (json && (actionConfig.commentRequired || comment)) {
+	        json.comment = comment;
+	      }
+	      await otRequestJson(actionConfig.url, {
+	        method: actionConfig.method,
+	        json: json,
+	      });
+	      closeOtActionModal();
+	      showToast(actionConfig.successTitle, actionConfig.successMessage, actionConfig.toastColor || 'green');
+	      refreshOtDesktop(otDetailRefreshHref);
+	    } catch (err) {
+	      errorEl.textContent = err.message || 'Failed';
+	      errorEl.classList.remove('hidden');
+	    } finally {
+	      button.disabled = false;
+	      button.textContent = actionConfig.confirmLabel || 'Confirm';
+	      setOtButtonBusy(sourceButton, false);
+	    }
+	  });
+	}
+
+	async function cancelOt(id, button) {
+	  openOtActionModal({
+	    button,
+	    title: 'Cancel OT request',
+	    copy: 'Cancel this OT request and keep an audit trail of the action.',
+	    confirmLabel: 'Cancel OT',
+	    busyText: 'Cancelling...',
+	    url: `/api/ot/${id}/cancel`,
+	    method: 'PATCH',
+	    successTitle: 'Cancelled',
+	    successMessage: 'OT request cancelled',
+	  });
+	}
+
+	async function endorseOt(id, action, button) {
+	  const isReject = action === 'REJECT';
+	  openOtActionModal({
+	    button,
+	    title: isReject ? 'Reject endorsement' : 'Endorse OT request',
+	    copy: isReject ? 'Record the rejection reason before sending the supervisor decision.' : 'Endorse this OT request for admin final approval.',
+	    confirmLabel: isReject ? 'Reject' : 'Endorse',
+	    busyText: isReject ? 'Rejecting...' : 'Endorsing...',
+	    commentRequired: isReject,
+	    url: `/api/ot/${id}/endorse`,
+	    method: 'POST',
+	    json: { action },
+	    successTitle: isReject ? 'Rejected' : 'Endorsed',
+	    successMessage: `OT-${id} ${action.toLowerCase()}d`,
+	    toastColor: isReject ? 'red' : 'green',
+	  });
+	}
+
+	async function approveOt(id, action, button) {
+	  const isReject = action === 'REJECT';
+	  openOtActionModal({
+	    button,
+	    title: isReject ? 'Reject final approval' : 'Approve OT request',
+	    copy: isReject ? 'Record the rejection reason before sending the admin decision.' : 'Approve this OT request as the final admin decision.',
+	    confirmLabel: isReject ? 'Reject' : 'Approve',
+	    busyText: isReject ? 'Rejecting...' : 'Approving...',
+	    commentRequired: isReject,
+	    url: `/api/ot/${id}/approve`,
+	    method: 'POST',
+	    json: { action },
+	    successTitle: isReject ? 'Rejected' : 'Approved',
+	    successMessage: `OT-${id} ${action.toLowerCase()}d`,
+	    toastColor: isReject ? 'red' : 'green',
+	  });
+	}
 </script>
 {% endblock %}
-

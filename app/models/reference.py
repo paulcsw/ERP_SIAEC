@@ -46,8 +46,17 @@ class WorkPackage(Base):
     )
     rfo_no: Mapped[str | None] = mapped_column(Unicode(50), nullable=True)
     title: Mapped[str] = mapped_column(Unicode(200), nullable=False)
+    monument: Mapped[str | None] = mapped_column(Unicode(100), nullable=True)
     start_date: Mapped[_date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[_date | None] = mapped_column(Date, nullable=True)
+    revised_date: Mapped[_date | None] = mapped_column(Date, nullable=True)
+    target_ops_return_date: Mapped[_date | None] = mapped_column(Date, nullable=True)
+    current_shop_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("shops.id", ondelete="NO ACTION"), nullable=True
+    )
+    current_owner_user_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="NO ACTION"), nullable=True
+    )
     priority: Mapped[int | None] = mapped_column(
         SmallInteger, nullable=True, server_default=text("0")
     )
@@ -65,6 +74,8 @@ class WorkPackage(Base):
         Index("uq_wp_rfo_no_not_null", "rfo_no", unique=True, mssql_where=text("rfo_no IS NOT NULL")),
         Index("idx_wp_aircraft", "aircraft_id"),
         Index("idx_wp_status", "status"),
+        Index("idx_wp_current_shop", "current_shop_id"),
+        Index("idx_wp_current_owner", "current_owner_user_id"),
     )
 
 
@@ -92,4 +103,3 @@ class ShopStream(Base):
         UniqueConstraint("work_package_id", "shop_code", name="uq_shop_stream"),
         Index("idx_ss_wp", "work_package_id"),
     )
-

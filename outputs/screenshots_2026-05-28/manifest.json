@@ -1,0 +1,100 @@
+[
+  {
+    "name": "01-login",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/01-login.png",
+    "title": "Login | SIAEC Operations Portal",
+    "url": "http://localhost:8000/login",
+    "excerpt": "- main:   - generic: SIAEC Operations Portal   - generic: Engineering operations   - heading \"Sign in\" [level=1]   - generic: Login ID   - textbox [active]   - generic: Password   - textbox   - button \"Sign in\""
+  },
+  {
+    "name": "02-lobby-scope-selection",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/02-lobby-scope-selection.png",
+    "title": "Lobby | SIAEC Operations Portal",
+    "url": "http://localhost:8000/lobby",
+    "excerpt": "- main:   - generic: SIAEC Operations Portal   - generic: Engineering operations   - generic: Dev Admin   - generic: DEV   - generic: Operational scope   - heading \"Select operating scope\" [level=1]   - paragraph: Choose the parent shop before entering Aircraft Control. Child workshop areas remain inside the selected board.   - region \"Parent shop selection\":     - link \"CIS CIS Aircraft Control Open board\":       - /url: /lobby/select?parent_shop_id=5       - generic: CIS       - heading \"CIS\" [level=2]       - strong: Aircraft Control       - generic: Open board"
+  },
+  {
+    "name": "03-aircraft-board",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/03-aircraft-board.png",
+    "title": "Aircraft Control | CIS ERP",
+    "url": "http://localhost:8000/control/aircraft?parent_shop_id=5",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "04-meeting-console",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/04-meeting-console.png",
+    "title": "Meeting Console | CIS ERP",
+    "url": "http://localhost:8000/control/meeting?parent_shop_id=5",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "05-rfo-detail",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/05-rfo-detail.png",
+    "title": "Aircraft Control | CIS ERP",
+    "url": "http://localhost:8000/rfo/1",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "06-task-manager",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/06-task-manager.png",
+    "title": "Task Manager - CIS ERP",
+    "url": "http://localhost:8000/tasks",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "07-data-entry",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/07-data-entry.png",
+    "title": "Data Entry - CIS ERP",
+    "url": "http://localhost:8000/tasks/entry",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "08-today-board",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/08-today-board.png",
+    "title": "Today Board | CIS ERP",
+    "url": "http://localhost:8000/floor/today",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "09-workshop-check-in",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/09-workshop-check-in.png",
+    "title": "Workshop Check-in - CIS ERP",
+    "url": "http://localhost:8000/floor/check-in",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "10-ot-requests",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/10-ot-requests.png",
+    "title": "OT Requests — CIS ERP",
+    "url": "http://localhost:8000/ot",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "11-manpower-ot-risk",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/11-manpower-ot-risk.png",
+    "title": "OT Dashboard | CIS ERP",
+    "url": "http://localhost:8000/control/manpower",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "12-people-roles",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/12-people-roles.png",
+    "title": "People & Roles - CIS ERP",
+    "url": "http://localhost:8000/system/people",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "13-shops-access",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/13-shops-access.png",
+    "title": "Shops / Teams / Access - CIS ERP",
+    "url": "http://localhost:8000/system/shops",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  },
+  {
+    "name": "14-system-settings",
+    "filePath": "/private/tmp/siaec_screenshots_2026-05-28/14-system-settings.png",
+    "title": "Settings / UI Options - CIS ERP",
+    "url": "http://localhost:8000/system/settings",
+    "excerpt": "- complementary:   - img \"SIAEC\"   - generic: CIS ERP Portal   - generic: SIA Engineering Company   - button \"Collapse sidebar\":   - navigation:     - link:       - /url: /tasks/entry     - link:       - /url: /stats/ot     - link:       - /url: /rfo     - generic: Aircraft Control     - link \"Aircraft Board\":       - /url: /control/aircraft       - generic: Aircraft Board     - link \"Meeting Console\":       - /url: /control/meeting       - generic: Meeting Console     - link \"Issue & Transfer Queue\":       - /url: /control/queues       - generic: Issue & Transfer Queue     - link \"Manpower / "
+  }
+]

@@ -239,11 +239,12 @@ async def test_ot_summary_avg_turnaround(async_client, db):
 
 async def test_monthly_usage_default_month(async_client, db):
     """Without ?month=, uses current month."""
-    await _seed_ot(db, user_id=1, dt="2026-03-11", minutes=120)
+    current_month = date.today().strftime("%Y-%m")
+    await _seed_ot(db, user_id=1, dt=f"{current_month}-11", minutes=120)
     resp = await async_client.get("/api/stats/ot-monthly-usage")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["month"] == "2026-03"
+    assert data["month"] == current_month
     assert data["limit_minutes"] == 4320
     assert isinstance(data["users"], list)
 
@@ -1156,15 +1157,15 @@ async def test_mobile_badges_scope_to_visible_domain(db):
 # ── Dashboard SSR tests ──────────────────────────────────────────────────
 
 async def test_dashboard_root_redirect(async_client, db):
-    """GET / redirects to /dashboard."""
+    """GET / redirects to the product lobby."""
     resp = await async_client.get("/", follow_redirects=False)
     assert resp.status_code == 302
-    assert "/dashboard" in resp.headers["location"]
+    assert "/lobby" in resp.headers["location"]
 
 
 async def test_dashboard_page(async_client, db):
-    """GET /dashboard returns 200 with KPI widgets."""
-    resp = await async_client.get("/dashboard")
+    """GET /legacy/dashboard returns 200 with legacy KPI widgets."""
+    resp = await async_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     body = resp.text
     assert "Dashboard" in body
@@ -1179,8 +1180,8 @@ async def test_dashboard_page(async_client, db):
 
 
 async def test_dashboard_unauthenticated(async_anon_client, db):
-    """Unauthenticated user gets 401 on /dashboard."""
-    resp = await async_anon_client.get("/dashboard")
+    """Unauthenticated user gets 401 on /legacy/dashboard."""
+    resp = await async_anon_client.get("/legacy/dashboard")
     assert resp.status_code == 401
 
 
@@ -1199,7 +1200,7 @@ async def test_task_manager_page(async_client, db):
     # Progress bar
     assert "tasks" in body
     # Filters
-    assert "All Shops" in body
+    assert "All CIS Shop" in body
     assert "All Status" in body
     # Modals
     assert "modal-new-task" in body
@@ -1400,14 +1401,14 @@ async def test_desktop_new_filter_uses_bell_icon(async_client, db):
 
 async def test_shared_top_bar_notification_bell_removed(async_client, db):
     """Shared desktop header should not render the inert notification bell."""
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     assert 'M15 17h5l-1.405-1.405A2.032' not in resp.text
 
 
 async def test_shared_header_search_form_targets_global_search(async_client, db):
     """Shared desktop header search should submit to the global search page."""
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     body = resp.text
     assert 'action="/search"' in body
@@ -1647,7 +1648,7 @@ async def test_ot_detail_refresh_target_preserves_list_state(async_client, db):
         f'data-detail-href="/ot/{ot_id}?status=PENDING&amp;search=Hydraulic&amp;date_from=2026-03-09&amp;date_to=2026-03-12&amp;page=3"'
         in body
     )
-    assert "const otDetailRefreshHref =" in body
+    assert "var otDetailRefreshHref =" in body
     assert "refreshOtDesktop(otDetailRefreshHref);" in body
 
 
@@ -1975,7 +1976,7 @@ async def test_ot_new_page_contains_mobile_responsive_submit_layout(async_client
 
 async def test_dashboard_rfo_links_use_path_route(rfo_env, async_client, db):
     """Dashboard RFO cards link to /rfo/<wp_id> (SSOT §11 path route)."""
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     body = resp.text
     # Should NOT contain /rfo/RFO- pattern (rfo_no in URL is wrong)
@@ -2081,7 +2082,7 @@ async def test_supervisor_without_shop_access_task_surfaces_forbidden_and_tabs_d
     assert more_resp.status_code == 200
     assert 'aria-disabled="true"' in more_resp.text
 
-    dashboard_resp = await sup_client.get("/dashboard")
+    dashboard_resp = await sup_client.get("/legacy/dashboard")
     assert dashboard_resp.status_code == 200
     assert 'aria-disabled="true"' in dashboard_resp.text
 
@@ -2125,7 +2126,7 @@ async def test_supervisor_with_shop_access_keeps_task_affordances_enabled(sup_cl
     assert more_resp.status_code == 200
     assert 'aria-disabled="true"' not in more_resp.text
 
-    dashboard_resp = await sup_client.get("/dashboard")
+    dashboard_resp = await sup_client.get("/legacy/dashboard")
     assert dashboard_resp.status_code == 200
     assert 'aria-disabled="true"' not in dashboard_resp.text
 
@@ -2158,7 +2159,7 @@ async def test_sidebar_rfo_hidden_for_worker(worker_client, db):
 
 async def test_sidebar_ot_stats_visible_for_admin(async_client, db):
     """Admin should see OT Dashboard link in sidebar."""
-    resp = await async_client.get("/dashboard")
+    resp = await async_client.get("/legacy/dashboard")
     assert resp.status_code == 200
     assert 'href="/stats/ot"' in resp.text
 
@@ -2175,7 +2176,7 @@ async def test_worker_without_shop_access_cross_surface_task_nav_stays_disabled(
     wp_id = await _seed_wp(db)
     ot_id = await _seed_ot(db, user_id=3, status="PENDING")
 
-    dashboard_resp = await worker_client.get("/dashboard")
+    dashboard_resp = await worker_client.get("/legacy/dashboard")
     assert dashboard_resp.status_code == 200
     assert 'aria-disabled="true"' in dashboard_resp.text
 

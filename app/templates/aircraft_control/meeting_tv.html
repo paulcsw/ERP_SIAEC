@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="60">
+  <title>Meeting Room Display | CIS ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Monaco,monospace}
+    *{box-sizing:border-box}
+    body{margin:0;background:#f5f7fa;color:#0f1f33;font-family:var(--font-sans)}
+    .rfo-id,.aircraft-reg,.timestamp{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+    .meeting-tv{min-height:100vh;padding:22px 32px 18px;display:flex;flex-direction:column;gap:16px;background:#f7f8fa}
+    .tv-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:0;border-bottom:0;font-size:13px}
+    .tv-title{font-size:18px;line-height:1;font-weight:700;letter-spacing:-.015em;color:#0f172a}
+    .tv-subtitle{font-size:13px;color:#64748b;margin-top:0;font-weight:500}
+    .tv-view-state{font-size:13px;font-weight:600;color:#334155;text-align:right}
+    .tv-filter-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:8px 10px}
+    .tv-filter-pill{display:inline-flex;align-items:center;min-height:36px;border:1px solid #cbd5e1;border-radius:999px;background:#f8fafc;color:#0f1f33;font-size:16px;font-weight:900;padding:5px 14px}
+    .tv-filter-pill.primary{background:#e8f0f8;border-color:#8fb0d1;color:#1e3a5f}
+    .tv-review-strip{display:flex;gap:10px;overflow:hidden}
+    .tv-review-card{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:10px 12px;min-width:0;flex:1 1 0}
+    .tv-review-card.now{flex:2.1 1 0;border-color:#0f1f33;box-shadow:inset 0 0 0 1px #0f1f33}
+    .tv-review-label{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#64748b}
+    .tv-review-card.now .tv-review-label{color:#0f1f33}
+    .tv-review-ac{font-family:var(--font-mono);font-size:28px;font-weight:900;color:#0f1f33;line-height:1.05;margin-top:3px}
+    .tv-review-card.now .tv-review-ac{font-size:38px}
+    .tv-review-sub{font-size:14px;color:#36516f;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tv-review-reasons{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;color:#36516f;font-size:14px;font-weight:800}
+    .tv-review-bar{height:4px;border-radius:999px;background:#eef2f7;display:flex;overflow:hidden;margin-top:10px}
+    .tv-summary{display:grid;grid-template-columns:1.2fr 1.2fr repeat(4,1fr);gap:10px}
+    .tv-tile{background:#fff;border:1px solid #d8e0ea;border-left:7px solid #2e5a8a;border-radius:8px;padding:11px;min-height:88px}
+    .tv-tile.hot{border-left-color:#d4a017;background:#fffaf0}
+    .tv-tile-label{font-size:15px;font-weight:900;color:#36516f}
+    .tv-tile-value{font-size:36px;font-weight:900;margin-top:5px;color:#0f1f33}
+    .tv-tile-reason{font-size:14px;color:#7a5206;margin-top:3px;font-weight:800}
+    .tv-visuals{display:grid;grid-template-columns:1.24fr .88fr .88fr .82fr;gap:12px}
+    .tv-panel{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:14px;overflow:hidden}
+    .tv-panel h2{font-size:24px;margin:0 0 10px;color:#0f1f33;letter-spacing:0}
+    .tv-ranking{display:grid;gap:9px}
+    .tv-rank-row{display:grid;grid-template-columns:100px 1fr 64px 78px;gap:9px;align-items:center}
+    .tv-rank-ac{font-family:var(--font-mono);font-size:25px;font-weight:900;color:#0f1f33}
+    .tv-bar-track{height:24px;border-radius:7px;background:#eef2f7;overflow:hidden;border:1px solid #cbd5e1}
+    .risk-score-bar,.aircraft-risk-ranking-bar{height:100%;background:linear-gradient(90deg,#c8850a,#f2d88a);border-radius:7px}
+    .tv-rank-score{font-size:22px;font-weight:900;color:#7a5206;text-align:right}
+    .tv-rank-open{font-size:15px;font-weight:900;color:#36516f;text-align:right}
+    .tv-reasons{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+    .tv-chip{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:999px;padding:3px 8px;font-size:14px;font-weight:900;color:#1e3a5f;background:#f8fafc}
+    .tv-chip.hot{border-color:#d4a017;color:#7a5206;background:#fff8e8}
+    .tv-status-bar,.rfo-status-distribution-bar{height:36px;border-radius:8px;background:#eef2f7;display:flex;overflow:hidden;border:1px solid #cbd5e1}
+    .status-segment{height:100%;display:flex;align-items:center;justify-content:center;min-width:0;font-size:14px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+    .tv-legend{display:grid;gap:7px;margin-top:11px}
+    .tv-legend-row{display:flex;align-items:center;justify-content:space-between;font-size:16px;color:#0f1f33;font-weight:800}
+    .tv-dot{width:14px;height:14px;border-radius:4px;display:inline-block;margin-right:7px}
+    .tv-small-bars{display:grid;gap:9px}
+    .tv-mini-track,.issue-due-signal-bar{height:16px;border-radius:7px;background:#eef2f7;overflow:hidden;border:1px solid #d8e0ea}
+    .tv-mini-fill{height:100%;background:#d4a017;border-radius:7px}
+    .tv-mh-strip,.mh-ot-strip{display:grid;gap:8px}
+    .tv-mh-row{display:grid;grid-template-columns:94px 1fr 64px;gap:8px;align-items:center;font-size:15px;font-weight:900;color:#36516f}
+    .tv-main{display:grid;grid-template-columns:1.16fr .84fr;gap:12px;min-height:0;align-items:start}
+    .tv-board-panel{background:transparent;border:0;border-radius:0;padding:0;overflow:visible}
+    .tv-board-panel h2{font-size:24px;margin:0 0 8px;color:#0f1f33;letter-spacing:0}
+    .tv-aircraft-ranked-list{display:grid;gap:8px}
+    .tv-aircraft-ranked-row,.aircraft-compact-risk-card{background:#fff;border:1px solid #d8e0ea;border-left:7px solid #2e5a8a;border-radius:8px;padding:9px;min-height:0}
+    .tv-aircraft-ranked-row.critical{border-left-color:#d4a017;background:#fffaf0}
+    .tv-aircraft-row-top{display:grid;grid-template-columns:130px 1fr 250px;gap:10px;align-items:center}
+    .tv-ac-line{display:flex;align-items:center;gap:8px}
+    .tv-ac{font-family:var(--font-mono);font-size:30px;font-weight:900;color:#0f1f33}
+    .tv-level{font-size:16px;color:#7a5206;font-weight:900;text-align:right}
+    .tv-count-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:7px}
+    .tv-count{border:1px solid #d8e0ea;border-radius:7px;background:#f8fafc;padding:6px}
+    .tv-count-label{font-size:12px;color:#5a7ba3;font-weight:900}
+    .tv-count-value{font-size:21px;font-weight:900;margin-top:1px;color:#0f1f33}
+    .mini-status-bar{height:18px;border-radius:7px;background:#eef2f7;display:flex;overflow:hidden}
+    .tv-card-rfos{margin-top:7px;border-top:1px solid #d8e0ea;padding-top:7px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .nested-rfo-risk-row{display:grid;grid-template-columns:92px 82px 1fr;gap:7px;align-items:center;border:1px solid #e5ebf3;background:#fff;border-radius:7px;padding:6px;font-size:14px;font-weight:900}
+    .tv-status-badge{display:inline-flex;align-items:center;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:900;background:#eef2f7;color:#1e3a5f}
+    .tv-rfo-list{display:grid;gap:7px}
+    .tv-rfo{background:#fff;border:1px solid #d8e0ea;border-radius:8px;padding:9px}
+    .tv-rfo-head{display:grid;grid-template-columns:38px 1fr 142px;gap:10px;align-items:center}
+    .tv-rfo-rank{width:30px;height:30px;border-radius:999px;background:#1e3a5f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900}
+    .tv-rfo-title{font-family:var(--font-mono);font-size:25px;font-weight:900;color:#0f1f33}
+    .tv-rfo-glance{display:grid;grid-template-columns:92px 1fr 120px;gap:8px;align-items:center;margin-top:4px;font-size:16px;color:#36516f;font-weight:900}
+    .tv-rfo-problem{color:#7a5206}
+    .tv-rfo-due{color:#1e3a5f}
+    .tv-rfo-next-action,.tv-action{font-size:16px;font-weight:900;color:#7a5206;text-align:right}
+    .tv-detail{margin-top:8px;background:#f8fafc;border:1px solid #d8e0ea;border-left:7px solid #d4a017;border-radius:8px;padding:10px}
+    .tv-detail h3{font-size:22px;margin:0 0 6px;color:#0f1f33}
+    .tv-detail-body{font-size:17px;line-height:1.35;font-weight:800;color:#0f1f33}
+    .tv-priority-ribbon{display:flex;align-items:center;gap:10px;margin:-10px -10px 10px;padding:9px 12px;background:#b27905;color:#fff;border-radius:8px 8px 0 0}
+    .tv-priority-ribbon span{font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.18);border-radius:4px;padding:2px 9px}
+    .tv-priority-ribbon strong{font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+    .tv-footer-note{font-size:14px;color:#5a7ba3;font-weight:800}
+    .tv-summary,.tv-visuals,.tv-main{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+    .tv-contract-copy{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+    .tv-filter-strip{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+    .tv-filter-pill{min-height:28px;border-color:#e5e7eb;background:#fff;color:#334155;font-size:12px;font-weight:600;padding:3px 10px}
+    .tv-filter-pill.primary{background:#fff;border-color:#d1d5db;color:#0f172a}
+    .tv-review-strip{gap:10px;min-height:0}
+    .tv-review-card{border-color:#e5e7eb;border-radius:8px;padding:12px 14px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+    .tv-review-card.now{flex:2.4 1 0;border:1.5px solid #0f172a;box-shadow:0 2px 8px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04)}
+    .tv-review-ac{font-size:18px;font-weight:700;color:#0f172a;letter-spacing:-.02em}
+    .tv-review-card.now .tv-review-ac{font-size:32px;line-height:1}
+    .tv-review-sub{font-size:13px;color:#334155}
+    .tv-review-reasons{gap:14px;margin-top:10px;font-size:12px;color:#334155}
+    .tv-review-reasons span{position:relative;padding-left:11px}
+    .tv-review-reasons span::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:#d97706}
+    .tv-ref-body{display:grid;grid-template-columns:1fr 400px;gap:16px;flex:1;min-height:0}
+    .tv-ref-main,.tv-ref-side{display:flex;flex-direction:column;gap:16px;min-width:0}
+    .tv-hero-ref{background:#fff;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.04);flex:1;display:flex;flex-direction:column;position:relative}
+    .tv-hero-ref::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#d97706}
+    .tv-hero-ref.risk-critical::before,.tv-hero-ref.risk-high::before{background:#dc2626}
+    .tv-hero-ref.risk-medium::before{background:#2563eb}
+    .tv-hero-ref.risk-normal::before{background:#059669}
+    .tv-hero-band-ref{display:flex;align-items:center;gap:14px;padding:14px 28px 0;white-space:nowrap;color:#0f172a}
+    .tv-hero-prio-ref{font-size:10.5px;font-weight:700;letter-spacing:.1em;padding:2px 9px;background:transparent;color:#d97706;border:1px solid #fde68a;border-radius:3px;text-transform:uppercase}
+    .tv-hero-decision-ref{font-size:13px;letter-spacing:.12em;font-weight:700;color:#334155;text-transform:uppercase}
+    .tv-hero-grid-ref{display:grid;grid-template-columns:1fr 280px;flex:1;min-height:0}
+    .tv-hero-left-ref{padding:16px 28px 26px;display:flex;flex-direction:column;gap:16px}
+    .tv-hero-right-ref{padding:18px 22px 22px;display:flex;flex-direction:column;gap:10px;background:#fafafb;border-left:1px solid #eef0f3}
+    .tv-hero-loc-ref{font-size:14px;color:#64748b}
+    .tv-hero-rfo-ref{font-family:var(--font-mono);font-size:44px;font-weight:800;color:#0f172a;letter-spacing:-.025em;line-height:1}
+    .tv-hero-shop-ref{font-size:13px;color:#64748b}
+    .tv-hero-note-ref{background:#f9fafb;border:1px solid #eef0f3;border-radius:6px;padding:12px 14px}
+    .tv-hero-note-lbl-ref{font-size:10.5px;letter-spacing:.1em;color:#64748b;text-transform:uppercase;font-weight:700;margin-bottom:6px}
+    .tv-hero-note-body-ref{font-size:17px;line-height:1.5;color:#0f172a}
+    .tv-hero-actions-ref{margin-top:auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #eef0f3}
+    .tv-hero-actions-lbl-ref{font-size:10.5px;letter-spacing:.1em;color:#94a3b8;text-transform:uppercase;font-weight:700;flex-shrink:0}
+    .tv-hero-actions-row-ref{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;font-size:14px;color:#334155}
+    .tv-action-pill-ref{position:relative;font-weight:600}
+    .tv-action-pill-ref+.tv-action-pill-ref::before{content:"";position:absolute;left:-8px;top:50%;width:3px;height:3px;border-radius:50%;background:#94a3b8;transform:translateY(-50%)}
+    .tv-risk-ref{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:6px;min-width:0}
+    .tv-risk-due-ref{border-left:2px solid #d97706}
+    .tv-risk-mh-ref{border-left:2px solid #2563eb}
+    .tv-risk-ot-ref{border-left:2px solid #dc2626}
+    .tv-risk-confirm-ref{border-left:2px solid #64748b}
+    .tv-risk-lbl-ref{font-size:10.5px;color:#64748b;letter-spacing:.06em;text-transform:uppercase;font-weight:700;white-space:nowrap}
+    .tv-risk-val-ref{font-family:var(--font-mono);font-size:18px;font-weight:700;color:#0f172a;margin-top:2px;line-height:1.05;white-space:nowrap}
+    .tv-hero-reasons-ref{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:6px;margin-top:6px}
+    .tv-hero-reason-ref{font-size:11.5px;color:#334155;position:relative;padding-left:11px}
+    .tv-hero-reason-ref::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:#d97706}
+    .tv-next-ref,.tv-log-ref{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:20px 22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+    .tv-next-lbl-ref,.tv-log-lbl-ref{font-size:10.5px;letter-spacing:.12em;color:#64748b;text-transform:uppercase;font-weight:700}
+    .tv-next-tail-ref{font-family:var(--font-mono);font-size:30px;font-weight:800;color:#0f172a;margin-top:8px;line-height:1;letter-spacing:-.02em}
+    .tv-next-model-ref{font-size:13px;color:#64748b;margin-top:5px}
+    .tv-next-divider-ref{height:1px;background:#e5e7eb;margin:16px 0}
+    .tv-next-rfo-ref{font-family:var(--font-mono);font-size:16px;font-weight:800;color:#0f172a}
+    .tv-next-rfo-name-ref{font-size:12.5px;color:#64748b;margin-top:3px}
+    .tv-next-action-ref{font-size:12px;color:#334155;margin-top:10px}
+    .tv-log-ref{flex:1;min-height:0;display:flex;flex-direction:column}
+    .tv-log-list-ref{display:flex;flex-direction:column;gap:8px;overflow:auto;margin-top:12px}
+    .tv-log-item-ref{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fafafb;border:1px solid #eef0f3;padding:9px 12px;border-radius:4px;font-size:12px}
+    .tv-bottom-ref{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+    .tv-bottom-track-ref{position:relative;height:4px;background:#f1f2f5;border-radius:2px;overflow:hidden}
+    .tv-bottom-fill-ref{position:absolute;left:0;top:0;bottom:0;background:#0f172a;width:18%}
+    .tv-bottom-labels-ref{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;color:#94a3b8;white-space:nowrap}
+    .tv-bottom-labels-ref span:first-child{color:#0f172a;font-weight:800}
+    @media(max-width:1450px){
+      .tv-summary{grid-template-columns:repeat(3,1fr)}
+      .tv-visuals{grid-template-columns:1fr 1fr}
+      .tv-main{grid-template-columns:1fr}
+      .tv-aircraft-row-top{grid-template-columns:1fr}
+    }
+    @media(max-width:900px){
+      .tv-summary,.tv-visuals{grid-template-columns:1fr}
+      .tv-header{align-items:flex-start;flex-direction:column;gap:8px}
+      .tv-view-state{text-align:left}
+    }
+  </style>
+</head>
+<body>
+  {% set top_aircraft = console.top_risk_aircraft[0] if console.top_risk_aircraft else None %}
+  {% set top_rfo = console.top_risk_rfos[0] if console.top_risk_rfos else None %}
+  {% set next_aircraft = console.top_risk_aircraft[1] if console.top_risk_aircraft|length > 1 else None %}
+  {% set next_rfo = console.top_risk_rfos[1] if console.top_risk_rfos|length > 1 else None %}
+  {% set top_score = console.max_aircraft_risk_score or 1 %}
+  <main class="meeting-tv" data-display-mode="tv" data-display="tv" data-tv-layout="room-dashboard" data-tv-density="large-screen" data-testid="meeting-tv-light-layout" data-default-view="all-aircraft" data-reference-port="zip-tv-display">
+    <header class="tv-header">
+      <div>
+        <div class="tv-title">Weekly Aircraft Review</div>
+        <span class="tv-contract-copy">Meeting Room Display</span>
+        <div class="tv-subtitle"><span class="timestamp">{{ selected_meeting_date }}</span> · Auto-refresh <span class="timestamp">60s</span> · Risk overview · Aircraft/RFO Risk Agenda</div>
+      </div>
+      <div class="tv-view-state"><strong>0/{{ console.open_rfo_count }}</strong> RFOs reviewed</div>
+      <span class="tv-contract-copy">View: All Aircraft · Risk-first · Due window 7 days</span>
+    </header>
+
+    <section class="tv-filter-strip" data-testid="meeting-tv-filter-strip" data-filter-mode="pills" aria-label="Filter and slicing strip">
+      <span class="tv-filter-pill primary">All Aircraft</span>
+      <span class="tv-filter-pill">Workshop: All workshops</span>
+      <span class="tv-filter-pill">Risk type: All risk reasons</span>
+      <span class="tv-filter-pill">Due window 7 days</span>
+      <span class="tv-filter-pill primary">Sort by: Risk-first</span>
+    </section>
+
+    <section class="tv-review-strip" data-testid="tv-review-flow-strip" aria-label="Weekly aircraft review sequence">
+      {% for aircraft in console.top_risk_aircraft[:5] %}
+      <article class="tv-review-card {% if loop.first %}now{% endif %}">
+        <div class="tv-review-label">{% if loop.first %}Now · #1{% else %}Up next · #{{ loop.index }}{% endif %}</div>
+        <div class="tv-review-ac aircraft-reg">{{ aircraft.ac_reg }}</div>
+        <div class="tv-review-sub">B777-300ER · {{ aircraft.airline or 'SQ' }} · {{ aircraft.open_rfo_count }} open</div>
+        <div class="tv-review-reasons">
+          {% for reason in aircraft.risk_reasons[:3] %}<span>{{ reason }}</span>{% endfor %}
+        </div>
+        <div class="tv-review-bar">
+          {% for segment in aircraft.rfo_status_distribution %}
+          {% if segment.count %}<span style="width:{{ segment.width_pct }}%;background:{{ segment.color }}"></span>{% endif %}
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section class="tv-ref-body" aria-label="Meeting broadcast review surface">
+      <div class="tv-ref-main">
+        <article class="tv-hero-ref risk-{{ top_aircraft.risk_level|lower if top_aircraft else 'normal' }}">
+          <div class="tv-hero-band-ref">
+            <span class="tv-hero-prio-ref">Priority 1</span>
+            <span class="tv-hero-decision-ref">{% if top_rfo %}{{ top_rfo.next_action }} · {% endif %}Decision needed</span>
+          </div>
+          <div class="tv-hero-grid-ref">
+            <div class="tv-hero-left-ref">
+              {% if top_rfo %}
+              <div class="tv-hero-loc-ref"><span class="aircraft-reg">{{ top_rfo.ac_reg }}</span> · {{ top_rfo.monument }} · {{ top_rfo.current_shop_label or top_rfo.current_shop }}</div>
+              <div class="tv-hero-rfo-ref rfo-id">{{ top_rfo.rfo_no }}</div>
+              <div class="tv-hero-shop-ref">Owner {{ top_rfo.owner_label }} · Tech {{ top_rfo.assigned_technician_summary }}</div>
+              <div class="tv-hero-note-ref">
+                <div class="tv-hero-note-lbl-ref">Situation</div>
+                <div class="tv-hero-note-body-ref">
+                  {% if top_rfo.issue_category %}{{ top_rfo.issue_category|replace('_', ' ')|title }}: {% endif %}
+                  {{ (top_rfo.issue_detail or 'Requires meeting decision.')|replace('_', ' ')|replace('MATERIAL issue', 'Material issue') }} Deadline <span class="timestamp">{{ top_rfo.effective_deadline_display }}</span>{% if top_rfo.revised_date %}; revised date exists{% endif %}.
+                </div>
+              </div>
+              <div class="tv-hero-actions-ref">
+                <div class="tv-hero-actions-lbl-ref">Decision options</div>
+                <div class="tv-hero-actions-row-ref">
+                  <span class="tv-action-pill-ref">Change owner</span>
+                  <span class="tv-action-pill-ref">Update issue</span>
+                  <span class="tv-action-pill-ref">Request transfer</span>
+                  <span class="tv-action-pill-ref">Revise date</span>
+                </div>
+              </div>
+              {% else %}
+              <div class="tv-hero-loc-ref">No aircraft risk in scope</div>
+              <div class="tv-hero-rfo-ref">No RFO</div>
+              <div class="tv-hero-note-ref">
+                <div class="tv-hero-note-lbl-ref">Situation</div>
+                <div class="tv-hero-note-body-ref">No open Aircraft/RFO item requires meeting discussion.</div>
+              </div>
+              {% endif %}
+            </div>
+            <div class="tv-hero-right-ref">
+              <div class="tv-risk-ref tv-risk-due-ref"><div><div class="tv-risk-lbl-ref">Due</div><div class="tv-risk-val-ref timestamp">{{ top_rfo.effective_deadline_display if top_rfo else '-' }}</div></div></div>
+              <div class="tv-risk-ref tv-risk-mh-ref"><div><div class="tv-risk-lbl-ref">MH</div><div class="tv-risk-val-ref">{% if top_rfo %}{{ top_rfo.actual_mh }}/{{ top_rfo.planned_mh }}{% else %}-{% endif %}</div></div></div>
+              <div class="tv-risk-ref tv-risk-ot-ref"><div><div class="tv-risk-lbl-ref">OT</div><div class="tv-risk-val-ref">{{ top_rfo.ot_hours if top_rfo else 0 }} h</div></div></div>
+              <div class="tv-risk-ref tv-risk-confirm-ref"><div><div class="tv-risk-lbl-ref">Last update</div><div class="tv-risk-val-ref timestamp">{{ top_rfo.last_confirmed if top_rfo else '-' }}</div></div></div>
+              <div class="tv-hero-reasons-ref">
+                {% if top_rfo %}
+                {% for reason in top_rfo.risk_reasons[:6] %}<span class="tv-hero-reason-ref">{{ reason }}</span>{% endfor %}
+                {% else %}<span class="tv-hero-reason-ref">No risk reasons</span>{% endif %}
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="tv-ref-side" role="complementary">
+        <section class="tv-next-ref">
+          <div class="tv-next-lbl-ref">Next up</div>
+          {% if next_rfo %}
+          <div class="tv-next-tail-ref aircraft-reg">{{ next_rfo.ac_reg }}</div>
+          <div class="tv-next-model-ref">{{ next_rfo.current_shop_label or next_rfo.current_shop }}</div>
+          <div class="tv-next-divider-ref"></div>
+          <div class="tv-next-rfo-ref rfo-id">{{ next_rfo.rfo_no }}</div>
+          <div class="tv-next-rfo-name-ref">{{ next_rfo.monument }}</div>
+          <div class="tv-next-action-ref">{{ next_rfo.next_action }}</div>
+          {% elif next_aircraft %}
+          <div class="tv-next-tail-ref aircraft-reg">{{ next_aircraft.ac_reg }}</div>
+          <div class="tv-next-model-ref">{{ next_aircraft.airline or 'Customer not set' }}</div>
+          <div class="tv-next-action-ref">{{ next_aircraft.risk_reasons[:2]|join(' · ') }}</div>
+          {% else %}
+          <div class="tv-next-action-ref">Last aircraft of the meeting</div>
+          {% endif %}
+        </section>
+        <section class="tv-log-ref">
+          <div class="tv-log-lbl-ref">Latest summary decisions</div>
+          <div class="tv-log-list-ref">
+            {% set summary_decisions = (console.latest_summary.decisions if console.latest_summary else []) %}
+            {% for decision in summary_decisions[:4] %}
+            <div class="tv-log-item-ref"><span class="rfo-id">{{ decision.rfo_no or 'RFO' }}</span><strong>{{ decision.decision_type }}</strong></div>
+            {% else %}
+            <div class="tv-log-item-ref">No decisions recorded yet — start of meeting</div>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="tv-summary" aria-label="Executive Summary">
+      <article class="tv-tile hot"><div class="tv-tile-label">Active Aircraft</div><div class="tv-tile-value">{{ console.active_aircraft_count }}</div><div class="tv-tile-reason">Aircraft in meeting scope</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">Critical Aircraft</div><div class="tv-tile-value">{{ console.top_risk_aircraft|selectattr('risk_level','equalto','Critical')|list|length }}</div><div class="tv-tile-reason">Risk-first comparison</div></article>
+      <article class="tv-tile"><div class="tv-tile-label">Open RFO</div><div class="tv-tile-value">{{ console.open_rfo_count }}</div><div class="tv-tile-reason">Needs discussion</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">Waiting RFO</div><div class="tv-tile-value">{{ (console.risk_overview|selectattr('code','equalto','WAITING_RFO')|first).count }}</div><div class="tv-tile-reason">Blocker or shop response</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">Material Issues</div><div class="tv-tile-value">{{ console.readiness.open_material_issues or 0 }}</div><div class="tv-tile-reason">Open blockers</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">Pending Transfers</div><div class="tv-tile-value">{{ console.readiness.pending_transfers or 0 }}</div><div class="tv-tile-reason">Receiver action</div></article>
+      <article class="tv-tile"><div class="tv-tile-label">Due Soon</div><div class="tv-tile-value">{{ console.due_revised_summary.due_soon }}</div><div class="tv-tile-reason">Deadline window</div></article>
+      <article class="tv-tile hot"><div class="tv-tile-label">No update &gt; 72h</div><div class="tv-tile-value">{{ console.readiness.no_update_over_threshold or 0 }}</div><div class="tv-tile-reason">Needs check</div></article>
+      <article class="tv-tile"><div class="tv-tile-label">OT threshold risk</div><div class="tv-tile-value">{{ console.readiness.ot_risk or 0 }}</div><div class="tv-tile-reason">OT attached</div></article>
+    </section>
+
+    <section class="tv-visuals" aria-label="Visual Overview">
+      <section class="tv-panel" data-tv-chart="top-risk-aircraft" data-testid="aircraft-risk-ranking">
+        <h2>Risk Overview · Top Risk Aircraft</h2>
+        <div class="tv-ranking">
+          {% for aircraft in console.top_risk_aircraft[:8] %}
+          <div>
+            <div class="tv-rank-row">
+              <div class="tv-rank-ac aircraft-reg">{{ aircraft.ac_reg }}</div>
+              <div class="tv-bar-track"><div class="risk-score-bar aircraft-risk-ranking-bar" style="width:{{ ((aircraft.risk_score * 100) / top_score)|round(0) }}%"></div></div>
+              <div class="tv-rank-score">{{ aircraft.risk_score }}</div>
+              <div class="tv-rank-open">{{ aircraft.open_rfo_count }} open</div>
+            </div>
+            <div class="tv-footer-note">Risk reasons</div>
+            <div class="tv-reasons" aria-label="Risk reasons">
+              {% for reason in aircraft.risk_reasons[:3] %}<span class="tv-chip hot">{{ reason }}</span>{% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="tv-panel" data-tv-chart="rfo-status-distribution" data-testid="rfo-status-distribution">
+        <h2>Overall RFO Status Distribution</h2>
+        <div class="tv-status-bar rfo-status-distribution-bar">
+          {% for segment in console.overall_status_distribution %}
+          {% if segment.count %}
+          <div class="status-segment" style="width:{{ segment.width_pct }}%;background:{{ segment.color }}">{{ segment.count }}</div>
+          {% endif %}
+          {% endfor %}
+        </div>
+        <div class="tv-legend">
+          {% for segment in console.overall_status_distribution %}
+          <div class="tv-legend-row"><span><i class="tv-dot" style="background:{{ segment.color }}"></i>{{ segment.label }}</span><strong>{{ segment.count }}</strong></div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="tv-panel" data-testid="issue-due-signals">
+        <h2>Issue / Due / Revised Signals</h2>
+        <div class="tv-small-bars">
+          {% for item in console.signal_bars %}
+          <div>
+            <div class="tv-legend-row"><span>{{ item.label|safe }}</span><strong>{{ item.count }}</strong></div>
+            <div class="tv-mini-track issue-due-signal-bar"><div class="tv-mini-fill" style="width:{{ item.width_pct }}%;background:{{ item.accent }}"></div></div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="tv-panel" data-testid="mh-ot-summary">
+        <h2>MH / OT Summary</h2>
+        <div class="tv-mh-strip mh-ot-strip">
+          <div class="tv-mh-row"><span>Planned MH</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:100%;background:#2e5a8a"></div></div><strong>{{ console.mh_summary.planned }}</strong></div>
+          <div class="tv-mh-row"><span>Actual MH</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:{{ [console.mh_summary.progress_pct, 100]|min }}%;background:#2d7a4f"></div></div><strong>{{ console.mh_summary.actual }}</strong></div>
+          <div class="tv-mh-row"><span>OT hours</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:{{ [console.mh_summary.ot_hours * 10, 100]|min }}%;background:#d4a017"></div></div><strong>{{ console.mh_summary.ot_hours }}</strong></div>
+          <div class="tv-mh-row"><span>Variance</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:{{ [console.mh_summary.variance|abs * 8, 100]|min }}%;background:#5a7ba3"></div></div><strong>{{ console.mh_summary.variance }}</strong></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="tv-main">
+      <section class="tv-board-panel" data-tv-aircraft-risk-board data-testid="aircraft-risk-board" data-board-density="filled" aria-label="Aircraft Risk Board">
+        <h2>Aircraft Risk Board</h2>
+        <div class="tv-footer-note">Top problematic RFOs nested under each Aircraft</div>
+        <div class="tv-aircraft-ranked-list">
+          {% for aircraft in console.top_risk_aircraft[:8] %}
+          <article class="tv-aircraft-ranked-row tv-agenda-item aircraft-compact-risk-card {% if aircraft.risk_level in ['Critical','High'] %}critical{% endif %}">
+            <div class="tv-aircraft-row-top">
+              <div>
+                <div class="tv-ac-line">
+                  <div class="tv-ac aircraft-reg">{{ aircraft.ac_reg }}</div>
+                </div>
+                <div class="tv-level">{{ aircraft.risk_level }}</div>
+              </div>
+              <div>
+                <div class="mini-status-bar">
+                  {% for segment in aircraft.rfo_status_distribution %}
+                  {% if segment.count %}<span class="status-segment" style="width:{{ segment.width_pct }}%;background:{{ segment.color }}"></span>{% endif %}
+                  {% endfor %}
+                </div>
+                <div class="tv-mh-row mh-ot-strip" style="margin-top:6px"><span>MH/OT</span><div class="tv-mini-track"><div class="tv-mini-fill" style="width:{{ [aircraft.mh_progress_pct, 100]|min }}%;background:#2e5a8a"></div></div><strong>{{ aircraft.total_actual_mh }}/{{ aircraft.total_planned_mh }}</strong></div>
+              </div>
+              <div class="tv-count-grid">
+                <div class="tv-count"><div class="tv-count-label">Open</div><div class="tv-count-value">{{ aircraft.open_rfo_count }}</div></div>
+                <div class="tv-count"><div class="tv-count-label">Wait</div><div class="tv-count-value">{{ aircraft.waiting_count }}</div></div>
+                <div class="tv-count"><div class="tv-count-label">Issue</div><div class="tv-count-value">{{ aircraft.issue_count }}</div></div>
+                <div class="tv-count"><div class="tv-count-label">Transfer</div><div class="tv-count-value">{{ aircraft.pending_transfer_count }}</div></div>
+              </div>
+            </div>
+            <div class="tv-reasons">
+              {% for reason in aircraft.risk_reasons[:3] %}<span class="tv-chip hot">{{ reason }}</span>{% endfor %}
+            </div>
+            <div class="tv-card-rfos">
+              {% for rfo in aircraft.rfos[:2] %}
+              <div class="nested-rfo-risk-row">
+                <strong class="rfo-id">{{ rfo.rfo_no }}</strong>
+                <span class="tv-status-badge">{{ rfo.workflow_status_label }}</span>
+                <span>{{ rfo.next_action }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="tv-panel" data-tv-top-risk-rfos data-testid="top-risk-rfos" data-card-density="glance" aria-label="Top Risk RFOs">
+        <h2>Top Risk RFOs</h2>
+        <div class="tv-rfo-list">
+          {% for rfo in console.top_risk_rfos[:10] %}
+          <article class="tv-rfo" data-rfo-glance-card>
+            <div class="tv-rfo-head">
+              <div class="tv-rfo-rank">{{ loop.index }}</div>
+              <div>
+                <div class="tv-rfo-title"><span class="aircraft-reg">{{ rfo.ac_reg }}</span> · <span class="rfo-id">{{ rfo.rfo_no }}</span></div>
+                <div class="tv-rfo-glance">
+                  <span class="tv-status-badge">{{ rfo.workflow_status_label }}</span>
+                  <span class="tv-rfo-problem">{% if rfo.issue_category %}{{ rfo.issue_category }}{% elif rfo.risk_reasons %}{{ rfo.risk_reasons[0] }}{% else %}No issue{% endif %}</span>
+                  <span class="tv-rfo-due timestamp">{{ rfo.effective_deadline_display }}{% if rfo.revised_date %} · Revised{% endif %}</span>
+                </div>
+                <div class="tv-reasons">
+                  {% for reason in rfo.risk_reasons[:3] %}<span class="tv-chip hot">{{ reason }}</span>{% endfor %}
+                </div>
+              </div>
+              <div class="tv-rfo-next-action">Next action<br>{{ rfo.next_action }}</div>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+
+        <div class="tv-detail" aria-label="Top Risk Item">
+          <div class="tv-priority-ribbon">
+            <span>Priority 1</span>
+            <strong>{% if top_rfo %}{{ top_rfo.next_action }}{% else %}Monitor{% endif %}</strong>
+          </div>
+          <h3>Top Risk Item</h3>
+          {% if top_rfo %}
+          <div class="tv-detail-body">
+            <span class="aircraft-reg">{{ top_rfo.ac_reg }}</span> / <span class="rfo-id">{{ top_rfo.rfo_no }}</span> · {{ top_rfo.workflow_status_label }} · <span class="timestamp">{{ top_rfo.effective_deadline_display }}{% if top_rfo.revised_date %} · Revised{% endif %}</span><br>
+            Next action {{ top_rfo.next_action }}
+          </div>
+          <div class="tv-reasons">
+            {% for reason in top_rfo.risk_reasons[:5] %}<span class="tv-chip hot">{{ reason }}</span>{% endfor %}
+          </div>
+          {% else %}
+          <div class="tv-detail-body">No open Aircraft/RFO risk in scope.</div>
+          {% endif %}
+        </div>
+      </section>
+    </section>
+    <div class="tv-bottom-ref" aria-label="Meeting progress">
+      <div class="tv-bottom-track-ref"><div class="tv-bottom-fill-ref"></div></div>
+      <div class="tv-bottom-labels-ref">
+        {% for aircraft in console.top_risk_aircraft[:8] %}<span class="aircraft-reg">{{ aircraft.ac_reg }}</span>{% endfor %}
+      </div>
+    </div>
+  </main>
+</body>
+</html>

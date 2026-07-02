@@ -34,6 +34,18 @@
 .timeline-dot{width:10px;height:10px;border-radius:50%;border:2px solid #fff;position:absolute;left:-5px;top:4px}
 /* Row selection */
 .row-sel{background:#eef2f7!important}
+.tm-shop-tone-0{--tm-shop-bg:#eef2f7;--tm-shop-fg:#1e3a5f;--tm-shop-border:#aebdd2;--tm-shop-accent:#2e5a8a}
+.tm-shop-tone-1{--tm-shop-bg:#fdf5e0;--tm-shop-fg:#7a4b00;--tm-shop-border:#f2d88a;--tm-shop-accent:#c8850a}
+.tm-shop-tone-2{--tm-shop-bg:#ecf7f0;--tm-shop-fg:#1f5f3d;--tm-shop-border:#a8dcc0;--tm-shop-accent:#2d7a4f}
+.tm-shop-tone-3{--tm-shop-bg:#fdf0f0;--tm-shop-fg:#8f2828;--tm-shop-border:#efb7b7;--tm-shop-accent:#b93a3a}
+.tm-shop-tone-4{--tm-shop-bg:#f3f0ff;--tm-shop-fg:#4f1da1;--tm-shop-border:#cfc4ff;--tm-shop-accent:#6d28d9}
+.tm-shop-tone-5{--tm-shop-bg:#eaf7f6;--tm-shop-fg:#155e59;--tm-shop-border:#9bd7d2;--tm-shop-accent:#0f766e}
+.tm-shop-tone-6{--tm-shop-bg:#fff4ed;--tm-shop-fg:#8a3f16;--tm-shop-border:#f4c1a3;--tm-shop-accent:#c45a24}
+.tm-shop-tone-7{--tm-shop-bg:#f2f4f8;--tm-shop-fg:#334155;--tm-shop-border:#cbd5e1;--tm-shop-accent:#64748b}
+.tm-shop-badge{display:inline-flex;align-items:center;gap:4px;width:max-content;max-width:100%;padding:3px 8px;border-radius:6px;border:1px solid var(--tm-shop-border);background:var(--tm-shop-bg);color:var(--tm-shop-fg);font-family:var(--font-mono);font-size:10px;font-weight:700;line-height:1.15;letter-spacing:.3px;white-space:nowrap}
+.tm-shop-badge::before{content:"";width:6px;height:6px;border-radius:999px;background:var(--tm-shop-accent);flex-shrink:0}
+.tm-shop-accent-row{box-shadow:inset 4px 0 0 var(--tm-shop-accent)}
+.tm-shop-accent-card{background-image:linear-gradient(var(--tm-shop-accent),var(--tm-shop-accent));background-size:100% 3px;background-repeat:no-repeat;background-position:left top}
 /* Deadline warning pulse */
 .dl-warn{animation:pulse-warn 2s infinite}
 @keyframes pulse-warn{0%,100%{opacity:1}50%{opacity:.6}}
@@ -89,7 +101,7 @@
       <input type="hidden" name="per_page" value="{{ per_page }}">
       <input type="hidden" name="view" value="{{ current_view }}">
       <select id="f-shop" name="shop_id" class="inp h-8 text-xs" onchange="refreshManagerContent(true)">
-        <option value="">All Shops</option>
+        <option value="">All CIS Shop</option>
         {% for s in shops %}
         <option value="{{ s.id }}" {% if shop_id == s.id %}selected{% endif %}>{{ s.code }}</option>
         {% endfor %}
@@ -105,6 +117,12 @@
         <option value="">All Airlines</option>
         <option value="SQ" {% if airline_filter == 'SQ' %}selected{% endif %}>SQ</option>
         <option value="THIRD_PARTIES" {% if airline_filter == 'THIRD_PARTIES' %}selected{% endif %}>3rd Parties</option>
+      </select>
+      <select id="f-aircraft" name="aircraft_id" class="inp h-8 text-xs" onchange="refreshManagerContent(true)">
+        <option value="">All Aircraft</option>
+        {% for ac in filter_aircraft %}
+        <option value="{{ ac.id }}" {% if aircraft_id == ac.id %}selected{% endif %}>{{ ac.ac_reg }}</option>
+        {% endfor %}
       </select>
       <select id="f-rfo" name="rfo" class="inp h-8 text-xs" onchange="refreshManagerContent(true)">
         <option value="">All RFO</option>
@@ -127,7 +145,7 @@
       <div class="view-pill">
         <button type="button" class="tab-btn{% if current_view == 'table' %} active{% endif %}" data-view="table" onclick="setTaskView('table')">&#9776; Table</button>
         <button type="button" class="tab-btn{% if current_view == 'kanban' %} active{% endif %}" data-view="kanban" onclick="setTaskView('kanban')">&#8862; Kanban</button>
-        <button type="button" class="tab-btn{% if current_view == 'rfo' %} active{% endif %}" data-view="rfo" onclick="setTaskView('rfo')">&#9636; RFO</button>
+        <button type="button" class="tab-btn{% if current_view == 'rfo' %} active{% endif %}" data-view="rfo" onclick="setTaskView('rfo')">&#9636; Aircraft-RFO</button>
       </div>
     </form>
   </div>
@@ -182,7 +200,7 @@
         <table class="tbl" id="task-table">
           <thead><tr>
             <th style="width:32px">{% if can_manage_tasks %}<input type="checkbox" class="chk" onchange="toggleAllTasks(this)">{% endif %}</th>
-            <th style="width:110px">AC / RFO</th>
+            <th style="width:125px">AC / RFO / Shop</th>
             <th>Task Description</th>
             <th style="width:95px">Assigned</th>
             <th style="width:90px">Status</th>
@@ -205,7 +223,7 @@
               {% set st_label = 'Completed' %}
               {% set st_style = 'background:#ecf7f0;color:#2d7a4f' %}
             {% endif %}
-            <tr class="cursor-pointer" onclick="return selectTaskRow(this)"
+            <tr class="cursor-pointer tm-shop-accent-row tm-shop-tone-{{ snap.shop_tone }}" onclick="return selectTaskRow(this)"
                 hx-get="/tasks/partials/detail?snapshot_id={{ snap.snapshot_id }}"
                 hx-target="#detail-body"
                 hx-swap="innerHTML"
@@ -228,6 +246,7 @@
               <td>
                 <div class="font-mono text-xs font-bold text-navy-900">{{ snap.ac_reg or '-' }}</div>
                 <div class="font-mono text-[10px] text-surf-400">{{ snap.rfo_no or '-' }}</div>
+                <span class="tm-shop-badge tm-shop-tone-{{ snap.shop_tone }} mt-1" title="{{ snap.shop_name or snap.shop_code }}">{{ snap.shop_code or '-' }}</span>
               </td>
               <td>
                 <div class="text-sm">{{ snap.task_text }}</div>
@@ -297,7 +316,7 @@
         </div>
         {% for snap in col_snaps %}
         {% set assignee = snap.assigned_worker or snap.assigned_supervisor or 'Unassigned' %}
-        <div class="kanban-card{% if status_key != 'NOT_STARTED' %} border-l-2{% endif %}{% if status_key == 'IN_PROGRESS' %} border-st-yellow{% elif status_key == 'WAITING' %} border-st-red{% elif status_key == 'COMPLETED' %} border-st-green opacity-70{% endif %}"
+        <div class="kanban-card tm-shop-accent-card tm-shop-tone-{{ snap.shop_tone }}{% if status_key != 'NOT_STARTED' %} border-l-2{% endif %}{% if status_key == 'IN_PROGRESS' %} border-st-yellow{% elif status_key == 'WAITING' %} border-st-red{% elif status_key == 'COMPLETED' %} border-st-green opacity-70{% endif %}"
              {% if can_manage_tasks %}draggable="true" ondragstart="kanbanDragStart(event)" ondragend="kanbanDragEnd(event)"{% endif %} onclick="openKanbanDetail(this)"
              data-task-id="{{ snap.task_id }}" data-ac="{{ snap.ac_reg or '' }}" data-rfo="{{ snap.rfo_no or '' }}"
              data-title="{{ snap.task_text }}" data-mh="{{ '%.1f'|format(snap.mh_incurred_hours) }}"
@@ -307,9 +326,12 @@
              data-issue-meta="{% if snap.critical_issue %}Reported by {{ snap.assigned_supervisor or 'Supervisor' }} &middot; {{ snap.updated_stamp or snap.updated_display }}{% endif %}"
              data-updated="{{ snap.updated_display }}" data-distributed="{{ snap.distributed_display }}"
              data-desc="{{ snap.task_text }}{% if snap.remarks %} - {{ snap.remarks }}{% endif %}"
-             data-status="{{ snap.status }}" data-shop="{{ snap.shop_code or '' }}" data-snap-id="{{ snap.snapshot_id }}" data-version="{{ snap.version }}">
-          <div class="flex items-center justify-between mb-1">
-            <div class="font-mono text-[10px] text-surf-400">{{ snap.ac_reg or '-' }} &middot; {{ snap.rfo_no or '-' }}</div>
+             data-status="{{ snap.status }}" data-shop="{{ snap.shop_code or '' }}" data-shop-tone="{{ snap.shop_tone }}" data-snap-id="{{ snap.snapshot_id }}" data-version="{{ snap.version }}">
+          <div class="flex items-center justify-between mb-1.5 gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="tm-shop-badge tm-shop-tone-{{ snap.shop_tone }}" title="{{ snap.shop_name or snap.shop_code }}">{{ snap.shop_code or '-' }}</span>
+              <span class="font-mono text-[10px] text-surf-400 truncate">{{ snap.ac_reg or '-' }} &middot; {{ snap.rfo_no or '-' }}</span>
+            </div>
             <svg class="drag-handle w-3.5 h-3.5 text-surf-300" fill="currentColor" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1.5"/><circle cx="15" cy="5" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="15" cy="19" r="1.5"/></svg>
           </div>
           <div class="text-sm font-medium">{{ snap.task_text }}</div>
@@ -343,6 +365,9 @@
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-mono text-sm font-semibold text-navy-900">RFO {{ grp.rfo_no }}</span>
               <span class="font-mono text-xs bg-surf-100 px-2 py-0.5 rounded">{{ grp.ac_reg }}</span>
+              {% for shop in grp.shops %}
+              <span class="tm-shop-badge tm-shop-tone-{{ shop.tone }}">{{ shop.code }}</span>
+              {% endfor %}
               <span class="text-xs text-surf-400">{{ grp.title }}</span>
             </div>
             <div class="flex items-center gap-3 mt-1.5">
@@ -374,7 +399,7 @@
               {% set st_label = 'Completed' %}
               {% set st_style = 'background:#ecf7f0;color:#2d7a4f' %}
             {% endif %}
-            <tr class="cursor-pointer hover:bg-surf-50" onclick="return selectTaskRow(this)"
+            <tr class="cursor-pointer hover:bg-surf-50 tm-shop-accent-row tm-shop-tone-{{ snap.shop_tone }}" onclick="return selectTaskRow(this)"
                 hx-get="/tasks/partials/detail?snapshot_id={{ snap.snapshot_id }}"
                 hx-target="#detail-body"
                 hx-swap="innerHTML"
@@ -393,7 +418,12 @@
                 data-updated-stamp="{{ snap.updated_stamp }}"
                 data-mh-delta="{{ snap.mh_delta_display }}"
                 data-version="{{ snap.version }}">
-              <td class="text-sm" style="width:40%">{{ snap.task_text }}</td>
+              <td class="text-sm" style="width:40%">
+                <div class="flex items-start gap-2">
+                  <span class="tm-shop-badge tm-shop-tone-{{ snap.shop_tone }} shrink-0" title="{{ snap.shop_name or snap.shop_code }}">{{ snap.shop_code or '-' }}</span>
+                  <span>{{ snap.task_text }}</span>
+                </div>
+              </td>
               <td style="width:15%"><span class="badge" style="{{ st_style }}">{{ st_label }}</span></td>
               <td class="text-right font-mono text-sm" style="width:10%">{{ '%.1f'|format(snap.mh_incurred_hours) }}</td>
               <td class="text-xs {% if snap.mh_delta %}text-st-green{% else %}text-surf-400{% endif %}" style="width:10%">{{ snap.mh_delta_display }}</td>
@@ -432,7 +462,7 @@
       {% if page_num > 1 %}
       <button class="px-2 py-1 rounded text-xs hover:bg-surf-100 text-navy-700" onclick="refreshManagerContent(false, {{ page_num - 1 }})">&#8249; Prev</button>
       {% else %}
-      <button class="px-2 py-1 rounded text-xs text-surf-300 cursor-not-allowed" disabled>&#8249; Prev</button>
+      <button class="px-2 py-1 rounded text-xs text-surf-300 cursor-not-allowed" disabled aria-disabled="true" data-disabled-reason="Already on first page" title="Already on first page">&#8249; Prev</button>
       {% endif %}
       {% for p in range(1, total_pages + 1) %}
       <button class="px-2 py-1 rounded text-xs {% if p == page_num %}bg-navy-700 text-white font-medium{% else %}hover:bg-surf-100 text-navy-700{% endif %}" onclick="refreshManagerContent(false, {{ p }})">{{ p }}</button>
@@ -440,7 +470,7 @@
       {% if page_num < total_pages %}
       <button class="px-2 py-1 rounded text-xs hover:bg-surf-100 text-navy-700" onclick="refreshManagerContent(false, {{ page_num + 1 }})">Next &#8250;</button>
       {% else %}
-      <button class="px-2 py-1 rounded text-xs text-surf-300 cursor-not-allowed" disabled>Next &#8250;</button>
+      <button class="px-2 py-1 rounded text-xs text-surf-300 cursor-not-allowed" disabled aria-disabled="true" data-disabled-reason="Already on last page" title="Already on last page">Next &#8250;</button>
       {% endif %}
       {% if can_manage_tasks %}
       <span class="text-surf-200 ml-2">|</span>
@@ -487,6 +517,7 @@
       <div class="grid grid-cols-2 gap-3">
         <div class="bg-surf-50 rounded-lg p-3"><div class="text-[10px] uppercase tracking-wider text-surf-400 font-medium mb-1">Aircraft</div><div class="font-mono text-sm font-semibold text-navy-900" id="kd-ac"></div></div>
         <div class="bg-surf-50 rounded-lg p-3"><div class="text-[10px] uppercase tracking-wider text-surf-400 font-medium mb-1">RFO</div><div class="font-mono text-sm font-semibold text-navy-900" id="kd-rfo"></div></div>
+        <div class="bg-surf-50 rounded-lg p-3"><div class="text-[10px] uppercase tracking-wider text-surf-400 font-medium mb-1">Shop</div><div id="kd-shop" class="tm-shop-badge tm-shop-tone-0"></div></div>
         <div class="bg-surf-50 rounded-lg p-3"><div class="text-[10px] uppercase tracking-wider text-surf-400 font-medium mb-1">Manhours</div><div class="font-mono text-sm font-semibold text-navy-900"><span id="kd-mh"></span> MH</div></div>
         <div class="bg-surf-50 rounded-lg p-3"><div class="text-[10px] uppercase tracking-wider text-surf-400 font-medium mb-1">Due Date</div><div class="text-sm font-semibold text-navy-900" id="kd-due"></div></div>
       </div>
@@ -549,6 +580,10 @@
           <label class="text-[10px] text-surf-400 uppercase tracking-wider font-medium mb-1 block">RFO No.</label>
           <input name="rfo_no" class="inp w-full h-9 text-sm font-mono" placeholder="e.g. 1200000101">
         </div>
+      </div>
+      <div>
+        <label class="text-[10px] text-surf-400 uppercase tracking-wider font-medium mb-1 block">Monument</label>
+        <input name="monument" class="inp w-full h-9 text-sm" placeholder="e.g. Galley, Lavatory, Paint">
       </div>
       <div>
         <label class="text-[10px] text-surf-400 uppercase tracking-wider font-medium mb-1 block">Task Description *</label>
@@ -662,21 +697,21 @@
 
 {% block scripts %}
 <script>
-const CSRF = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-const CAN_MANAGE_TASKS = {{ 'true' if can_manage_tasks else 'false' }};
-const CAN_INIT_WEEK = {{ 'true' if can_init_week else 'false' }};
+var CSRF = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+var CAN_MANAGE_TASKS = {{ 'true' if can_manage_tasks else 'false' }};
+var CAN_INIT_WEEK = {{ 'true' if can_init_week else 'false' }};
 
-const STATUS_META = {
+var STATUS_META = {
   NOT_STARTED: { label: 'Not Started', bg: '#eef1f6', color: '#7c8694' },
   IN_PROGRESS: { label: 'In Progress', bg: '#fdf5e0', color: '#a07d12' },
   WAITING: { label: 'Waiting', bg: '#fdf0f0', color: '#b93a3a' },
   COMPLETED: { label: 'Completed', bg: '#ecf7f0', color: '#2d7a4f' },
 };
 
-const AIRCRAFT_OPTIONS = [{% for ac in aircraft_list %}{id:{{ ac.id }},reg:"{{ ac.ac_reg }}"},{% endfor %}];
-const WORK_PACKAGE_OPTIONS = [{% for wp in work_packages %}{id:{{ wp.id }},rfo:"{{ wp.rfo_no or '' }}"},{% endfor %}];
+var AIRCRAFT_OPTIONS = [{% for ac in aircraft_list %}{id:{{ ac.id }},reg:"{{ ac.ac_reg }}"},{% endfor %}];
+var WORK_PACKAGE_OPTIONS = [{% for wp in work_packages %}{id:{{ wp.id }},rfo:"{{ wp.rfo_no or '' }}"},{% endfor %}];
 
-let managerActionInFlight = false;
+var managerActionInFlight = false;
 
 function setButtonBusy(button, busy, busyText) {
   if (!button) return;
@@ -829,7 +864,7 @@ function escapeHtml(v) {
     .replaceAll("'", '&#39;');
 }
 
-let currentTaskView = {{ current_view | tojson }};
+var currentTaskView = {{ current_view | tojson }};
 
 function getManagerQueryParams(resetPage = false, pageOverride) {
   const form = document.getElementById('task-filter-form');
@@ -1023,8 +1058,8 @@ async function bulkAssign() {
   });
 }
 
-let draggedCard = null;
-let isDragging = false;
+var draggedCard = null;
+var isDragging = false;
 
 function kanbanDragStart(e) {
   draggedCard = e.target.closest('.kanban-card');
@@ -1129,6 +1164,11 @@ function openKanbanDetail(card) {
   document.getElementById('kd-title').textContent = d.title || '';
   document.getElementById('kd-ac').textContent = d.ac || '-';
   document.getElementById('kd-rfo').textContent = d.rfo || '-';
+  const shopBadge = document.getElementById('kd-shop');
+  if (shopBadge) {
+    shopBadge.textContent = d.shop || '-';
+    shopBadge.className = 'tm-shop-badge tm-shop-tone-' + (d.shopTone || '0');
+  }
   document.getElementById('kd-mh').textContent = d.mh || '0.0';
   document.getElementById('kd-due').textContent = d.due || '-';
   document.getElementById('kd-assignee').textContent = d.assignee || 'Unassigned';
@@ -1258,7 +1298,8 @@ async function createTask(e) {
 
   if (fd.get('deadline_date')) body.deadline_date = fd.get('deadline_date');
 
-  const rfoNo = fd.get('rfo_no');
+  const rfoNo = String(fd.get('rfo_no') || '').trim();
+  const monument = String(fd.get('monument') || '').trim();
   if (rfoNo) {
     const wpMatch = WORK_PACKAGE_OPTIONS.find(w => w.rfo === rfoNo);
     if (wpMatch) body.work_package_id = wpMatch.id;
@@ -1269,6 +1310,22 @@ async function createTask(e) {
   await runManagerAction(async () => {
     setButtonBusy(submitBtn, true, 'Saving...');
     try {
+      if (rfoNo && !body.work_package_id) {
+        const createdWp = await requestJson('/api/work-packages', {
+          method: 'POST',
+          json: {
+            aircraft_id: acMatch.id,
+            rfo_no: rfoNo,
+            title: 'RFO ' + rfoNo,
+            monument: monument || null,
+            current_shop_id: Number(fd.get('shop_id')),
+            status: 'ACTIVE',
+          },
+        });
+        body.work_package_id = createdWp.id;
+        WORK_PACKAGE_OPTIONS.push({id: createdWp.id, rfo: createdWp.rfo_no || ''});
+      }
+
       const created = await requestJson('/api/tasks', {
         method: 'POST',
         json: body,
@@ -1389,6 +1446,3 @@ document.addEventListener('keydown', e => {
 });
 </script>
 {% endblock %}
-
-
-

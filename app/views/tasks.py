@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -10,6 +11,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import get_current_user, get_db, require_role
 from app.models.audit import AuditLog
 from app.models.ot import OtRequest
+from app.models.phase2 import BackgroundJobRun, NotificationDelivery
 from app.models.reference import Aircraft, WorkPackage
 from app.models.shop import Shop
 from app.models.system_config import SystemConfig
@@ -18,6 +20,8 @@ from app.models.user import User
 from app.models.user_shop_access import UserShopAccess
 from app.schemas.common import APIError
 from app.services.shop_access_service import enforce_task_surface_access, has_any_shop_access
+from app.services.workshop_checkin_service import get_workshop_checkin_board
+from app.services.notification_service import notification_status_from_config
 from app.services.task_visibility import (
     build_entry_visibility_clause as _entry_visibility_clause,
     can_edit_task_item as _can_edit_task_item,
@@ -515,20 +519,53 @@ async def _get_task_manager_rfos(
     return (await db.execute(q)).all()
 
 
+async def _get_task_manager_aircraft(
+    db: AsyncSession,
+    allowed_shop_ids: set[int] | None = None,
+    selected_shop_id: int | None = None,
+) -> list:
+    q = _apply_task_manager_shop_scope(
+        (
+            select(Aircraft.id, Aircraft.ac_reg)
+            .join(TaskItem, TaskItem.aircraft_id == Aircraft.id)
+            .where(
+                Aircraft.status == "ACTIVE",
+                TaskItem.is_active == True,
+            )
+            .distinct()
+            .order_by(Aircraft.ac_reg)
+        ),
+        allowed_shop_ids,
+        selected_shop_id,
+    )
+    return (await db.execute(q)).all()
+
+
+def _shop_tone(shop_code: str | None) -> int:
+    """Return a stable visual tone index for shop badges."""
+    code = (shop_code or "").strip()
+    if not code:
+        return 0
+    return sum(ord(ch) for ch in code) % 8
+
+
 def _snap_to_dict(snap: TaskSnapshot, task: TaskItem, ac_reg: str | None = None,
                   rfo_no: str | None = None, worker_name: str | None = None,
-                  shop_code: str | None = None) -> dict:
+                  shop_code: str | None = None, shop_name: str | None = None) -> dict:
     """Convert snapshot + task item to a flat dict for templates."""
     today = date.today()
     is_overdue = bool(snap.deadline_date and snap.deadline_date < today and snap.status != "COMPLETED")
     updated_src = snap.supervisor_updated_at or snap.last_updated_at
+    shop_label = (shop_code or shop_name or "SHOP").strip()
     return {
         "task_id": task.id,
         "snapshot_id": snap.id,
         "task_text": task.task_text,
         "ac_reg": ac_reg or "",
         "rfo_no": rfo_no or "",
-        "shop_code": shop_code or "",
+        "shop_code": shop_label,
+        "shop_name": shop_name or "",
+        "shop_tone": _shop_tone(shop_label),
         "status": snap.status,
         "mh_incurred_hours": float(snap.mh_incurred_hours),
         "deadline_date": snap.deadline_date.isoformat() if snap.deadline_date else None,
@@ -536,6 +573,8 @@ def _snap_to_dict(snap: TaskSnapshot, task: TaskItem, ac_reg: str | None = None,
         "has_issue": snap.has_issue,
         "remarks": snap.remarks,
         "critical_issue": snap.critical_issue,
+        "issue_category": snap.issue_category,
+        "issue_detail": snap.issue_detail,
         "correction_reason": snap.correction_reason,
         "version": snap.version,
         "assigned_worker": worker_name or "",
@@ -558,6 +597,7 @@ async def task_manager_page(
     meeting_date: str | None = Query(None),
     shop_id: int | None = Query(None),
     airline: str | None = Query(None),
+    aircraft_id: int | None = Query(None),
     supervisor_id: int | None = Query(None),
     status: str | None = Query(None),
     rfo: str | None = Query(None),
@@ -610,6 +650,11 @@ async def task_manager_page(
         allowed_shop_ids=allowed_shop_ids,
         selected_shop_id=shop_id,
     )
+    filter_aircraft = await _get_task_manager_aircraft(
+        db,
+        allowed_shop_ids=allowed_shop_ids,
+        selected_shop_id=shop_id,
+    )
 
     def _apply_shop_scope(base_q):
         return _apply_task_manager_shop_scope(base_q, allowed_shop_ids, shop_id)
@@ -637,6 +682,8 @@ async def task_manager_page(
             q = q.where(Aircraft.airline != "SQ")
     if supervisor_id:
         q = q.where(TaskItem.assigned_supervisor_id == supervisor_id)
+    if aircraft_id:
+        q = q.where(TaskItem.aircraft_id == aircraft_id)
     if status:
         q = q.where(TaskSnapshot.status == status)
     if rfo:
@@ -656,6 +703,8 @@ async def task_manager_page(
                 base_q = base_q.where(Aircraft.airline != "SQ")
         if supervisor_id:
             base_q = base_q.where(TaskItem.assigned_supervisor_id == supervisor_id)
+        if aircraft_id:
+            base_q = base_q.where(TaskItem.aircraft_id == aircraft_id)
         if status:
             base_q = base_q.where(TaskSnapshot.status == status)
         if rfo:
@@ -737,6 +786,7 @@ async def task_manager_page(
             rfo_no=wp.rfo_no if wp else None,
             worker_name=worker.name if worker else None,
             shop_code=shop.code if shop else None,
+            shop_name=shop.name if shop else None,
         )
         d["assigned_supervisor"] = sup_map.get(task.assigned_supervisor_id)
         d["wp_title"] = wp.title if wp else None
@@ -749,8 +799,14 @@ async def task_manager_page(
                 "ac_reg": ac.ac_reg if ac else "",
                 "title": wp.title if wp else "",
                 "tasks": [],
+                "shops": {},
             }
         rfo_groups[rfo_key]["tasks"].append(d)
+        if d.get("shop_code"):
+            rfo_groups[rfo_key]["shops"][d["shop_code"]] = {
+                "code": d["shop_code"],
+                "tone": d["shop_tone"],
+            }
 
     # Compute simple MH delta (current - previous snapshot for the same task in this result set)
     prev_mh_by_task: dict[int, float] = {}
@@ -778,6 +834,7 @@ async def task_manager_page(
         n = len(tasks_in_grp) or 1
         rfo_list.append({
             **grp,
+            "shops": sorted(grp["shops"].values(), key=lambda item: item["code"]),
             "total_mh": round(grp_mh, 1),
             "assigned_count": assigned,
             "updated_count": updated,
@@ -788,14 +845,17 @@ async def task_manager_page(
             "pct_completed": round(grp_status["COMPLETED"] / n * 100),
         })
 
+    is_meeting_console = request.url.path.startswith("/control/")
+
     return templates.TemplateResponse(request, "tasks/manager.html", _ctx(
         request, current_user,
-        page="tasks",
+        page="meeting_console" if is_meeting_console else "tasks",
         can_manage_tasks=is_admin,
         can_init_week=can_init_week,
         meeting_date=meeting_date or "",
         shop_id=shop_id,
         airline_filter=airline_filter,
+        aircraft_id=aircraft_id,
         supervisor_id=supervisor_id,
         status_filter=status or "",
         rfo_filter=rfo or "",
@@ -807,6 +867,7 @@ async def task_manager_page(
         aircraft_list=aircraft_list,
         work_packages=work_packages,
         all_rfos=all_rfos,
+        filter_aircraft=filter_aircraft,
         snapshots=snapshots,
         rfo_list=rfo_list,
         status_counts=status_counts,
@@ -972,6 +1033,7 @@ async def task_manager_detail_partial(
         "ac_reg": aircraft.ac_reg if aircraft else "-",
         "rfo_no": wp.rfo_no if wp and wp.rfo_no else "-",
         "shop_code": shop.code if shop else "-",
+        "shop_tone": _shop_tone(shop.code if shop else None),
         "status_label": status_label,
         "status_bg": status_bg,
         "status_color": status_color,
@@ -982,6 +1044,8 @@ async def task_manager_detail_partial(
         "assigned_initials": initials,
         "remarks": snap.remarks,
         "critical_issue": snap.critical_issue,
+        "issue_category": snap.issue_category,
+        "issue_detail": snap.issue_detail,
         "distributed_display": task.distributed_at.strftime("%b %d, %Y") if task.distributed_at else "-",
         "updated_display": _format_relative(updated_src),
         "updated_stamp": updated_src.strftime("%b %d %H:%M") if updated_src else "-",
@@ -1009,6 +1073,13 @@ async def task_entry_page(
     db: AsyncSession = Depends(get_db),
 ):
     await enforce_task_surface_access(db, current_user)
+    if (
+        request.url.path == "/tasks/entry"
+        and "SUPERVISOR" in current_user.get("roles", [])
+        and "ADMIN" not in current_user.get("roles", [])
+        and not request.query_params
+    ):
+        return RedirectResponse("/floor/check-in", status_code=307)
     configs = await _get_config_map(db)
     threshold_hours = int(configs.get("needs_update_threshold_hours", "72"))
     threshold_dt = datetime.now(timezone.utc) - timedelta(hours=threshold_hours)
@@ -1166,6 +1237,8 @@ async def task_entry_page(
                 "has_issue": snap.has_issue,
                 "remarks": snap.remarks,
                 "critical_issue": snap.critical_issue,
+                "issue_category": snap.issue_category,
+                "issue_detail": snap.issue_detail,
                 "version": snap.version,
                 "assigned_worker": worker.name if worker else None,
                 "assigned_worker_id": task.assigned_worker_id,
@@ -1205,9 +1278,25 @@ async def task_entry_page(
     # Mobile badge counts
     badges = await _compute_mob_badges(db, current_user)
 
+    is_floor_route = request.url.path.startswith("/floor/")
+    is_today_route = request.url.path == "/floor/today"
+    entry_title = "Today Board" if is_today_route else "Workshop Check-in"
+    entry_breadcrumb = (
+        "Workshop Floor &rsaquo; Today Board"
+        if is_today_route
+        else "Workshop Floor &rsaquo; Workshop Check-in"
+    )
+    entry_heading = "Today Board" if is_floor_route else "My Assigned Tasks"
+    entry_base_path = request.url.path if is_floor_route else "/tasks/entry"
+
     return templates.TemplateResponse(request, "tasks/entry.html", _ctx(
         request, current_user,
-        page="tasks_entry",
+        page=("floor_today" if is_today_route else "floor_check_in") if is_floor_route else "tasks_entry",
+        active_tab="work" if is_floor_route else "tasks",
+        entry_title=entry_title if is_floor_route else "Data Entry",
+        entry_breadcrumb=entry_breadcrumb if is_floor_route else "Tasks &rsaquo; Data Entry",
+        entry_heading=entry_heading,
+        entry_base_path=entry_base_path,
         meeting_date=effective_meeting_date,
         meeting_dates=available_meeting_dates,
         search_filter=search_filter,
@@ -1226,6 +1315,42 @@ async def task_entry_page(
         **create_context,
         **badges,
     ))
+
+
+@router.get("/floor/check-in")
+async def workshop_checkin_page(
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await enforce_task_surface_access(db, current_user)
+    allowed_shop_ids = await _get_allowed_shop_ids(db, current_user)
+    today = date.today()
+    board = await get_workshop_checkin_board(
+        db,
+        allowed_shop_ids=allowed_shop_ids,
+        today=today,
+    )
+    ctx = _ctx(
+        request,
+        current_user,
+        page="floor_check_in",
+        active_tab="work",
+        entry_title="Workshop Check-in",
+        today=today,
+        today_label=today.isoformat(),
+        workshop_label=current_user.get("team") or "All Workshops",
+        supervisor_label=current_user.get("display_name") or current_user.get("employee_no") or "-",
+        checkin_rows=board["rows"],
+        required_checkins=board["required_checkins"],
+        stale_count=board["stale_count"],
+        open_issue_count=board["open_issue_count"],
+        transfer_incoming_count=board["transfer_incoming_count"],
+        shop_options=board["shop_options"],
+        has_task_access=await has_any_shop_access(db, current_user),
+    )
+    ctx.update(await build_task_access_context(db, current_user))
+    return templates.TemplateResponse(request, "workshop/checkin.html", ctx)
 
 
 # GET /tasks/{task_id} - Task Detail
@@ -1368,6 +1493,7 @@ async def task_detail_page(
 
 # GET /admin/settings - Settings
 
+@router.get("/system/settings")
 @router.get("/admin/settings")
 async def settings_page(
     request: Request,
@@ -1377,6 +1503,21 @@ async def settings_page(
     configs = await _get_config_map(db)
     shops = await _get_shops(db)
     task_access_ctx = await build_task_access_context(db, current_user)
+    notification_status = notification_status_from_config(configs)
+    deliveries = (
+        await db.execute(
+            select(NotificationDelivery)
+            .order_by(NotificationDelivery.created_at.desc(), NotificationDelivery.id.desc())
+            .limit(10)
+        )
+    ).scalars().all()
+    background_job_runs = (
+        await db.execute(
+            select(BackgroundJobRun)
+            .order_by(BackgroundJobRun.started_at.desc(), BackgroundJobRun.id.desc())
+            .limit(10)
+        )
+    ).scalars().all()
 
     return templates.TemplateResponse(request, "admin/settings.html", _ctx(
         request, current_user,
@@ -1384,6 +1525,9 @@ async def settings_page(
         page="settings",
         configs=configs,
         shops=shops,
+        notification_status=notification_status,
+        deliveries=deliveries,
+        background_job_runs=background_job_runs,
     ))
 
 
@@ -1577,7 +1721,10 @@ async def mobile_m2(
             "status": snap.status, "mh_incurred_hours": float(snap.mh_incurred_hours),
             "deadline_date": snap.deadline_date.isoformat() if snap.deadline_date else None,
             "has_issue": snap.has_issue, "remarks": snap.remarks,
-            "critical_issue": snap.critical_issue, "version": snap.version,
+            "critical_issue": snap.critical_issue,
+            "issue_category": snap.issue_category,
+            "issue_detail": snap.issue_detail,
+            "version": snap.version,
             "assigned_worker": worker.name if worker else None,
             "assigned_worker_id": task.assigned_worker_id,
             "can_edit": task_can_edit,
@@ -1704,7 +1851,10 @@ async def mobile_m3(
         "mh_incurred_hours": float(snap.mh_incurred_hours),
         "deadline_date": snap.deadline_date.isoformat() if snap.deadline_date else None,
         "has_issue": snap.has_issue, "remarks": snap.remarks,
-        "critical_issue": snap.critical_issue, "version": snap.version,
+        "critical_issue": snap.critical_issue,
+        "issue_category": snap.issue_category,
+        "issue_detail": snap.issue_detail,
+        "version": snap.version,
         "assigned_worker": worker.name if worker else None,
         "assigned_worker_id": task_item.assigned_worker_id,
         "last_sync": last_sync,
@@ -1827,6 +1977,8 @@ async def mobile_m5(
         "deadline_date": snap.deadline_date.isoformat() if snap.deadline_date else None,
         "has_issue": snap.has_issue, "remarks": snap.remarks,
         "critical_issue": snap.critical_issue,
+        "issue_category": snap.issue_category,
+        "issue_detail": snap.issue_detail,
         "ac_reg": aircraft.ac_reg if aircraft else None,
         "rfo_no": wp.rfo_no if wp else None,
         "shop_code": shop.code if shop else None,

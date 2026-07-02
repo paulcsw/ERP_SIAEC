@@ -1,0 +1,90 @@
+$ .venv312/bin/python scripts/verify_route_contract.py --phase P8 --json
+returncode: 0
+
+### stdout
+{
+  "enforced_expectation_count": 17,
+  "errors": [],
+  "legacy_findings": [
+    {
+      "path_prefix": "/dashboard",
+      "routes": [
+        "/dashboard"
+      ]
+    },
+    {
+      "path_prefix": "/tasks",
+      "routes": [
+        "/tasks",
+        "/tasks/entry",
+        "/tasks/entry/mobile/m1",
+        "/tasks/entry/mobile/m2",
+        "/tasks/entry/mobile/m3",
+        "/tasks/entry/mobile/m4",
+        "/tasks/entry/mobile/m5",
+        "/tasks/partials/detail",
+        "/tasks/{task_id}"
+      ]
+    },
+    {
+      "path_prefix": "/tasks/entry",
+      "routes": [
+        "/tasks/entry",
+        "/tasks/entry/mobile/m1",
+        "/tasks/entry/mobile/m2",
+        "/tasks/entry/mobile/m3",
+        "/tasks/entry/mobile/m4",
+        "/tasks/entry/mobile/m5"
+      ]
+    },
+    {
+      "path_prefix": "/rfo",
+      "routes": [
+        "/rfo",
+        "/rfo/{work_package_id}"
+      ]
+    },
+    {
+      "path_prefix": "/admin",
+      "routes": [
+        "/admin/audit",
+        "/admin/notifications",
+        "/admin/ot-approve",
+        "/admin/periods",
+        "/admin/reference",
+        "/admin/settings",
+        "/admin/shop-access",
+        "/admin/shops",
+        "/admin/users"
+      ]
+    },
+    {
+      "path_prefix": "/stats/ot",
+      "routes": [
+        "/stats/ot"
+      ]
+    },
+    {
+      "path_prefix": "/notifications",
+      "routes": [
+        "/notifications"
+      ]
+    }
+  ],
+  "ok": true,
+  "pending_expectation_count": 0,
+  "phase": "P8",
+  "route_count": 194,
+  "warnings": [
+    "Legacy route prefix /dashboard is present; downstream phases must prove it is redirect or compatibility only.",
+    "Legacy route prefix /tasks is present; downstream phases must prove it is redirect or compatibility only.",
+    "Legacy route prefix /tasks/entry is present; downstream phases must prove it is redirect or compatibility only.",
+    "Legacy route prefix /rfo is present; downstream phases must prove it is redirect or compatibility only.",
+    "Legacy route prefix /admin is present; downstream phases must prove it is redirect or compatibility only.",
+    "Legacy route prefix /stats/ot is present; downstream phases must prove it is redirect or compatibility only.",
+    "Legacy route prefix /notifications is present; downstream phases must prove it is redirect or compatibility only."
+  ]
+}
+
+### stderr
+<empty>

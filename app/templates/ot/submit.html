@@ -15,18 +15,19 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">OT Date *</label>
-            <input type="date" name="date" value="{{ today }}" class="inp w-full h-9 text-sm" required/>
+            <input type="date" name="date" value="{{ prefill_date or today }}" class="inp w-full h-9 text-sm" required/>
           </div>
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Workshop</label>
             <input type="text" value="{{ current_user.team or '' }}" class="inp w-full h-9 text-sm" readonly/>
+            <input type="hidden" name="shop_id" value="{{ selected_shop_id or '' }}"/>
           </div>
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">RFO No. <span class="text-surf-300">(opt)</span></label>
             <select name="work_package_id" class="inp w-full h-9 text-sm">
               <option value="">&mdash; None &mdash;</option>
               {% for wp in rfo_options %}
-              <option value="{{ wp.id }}">{{ wp.rfo_no }}</option>
+              <option value="{{ wp.id }}" {% if selected_work_package_id == wp.id %}selected{% endif %}>{{ wp.rfo_no }}</option>
               {% endfor %}
             </select>
           </div>
@@ -34,31 +35,33 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Start *</label>
-            <input type="time" name="start_time" value="18:00" class="inp w-full h-9 text-sm" required id="start-time"/>
+            <input type="time" name="start_time" value="{{ prefill_start_time or '18:00' }}" class="inp w-full h-9 text-sm" required id="start-time"/>
           </div>
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">End *</label>
-            <input type="time" name="end_time" value="20:00" class="inp w-full h-9 text-sm" required id="end-time"/>
+            <input type="time" name="end_time" value="{{ prefill_end_time or '20:00' }}" class="inp w-full h-9 text-sm" required id="end-time"/>
+            <input type="hidden" name="requested_minutes" value="{{ prefill_requested_minutes or '' }}" id="requested-minutes"/>
           </div>
           <div>
             <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Duration</label>
-            <div id="duration-display" class="h-9 flex items-center px-3 rounded-lg bg-st-greenBg text-st-green font-bold text-sm">2.0 hrs</div>
+            <div id="duration-display" class="h-9 flex items-center px-3 rounded-lg bg-st-greenBg text-st-green font-bold text-sm">{{ prefill_duration_hours or 2.0 }} hrs</div>
           </div>
         </div>
         <div>
           <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Reason *</label>
           <select name="reason_code" class="inp w-full h-9 text-sm" required>
             <option value="">Select...</option>
-            <option value="BACKLOG">Backlog</option>
-            <option value="AOG">AOG</option>
-            <option value="SCHEDULE_PRESSURE">Schedule Pressure</option>
-            <option value="MANPOWER_SHORTAGE">Manpower Shortage</option>
-            <option value="OTHER">Other</option>
+            <option value="BACKLOG"{% if prefill_reason_code == 'BACKLOG' %} selected{% endif %}>Backlog</option>
+            <option value="AOG"{% if prefill_reason_code == 'AOG' %} selected{% endif %}>AOG</option>
+            <option value="SCHEDULE_PRESSURE"{% if prefill_reason_code == 'SCHEDULE_PRESSURE' %} selected{% endif %}>Schedule Pressure</option>
+            <option value="MANPOWER_SHORTAGE"{% if prefill_reason_code == 'MANPOWER_SHORTAGE' %} selected{% endif %}>Manpower Shortage</option>
+            <option value="OVERTIME"{% if prefill_reason_code == 'OVERTIME' %} selected{% endif %}>Overtime</option>
+            <option value="OTHER"{% if prefill_reason_code == 'OTHER' %} selected{% endif %}>Other</option>
           </select>
         </div>
         <div>
           <label class="block text-[10px] font-medium text-surf-400 uppercase tracking-wider mb-1">Justification</label>
-          <textarea name="reason_text" class="inp w-full text-sm h-14 resize-none" placeholder="Context..."></textarea>
+          <textarea name="reason_text" class="inp w-full text-sm h-14 resize-none" placeholder="Context...">{{ prefill_reason_text or '' }}</textarea>
         </div>
       </div>
 
@@ -77,7 +80,7 @@
         <div class="space-y-2" id="roster-list">
           {% for u in team_users %}
           <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg {% if u.at_limit %}bg-st-redBg opacity-60{% else %}bg-navy-50{% endif %}" data-name="{{ u.name | lower }}" data-eno="{{ u.employee_no | lower }}">
-            <input type="checkbox" name="user_ids" value="{{ u.id }}" class="chk" {% if u.at_limit %}disabled{% endif %}/>
+            <input type="checkbox" name="user_ids" value="{{ u.id }}" class="chk" {% if u.at_limit %}disabled{% endif %}{% if u.id in selected_user_ids %} checked{% endif %}/>
             <div class="flex-1 min-w-0">
               <span class="text-sm font-medium {% if u.at_limit %}text-surf-400 line-through{% endif %}">{{ u.name }}</span>
               <span class="text-xs text-surf-400 ml-2">{{ u.employee_no }}</span>
@@ -119,7 +122,7 @@
             <span class="text-[10px] uppercase tracking-wider opacity-70">Live Summary</span>
             <span class="text-[10px] px-2 py-0.5 rounded bg-white/15">DRAFT</span>
           </div>
-          <div class="text-3xl font-bold mt-2" id="summary-hours">2.0 <span class="text-base font-normal opacity-70">hrs</span></div>
+          <div class="text-3xl font-bold mt-2" id="summary-hours">{{ prefill_duration_hours or 2.0 }} <span class="text-base font-normal opacity-70">hrs</span></div>
           <div class="text-xs opacity-60" id="summary-tech"></div>
         </div>
         <div class="p-4 space-y-2 text-sm">
@@ -153,8 +156,8 @@
 
 {% block scripts %}
 <script>
-const csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
-let otSubmitInFlight = false;
+var csrf = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+var otSubmitInFlight = false;
 
 function getOtErrorMessage(payload, fallback) {
   if (!payload) return fallback;
@@ -220,12 +223,15 @@ function calcDuration() {
     const [eh,em] = e.split(':').map(Number);
     const mins = (eh*60+em) - (sh*60+sm);
     const hrs = mins > 0 ? (mins/60).toFixed(1) : '0.0';
+    const requestedMinutes = document.getElementById('requested-minutes');
+    if (requestedMinutes) requestedMinutes.value = mins > 0 ? String(mins) : '';
     document.getElementById('duration-display').textContent = hrs + ' hrs';
     document.getElementById('summary-hours').innerHTML = hrs + ' <span class="text-base font-normal opacity-70">hrs</span>';
   }
 }
 document.getElementById('start-time').addEventListener('change', calcDuration);
 document.getElementById('end-time').addEventListener('change', calcDuration);
+calcDuration();
 
 function refreshOtDesktop(path) {
   if (typeof htmx === 'undefined') return;
@@ -238,7 +244,7 @@ function refreshOtDesktop(path) {
 }
 
 // Roster search
-const searchInput = document.getElementById('roster-search');
+var searchInput = document.getElementById('roster-search');
 if (searchInput) {
   searchInput.addEventListener('input', function() {
     const q = this.value.toLowerCase();
@@ -269,6 +275,8 @@ document.getElementById('ot-form').addEventListener('submit', async function(ev)
     reason_text: fd.get('reason_text') || null,
     work_package_id: fd.get('work_package_id') ? Number(fd.get('work_package_id')) : null,
   };
+  if (fd.get('requested_minutes')) body.requested_minutes = Number(fd.get('requested_minutes'));
+  if (fd.get('shop_id')) body.shop_id = Number(fd.get('shop_id'));
   if (userIds.length > 0) body.user_ids = userIds;
 
   try {

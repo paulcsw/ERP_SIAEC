@@ -1,0 +1,17 @@
+P8 test summary
+
+PASS - Full pytest suite
+Command: .venv312/bin/pytest -q
+Result: 625 passed, 3 skipped in 20.79s
+
+PASS - Full acceptance suite P0-P8
+Command: .venv312/bin/pytest tests/acceptance -q
+Result: 94 passed in 4.38s
+
+PASS - P8 hardening acceptance pack
+Command: .venv312/bin/pytest tests/acceptance/test_p8_business_scenarios.py tests/acceptance/test_p8_migration_readiness.py tests/acceptance/test_p8_documentation_and_outputs.py -q
+Result: 13 passed in 0.44s
+
+PASS - Test integrity
+Command: .venv312/bin/python scripts/verify_test_integrity.py
+Result: PASS: test integrity

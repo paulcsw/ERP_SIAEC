@@ -17,6 +17,7 @@ from app.schemas.ot import (
     BulkOtResponse,
     OtApprovalRequest,
     OtApprovalResponse,
+    OtCancelRequest,
     OtResponse,
     OtSubmit,
 )
@@ -29,6 +30,7 @@ from app.services.ot_service import (
     submit_bulk,
     submit_single,
 )
+from app.services.period_service import ensure_period_editable
 
 router = APIRouter(prefix="/api/ot", tags=["ot"])
 
@@ -98,6 +100,15 @@ async def submit_ot(
     actor_team = current_user.get("team")
     is_admin = "ADMIN" in actor_roles
     is_supervisor = "SUPERVISOR" in actor_roles
+    allow_past_date = bool(is_admin and body.correction_reason and body.correction_reason.strip())
+
+    await ensure_period_editable(
+        db,
+        body.date,
+        current_user,
+        "OT submit",
+        body.correction_reason,
+    )
 
     if body.user_ids:
         # ── Bulk / proxy ──
@@ -118,6 +129,7 @@ async def submit_ot(
             reason_text=body.reason_text,
             work_package_id=body.work_package_id,
             shop_stream_id=body.shop_stream_id,
+            allow_past_date=allow_past_date,
         )
         await db.commit()
         return result
@@ -137,6 +149,7 @@ async def submit_ot(
             reason_text=body.reason_text,
             work_package_id=body.work_package_id,
             shop_stream_id=body.shop_stream_id,
+            allow_past_date=allow_past_date,
         )
         await db.commit()
         await db.refresh(ot)
@@ -371,6 +384,7 @@ async def get_ot_detail(
 @router.patch("/{ot_id}/cancel", response_model=OtResponse)
 async def cancel_ot(
     ot_id: int,
+    body: OtCancelRequest | None = None,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -387,6 +401,14 @@ async def cancel_ot(
     # Only PENDING can be cancelled
     if ot.status != "PENDING":
         raise APIError(409, f"Cannot cancel OT in status '{ot.status}'", "INVALID_STATUS")
+
+    await ensure_period_editable(
+        db,
+        ot.date,
+        current_user,
+        "OT cancel",
+        body.correction_reason if body else None,
+    )
 
     before_status = ot.status
     ot.status = "CANCELLED"
@@ -444,6 +466,14 @@ async def endorse_ot(
     # Validate action
     if body.action not in ("APPROVE", "REJECT"):
         raise APIError(422, "action must be APPROVE or REJECT", "VALIDATION_ERROR", field="action")
+
+    await ensure_period_editable(
+        db,
+        ot.date,
+        current_user,
+        "OT endorse",
+        body.correction_reason,
+    )
 
     new_status = "ENDORSED" if body.action == "APPROVE" else "REJECTED"
     ot.status = new_status
@@ -508,6 +538,14 @@ async def approve_ot(
 
     if body.action not in ("APPROVE", "REJECT"):
         raise APIError(422, "action must be APPROVE or REJECT", "VALIDATION_ERROR", field="action")
+
+    await ensure_period_editable(
+        db,
+        ot.date,
+        current_user,
+        "OT approve",
+        body.correction_reason,
+    )
 
     new_status = "APPROVED" if body.action == "APPROVE" else "REJECTED"
     ot.status = new_status

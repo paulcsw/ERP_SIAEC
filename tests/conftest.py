@@ -162,6 +162,7 @@ async def db():
     async with _test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 
+    await _test_engine.dispose()
     app.dependency_overrides.pop(_deps_get_db, None)
 
 
