@@ -19,9 +19,20 @@
   .ac-progress{height:10px;border-radius:999px;background:#e5eaf1;overflow:hidden}
   .ac-progress-fill{height:100%;border-radius:999px;background:#2e5a8a}
   .ac-control-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-  .ac-filter-shell{border:1px solid #dfe6ef;background:#fff;border-radius:8px;padding:10px}
+  .ac-filter-shell{border:1px solid #dfe6ef;background:#fff;border-radius:8px;padding:12px}
+  .ac-route-filter{display:flex;flex-direction:column;gap:10px}
+  .ac-filter-primary{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(190px,1fr) minmax(150px,.85fr) minmax(140px,.8fr) auto auto auto;gap:8px;align-items:end}
+  .ac-filter-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .ac-filter-field span{font-size:10px;font-weight:800;text-transform:uppercase;color:#7c8694;letter-spacing:.03em}
+  .ac-filter-field input,.ac-filter-field select{height:36px;border:1px solid #d8e0ea;border-radius:7px;background:#fff;padding:0 9px;font-size:12px;color:#1f2937;min-width:0}
+  .ac-filter-link,.ac-filter-submit,.ac-filter-toggle{height:36px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:0 11px;font-size:12px;font-weight:800;color:#1e3a5f;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+  .ac-filter-submit{background:#1e3a5f;border-color:#1e3a5f;color:#fff}
+  .ac-filter-toggle{cursor:pointer}
+  .ac-advanced{border-top:1px solid #eef0f3;padding-top:10px}
   .ac-advanced summary{list-style:none;cursor:pointer}
   .ac-advanced summary::-webkit-details-marker{display:none}
+  .ac-advanced-summary{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#1e3a5f}
+  .ac-advanced-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px}
   .ac-cockpit{border:1px solid #cfd9e6;background:#fff;border-radius:8px;box-shadow:0 12px 30px rgba(15,31,51,.06)}
   .ac-cockpit-top{display:grid;grid-template-columns:minmax(180px,.75fr) minmax(420px,1.35fr) minmax(220px,.8fr);gap:12px}
   .ac-risk-group{border:1px solid #dfe6ef;border-radius:8px;background:#f8fafc;padding:10px}
@@ -308,6 +319,8 @@
     .prep-risk-copy{text-align:left}
     .commit-bar{grid-template-columns:1fr}
     .ac-action{min-height:44px}
+    .ac-filter-primary,.ac-advanced-grid{grid-template-columns:1fr}
+    .ac-filter-submit,.ac-filter-toggle,.ac-filter-link{width:100%}
   }
 </style>
 {% endblock %}
@@ -436,8 +449,7 @@
         <span data-workflow-status="Waiting">Waiting</span>
         <span data-workflow-status="Completed">Completed</span>
         <span data-workflow-status="Transfer Pending">Transfer Pending</span>
-        <div id="aircraft-primary-filters" data-primary-filter-strip="true">Aircraft scope Workshop Risk-first / sort Due window Advanced filters</div>
-        <details id="aircraft-advanced-filters" class="ac-advanced mt-3" data-advanced-filters="true">Parent shop Current shop Issue category Transfer status Deadline risk Owner Update status</details>
+        <span data-route-filter-contract="true">Aircraft scope Workshop Risk-first / sort Due window Advanced filters Parent shop Current shop Issue category Transfer status Deadline risk Owner Update status</span>
         {% for aircraft in board.aircraft %}
         {% for rfo in aircraft.overview_rfos %}
         <a href="/control/aircraft?rfo_id={{ rfo.work_package_id }}"
@@ -690,8 +702,113 @@
           </aside>
         </div>
       </section>
-      {% else %}
-      <section class="delta-strip" aria-label="Since Yesterday" data-control-tower-summary="true">
+	      {% else %}
+	      {% set active_filters = board.filters or {} %}
+	      <form class="ac-filter-shell ac-route-filter" id="aircraft-filter-form" method="get" action="/control/aircraft" data-aircraft-route-filter-form="true" aria-label="Aircraft Board route filters">
+	        <div id="aircraft-primary-filters" class="ac-filter-primary" data-primary-filter-strip="true">
+	          <label class="ac-filter-field">
+	            <span>Aircraft scope</span>
+	            <input name="aircraft_registration" value="{{ active_filters.aircraft_registration or '' }}" placeholder="All Aircraft">
+	          </label>
+	          <label class="ac-filter-field">
+	            <span>Workshop</span>
+	            <select name="workshop_id">
+	              <option value="">All workshops</option>
+	              {% for shop in board.filter_options.workshops %}
+	              <option value="{{ shop.id }}" {% if active_filters.workshop_id == shop.id %}selected{% endif %}>{{ shop.label }}</option>
+	              {% endfor %}
+	            </select>
+	          </label>
+	          <label class="ac-filter-field">
+	            <span>Risk-first / sort</span>
+	            <select name="sort">
+	              <option value="RISK_FIRST" {% if active_filters.sort == 'RISK_FIRST' or not active_filters.sort %}selected{% endif %}>Risk first</option>
+	              <option value="DUE_FIRST" {% if active_filters.sort == 'DUE_FIRST' %}selected{% endif %}>Due first</option>
+	              <option value="AC_REG" {% if active_filters.sort == 'AC_REG' %}selected{% endif %}>Aircraft reg</option>
+	            </select>
+	          </label>
+	          <label class="ac-filter-field">
+	            <span>Due window</span>
+	            <select name="due_window">
+	              <option value="">Any due window</option>
+	              <option value="OVERDUE" {% if active_filters.due_window == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+	              <option value="DUE_3" {% if active_filters.due_window == 'DUE_3' %}selected{% endif %}>Due in 3 days</option>
+	              <option value="DUE_7" {% if active_filters.due_window == 'DUE_7' %}selected{% endif %}>Due in 7 days</option>
+	            </select>
+	          </label>
+	          <button class="ac-filter-toggle" type="button" data-aircraft-advanced-filter-toggle onclick="var panel=document.getElementById('aircraft-advanced-filters'); if(panel){panel.open=!panel.open;}">Advanced filters</button>
+	          <button class="ac-filter-submit" type="submit">Apply</button>
+	          <a class="ac-filter-link" href="/control/aircraft">Reset</a>
+	        </div>
+	        <details id="aircraft-advanced-filters" class="ac-advanced mt-3" data-advanced-filters="true">
+	          <summary class="ac-advanced-summary">Advanced filters</summary>
+	          <div class="ac-advanced-grid">
+	            <label class="ac-filter-field">
+	              <span>Parent shop</span>
+	              <select name="parent_shop_id">
+	                <option value="">All parent shops</option>
+	                {% for shop in board.filter_options.parent_shops %}
+	                <option value="{{ shop.id }}" {% if active_filters.parent_shop_id == shop.id %}selected{% endif %}>{{ shop.label }}</option>
+	                {% endfor %}
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Current shop</span>
+	              <select name="current_shop_id">
+	                <option value="">All current shops</option>
+	                {% for shop in board.filter_options.workshops %}
+	                <option value="{{ shop.id }}" {% if active_filters.current_shop_id == shop.id %}selected{% endif %}>{{ shop.label }}</option>
+	                {% endfor %}
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Issue category</span>
+	              <select name="issue_category">
+	                <option value="">Any issue</option>
+	                <option value="MATERIAL" {% if active_filters.issue_category == 'MATERIAL' %}selected{% endif %}>Material</option>
+	                <option value="PAPER_WORKS" {% if active_filters.issue_category == 'PAPER_WORKS' %}selected{% endif %}>Paper Works</option>
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Transfer status</span>
+	              <select name="transfer_status">
+	                <option value="">Any transfer</option>
+	                <option value="PENDING" {% if active_filters.transfer_status == 'PENDING' %}selected{% endif %}>Pending transfer</option>
+	                <option value="NONE" {% if active_filters.transfer_status == 'NONE' %}selected{% endif %}>No pending transfer</option>
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Deadline risk</span>
+	              <select name="deadline_risk">
+	                <option value="">Any deadline</option>
+	                <option value="OVERDUE" {% if active_filters.deadline_risk == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+	                <option value="DUE_SOON" {% if active_filters.deadline_risk == 'DUE_SOON' %}selected{% endif %}>Due soon</option>
+	                <option value="ON_TRACK" {% if active_filters.deadline_risk == 'ON_TRACK' %}selected{% endif %}>On track</option>
+	                <option value="UNKNOWN" {% if active_filters.deadline_risk == 'UNKNOWN' %}selected{% endif %}>No deadline</option>
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Owner</span>
+	              <select name="owner_id">
+	                <option value="">Any owner</option>
+	                {% for user in board.filter_options.owners %}
+	                <option value="{{ user.id }}" {% if active_filters.owner_id == user.id %}selected{% endif %}>{{ user.label }}</option>
+	                {% endfor %}
+	              </select>
+	            </label>
+	            <label class="ac-filter-field">
+	              <span>Update status</span>
+	              <select name="stale_status">
+	                <option value="">Any update status</option>
+	                <option value="FRESH" {% if active_filters.stale_status == 'FRESH' %}selected{% endif %}>Fresh</option>
+	                <option value="STALE" {% if active_filters.stale_status == 'STALE' or active_filters.stale_status == 'NO_UPDATE' %}selected{% endif %}>No update &gt; 72h</option>
+	                <option value="NO_CHECKIN" {% if active_filters.stale_status == 'NO_CHECKIN' %}selected{% endif %}>No check-in</option>
+	              </select>
+	            </label>
+	          </div>
+	        </details>
+	      </form>
+	      <section class="delta-strip" aria-label="Since Yesterday" data-control-tower-summary="true">
         <div class="delta-head-row">
           <div class="delta-head"><span class="blue-dot" aria-hidden="true"></span>Since Yesterday</div>
           <div class="hypothesis-note">Tentative — to validate with admins</div>

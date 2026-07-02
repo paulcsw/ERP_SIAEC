@@ -25,6 +25,10 @@ async def test_a2_advanced_filters_are_collapsed_by_default(async_client, db):
     assert primary, "Aircraft Board must expose a compact primary filter strip."
     assert advanced, "Advanced filters must be present but collapsed."
     assert 'data-primary-filter-strip="true"' in primary
+    assert 'name="aircraft_registration"' in primary
+    assert 'name="workshop_id"' in primary
+    assert 'name="sort"' in primary
+    assert 'name="due_window"' in primary
     assert re.search(r"<details[^>]+id=\"aircraft-advanced-filters\"(?![^>]*\\bopen\\b)", resp.text)
 
     primary_text = visible_text(primary)
@@ -43,3 +47,53 @@ async def test_a2_advanced_filters_are_collapsed_by_default(async_client, db):
     ):
         assert label in advanced_text
         assert label not in primary_text
+
+    for field in (
+        "parent_shop_id",
+        "current_shop_id",
+        "issue_category",
+        "transfer_status",
+        "deadline_risk",
+        "owner_id",
+        "stale_status",
+    ):
+        assert f'name="{field}"' in advanced
+
+
+@pytest.mark.asyncio
+async def test_a2_aircraft_filter_form_round_trips_route_query(async_client, db):
+    ids = await seed_product_acceptance_aircraft(db)
+
+    resp = await async_client.get(
+        "/control/aircraft",
+        params={
+            "aircraft_registration": "9V-PAC",
+            "workshop_id": str(ids["current_shop_id"]),
+            "current_shop_id": str(ids["current_shop_id"]),
+            "issue_category": "MATERIAL",
+            "transfer_status": "PENDING",
+            "deadline_risk": "DUE_SOON",
+            "owner_id": "2",
+            "stale_status": "NO_UPDATE",
+            "sort": "DUE_FIRST",
+            "due_window": "DUE_7",
+        },
+    )
+
+    assert resp.status_code == 200
+    form = extract_block_by_id(resp.text, "aircraft-filter-form")
+    assert form
+    assert 'method="get"' in form
+    assert 'action="/control/aircraft"' in form
+    assert 'name="aircraft_registration" value="9V-PAC"' in form
+    assert re.search(rf'<option value="{ids["current_shop_id"]}" selected', form)
+    for selected in (
+        "MATERIAL",
+        "PENDING",
+        "DUE_SOON",
+        "DUE_FIRST",
+        "DUE_7",
+        "STALE",
+    ):
+        assert re.search(rf'<option value="{selected}" selected', form), selected
+    assert re.search(r'<option value="2" selected', form)
