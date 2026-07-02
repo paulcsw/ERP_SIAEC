@@ -285,7 +285,7 @@
           {% endif %}
         </section>
         <section class="tv-log-ref">
-          <div class="tv-log-lbl-ref">Live decision log</div>
+          <div class="tv-log-lbl-ref">Latest summary decisions</div>
           <div class="tv-log-list-ref">
             {% set summary_decisions = (console.latest_summary.decisions if console.latest_summary else []) %}
             {% for decision in summary_decisions[:4] %}

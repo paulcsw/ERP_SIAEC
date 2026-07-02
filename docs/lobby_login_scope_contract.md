@@ -6,8 +6,8 @@ Login and root flow must guide the user into the correct operational scope.
 
 After login:
 
-- If parent shop selection is needed, route to `/lobby`.
-- If only one parent shop is available, route directly to Aircraft Control for that scope.
+- After login, route to `/lobby` so the user confirms the operating parent shop.
+- Single-scope direct Aircraft Control landing is deferred for this cycle; scope selection remains explicit through `/lobby/select`.
 - Root `/` must not strand the user on a legacy page.
 
 ## Lobby Card Rules
@@ -38,8 +38,8 @@ The active scope must affect:
 ## Acceptance Gates
 
 - `/lobby` exists.
-- Login flow reaches lobby or direct scoped Aircraft Control.
+- Login flow reaches lobby before scoped Aircraft Control.
 - CIS appears as the parent shop card.
 - Child workshops do not appear as lobby cards.
 - Scope affects navigation and route data.
-- Screenshot evidence shows the lobby or direct scoped route.
+- Screenshot evidence shows the lobby before scoped route selection.

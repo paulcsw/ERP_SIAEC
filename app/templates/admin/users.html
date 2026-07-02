@@ -173,8 +173,8 @@
   </div>
 </div>
 
-<div class="modal-overlay" id="modal-edit-user">
-  <div class="card w-full sm:w-[460px]">
+	<div class="modal-overlay" id="modal-edit-user">
+	  <div class="card w-full sm:w-[460px]">
     <div class="px-5 py-4 border-b border-surf-100 flex items-center justify-between">
       <h3 class="font-semibold text-navy-900">Edit User</h3>
       <button onclick="closeModal('modal-edit-user')" class="text-surf-400 hover:text-navy-700 text-lg">&times;</button>
@@ -228,9 +228,33 @@
         <button class="btn-gold flex-1" onclick="saveUser()">Save Changes</button>
       </div>
     </div>
-  </div>
-</div>
-{% endblock %}
+	  </div>
+	</div>
+
+	<div class="modal-overlay" id="modal-password-reset" data-password-reset-modal="true">
+	  <div class="card w-full sm:w-[460px]" onclick="event.stopPropagation()">
+	    <div class="px-5 py-4 border-b border-surf-100 flex items-center justify-between">
+	      <h3 class="font-semibold text-navy-900">Password Reset</h3>
+	      <button onclick="closeModal('modal-password-reset')" class="text-surf-400 hover:text-navy-700 text-lg">&times;</button>
+	    </div>
+	    <div class="p-5 space-y-3">
+	      <input type="hidden" id="password-reset-user-id"/>
+	      <div class="rounded-lg border border-gold-200 bg-gold-50 px-3 py-2 text-xs text-gold-700">
+	        <span id="password-reset-user-name">User</span> will be required to change this temporary password at next login.
+	      </div>
+	      <div>
+	        <label class="text-[10px] text-surf-400 uppercase tracking-wider font-medium mb-1 block">Temporary password</label>
+	        <input id="password-reset-temp" class="inp w-full h-9 text-sm" type="password" minlength="12" autocomplete="new-password" placeholder="Minimum 12 chars, letters and numbers"/>
+	      </div>
+	      <div id="password-reset-error" class="hidden text-xs text-st-red"></div>
+	      <div class="flex gap-3">
+	        <button class="btn-outline flex-1" onclick="closeModal('modal-password-reset')">Cancel</button>
+	        <button id="password-reset-submit" class="btn-gold flex-1" onclick="submitPasswordReset(this)">Save Temporary Password</button>
+	      </div>
+	    </div>
+	  </div>
+	</div>
+	{% endblock %}
 
 {% block scripts %}
 <script>
@@ -386,8 +410,23 @@ function saveUser() {
 function resetUserPassword(button) {
   var userId = button.dataset.userId;
   var userName = button.dataset.userName || 'user';
-  var temporaryPassword = window.prompt('Temporary password for ' + userName + ' (minimum 12 chars, letters and numbers)');
+  document.getElementById('password-reset-user-id').value = userId;
+  document.getElementById('password-reset-user-name').textContent = userName;
+  document.getElementById('password-reset-temp').value = '';
+  document.getElementById('password-reset-error').classList.add('hidden');
+  document.getElementById('password-reset-error').textContent = '';
+  showModal('modal-password-reset');
+}
+
+function submitPasswordReset(button) {
+  var userId = document.getElementById('password-reset-user-id').value;
+  var temporaryPassword = document.getElementById('password-reset-temp').value;
+  var errorEl = document.getElementById('password-reset-error');
   if (!temporaryPassword) return;
+  errorEl.classList.add('hidden');
+  errorEl.textContent = '';
+  button.disabled = true;
+  button.textContent = 'Saving...';
   fetch('/api/admin/users/' + userId + '/password-reset', {
     method: 'POST',
     credentials: 'same-origin',
@@ -395,8 +434,18 @@ function resetUserPassword(button) {
     body: JSON.stringify({temporary_password: temporaryPassword})
   })
     .then(function(r){ if(!r.ok) return r.json().then(function(e){ throw e; }); return r.json(); })
-    .then(function(){ showToast('Password Reset', 'Temporary password saved; reset is required at next login', 'green'); })
-    .catch(function(e){ showToast('Error', (e && e.detail) || 'Password reset failed', 'red'); });
+    .then(function(){
+      closeModal('modal-password-reset');
+      showToast('Password Reset', 'Temporary password saved; reset is required at next login', 'green');
+    })
+    .catch(function(e){
+      errorEl.textContent = (e && e.detail) || 'Password reset failed';
+      errorEl.classList.remove('hidden');
+    })
+    .finally(function(){
+      button.disabled = false;
+      button.textContent = 'Save Temporary Password';
+    });
 }
 </script>
 {% endblock %}

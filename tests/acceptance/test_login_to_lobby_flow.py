@@ -29,7 +29,7 @@ async def test_local_login_success_returns_lobby_target(async_anon_client, db, m
     )
 
     assert resp.status_code == 200
-    assert resp.json()["next_url"] in {"/lobby", "/control/aircraft"}
+    assert resp.json()["next_url"] == "/lobby"
 
 
 @pytest.mark.asyncio
@@ -40,12 +40,13 @@ async def test_login_form_success_script_targets_lobby(client, monkeypatch):
 
     assert resp.status_code == 200
     assert "/api/auth/local-login" in resp.text
-    assert "/login/azure" not in resp.text
+    assert "/login/azure" in resp.text
+    assert 'data-azure-login-cta="true"' in resp.text
     assert "/lobby" in resp.text
 
 
 @pytest.mark.asyncio
-async def test_login_form_uses_operations_branding_and_hides_azure_cta(client, monkeypatch):
+async def test_login_form_uses_operations_branding_and_hybrid_azure_cta(client, monkeypatch):
     monkeypatch.setattr(settings, "AUTH_MODE", "hybrid")
 
     resp = await client.get("/login")
@@ -55,5 +56,16 @@ async def test_login_form_uses_operations_branding_and_hides_azure_cta(client, m
     assert "SIAEC Operations Portal" in resp.text
     assert "Engineering operations" in resp.text
     assert "CIS ERP" not in resp.text
-    assert "Azure" not in resp.text
+    assert "Azure AD" in resp.text
+    assert "/login/azure" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_login_form_hides_azure_cta_outside_hybrid(client, monkeypatch):
+    monkeypatch.setattr(settings, "AUTH_MODE", "local")
+
+    resp = await client.get("/login")
+
+    assert resp.status_code == 200
+    assert 'data-azure-login-cta="true"' not in resp.text
     assert "/login/azure" not in resp.text

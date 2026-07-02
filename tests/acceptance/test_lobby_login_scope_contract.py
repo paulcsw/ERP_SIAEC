@@ -24,7 +24,7 @@ def test_lobby_login_scope_contract_documented():
         "CIS only",
         "Child workshops must not appear as lobby cards",
         "Scope Persistence",
-        "Login flow reaches lobby",
+        "Login flow reaches lobby before scoped Aircraft Control",
     ):
         assert required in text
 
@@ -57,9 +57,4 @@ async def test_root_redirects_to_lobby_or_valid_scoped_landing(async_client, db)
     resp = await async_client.get("/", follow_redirects=False)
     assert resp.status_code in {302, 303, 307, 308}
     location = resp.headers.get("location", "")
-    assert location in {"/lobby", "/control/aircraft"} or location.startswith(
-        "/control/aircraft?"
-    ), (
-        "Root/login landing must route to /lobby or a valid scoped Aircraft Control "
-        f"landing, not {location!r}."
-    )
+    assert location == "/lobby", f"Root/login landing must route to /lobby, not {location!r}."

@@ -37,11 +37,12 @@ async def test_login_renders_local_form_when_auth_mode_is_local(client, monkeypa
 
 
 @pytest.mark.asyncio
-async def test_login_hybrid_shows_local_form_and_hides_azure_link(client, monkeypatch):
+async def test_login_hybrid_shows_local_form_and_azure_link(client, monkeypatch):
     monkeypatch.setattr(settings, "AUTH_MODE", "hybrid")
 
     resp = await client.get("/login")
 
     assert resp.status_code == 200
     assert "/api/auth/local-login" in resp.text
-    assert "/login/azure" not in resp.text
+    assert "/login/azure" in resp.text
+    assert 'data-azure-login-cta="true"' in resp.text

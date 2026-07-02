@@ -64,6 +64,33 @@
     padding: 8px 12px;
     text-align: right;
   }
+  .lobby-account {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lobby-logout {
+    height: 34px;
+    border: 1px solid #e4c5c5;
+    border-radius: 7px;
+    background: #fff;
+    color: #b93a3a;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 0 11px;
+  }
+  .lobby-logout:disabled {
+    cursor: wait;
+    opacity: .64;
+  }
+  .lobby-logout-error {
+    color: #b93a3a;
+    font-size: 11px;
+    margin-top: 4px;
+    text-align: right;
+  }
   .user-name {
     font-size: 12px;
     font-weight: 700;
@@ -206,6 +233,10 @@
     .lobby-header {
       align-items: flex-start;
     }
+    .lobby-account {
+      align-items: flex-end;
+      flex-direction: column;
+    }
     .scope-grid {
       grid-template-columns: 1fr;
     }
@@ -223,9 +254,15 @@
           <div class="brand-title">SIAEC Operations Portal</div>
           <div class="brand-subtitle">Engineering operations</div>
         </div>
-        <div class="user-badge">
-          <div class="user-name">{{ current_user.display_name or current_user.employee_no or 'User' }}</div>
-          <div class="user-team">{{ current_user.team or 'Scope pending' }}</div>
+        <div class="lobby-account">
+          <div class="user-badge">
+            <div class="user-name">{{ current_user.display_name or current_user.employee_no or 'User' }}</div>
+            <div class="user-team">{{ current_user.team or 'Scope pending' }}</div>
+          </div>
+          <div>
+            <button type="button" class="lobby-logout" data-lobby-logout-action onclick="lobbyLogout(this)">Log out</button>
+            <div id="lobbyLogoutError" class="lobby-logout-error" hidden></div>
+          </div>
         </div>
       </header>
 
@@ -272,5 +309,45 @@
       </section>
     </div>
   </main>
+  <script>
+  function lobbyCsrfToken() {
+    return (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+  }
+  async function lobbyLogout(button) {
+    const errorEl = document.getElementById('lobbyLogoutError');
+    if (errorEl) {
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+    }
+    const token = lobbyCsrfToken();
+    if (!token) {
+      if (errorEl) {
+        errorEl.textContent = 'Refresh the page and try again.';
+        errorEl.hidden = false;
+      }
+      return;
+    }
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Logging out...';
+    try {
+      const resp = await fetch('/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        redirect: 'manual',
+        headers: {'X-CSRFToken': token},
+      });
+      if (resp.status >= 400) throw new Error('Logout failed');
+      window.location.replace('/login');
+    } catch (err) {
+      button.disabled = false;
+      button.textContent = originalLabel || 'Log out';
+      if (errorEl) {
+        errorEl.textContent = 'Logout failed. Please try again.';
+        errorEl.hidden = false;
+      }
+    }
+  }
+  </script>
 </body>
 </html>
