@@ -20,6 +20,9 @@ build/
 dist/
 *.egg-info/
 
+# Generated handover archives / copied source trees
+outputs/handover/
+
 # OS Files
 .DS_Store
 Thumbs.db

@@ -37,6 +37,13 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 cache_dir = ".tmp/pytest_cache"
+norecursedirs = [
+    ".git",
+    ".tmp",
+    ".venv",
+    ".venv312",
+    "outputs/handover",
+]
 
 [build-system]
 requires = ["setuptools>=68.0"]

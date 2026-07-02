@@ -67,7 +67,7 @@ Batch C-2 완료 시점의 전체 검증 결과는 다음과 같다.
 | `.venv312/bin/python -m pytest tests/acceptance -q` | `236 passed` |
 | `.venv312/bin/python -m pytest -q --ignore=outputs/handover` | `769 passed, 3 skipped` |
 
-`outputs/handover/` 아래에는 별도 복사본 테스트 트리가 있어 plain `.venv312/bin/python -m pytest -q`는 import mismatch 위험이 있다. 코드 검증은 계속 `--ignore=outputs/handover` 기준으로 분리하는 것이 맞다.
+`outputs/handover/` 아래에는 별도 복사본 테스트 트리가 있어 plain `.venv312/bin/python -m pytest -q`는 import mismatch 위험이 있었다. 후속 handover 처리 결정으로 `outputs/handover/`는 `.gitignore`와 pytest `norecursedirs`에 추가되어, 이제 plain 전체 pytest에서도 복사본 테스트 트리를 수집하지 않는다.
 
 ## 남은 리스크와 운영 메모
 
@@ -75,6 +75,7 @@ Batch C-2 완료 시점의 전체 검증 결과는 다음과 같다.
 - `/notifications`는 더 이상 legacy warning 대상이 아니며, `More/Notifications` compose route로 canonical expectation에 포함되었다.
 - Batch C-2의 route 수 감소는 기능 제거가 아니라 shadow duplicate owner 제거 결과다.
 - `fix_backlog.md` 원본 표는 감사 원본으로 보존했다. 완료 상태는 배치 보고서들과 이 최종 보고서에서 확정한다.
+- `outputs/handover/`는 repo에 커밋하지 않는 로컬 인수인계 아카이브로 보존한다. 파일은 삭제하지 않고 git/pytest 기본 범위에서 제외한다.
 
 ## 다음 단계 제안
 
