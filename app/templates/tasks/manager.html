@@ -462,7 +462,7 @@
       {% if page_num > 1 %}
       <button class="px-2 py-1 rounded text-xs hover:bg-surf-100 text-navy-700" onclick="refreshManagerContent(false, {{ page_num - 1 }})">&#8249; Prev</button>
       {% else %}
-      <button class="px-2 py-1 rounded text-xs text-surf-300 cursor-not-allowed" disabled>&#8249; Prev</button>
+      <button class="px-2 py-1 rounded text-xs text-surf-300 cursor-not-allowed" disabled aria-disabled="true" data-disabled-reason="Already on first page" title="Already on first page">&#8249; Prev</button>
       {% endif %}
       {% for p in range(1, total_pages + 1) %}
       <button class="px-2 py-1 rounded text-xs {% if p == page_num %}bg-navy-700 text-white font-medium{% else %}hover:bg-surf-100 text-navy-700{% endif %}" onclick="refreshManagerContent(false, {{ p }})">{{ p }}</button>
@@ -470,7 +470,7 @@
       {% if page_num < total_pages %}
       <button class="px-2 py-1 rounded text-xs hover:bg-surf-100 text-navy-700" onclick="refreshManagerContent(false, {{ page_num + 1 }})">Next &#8250;</button>
       {% else %}
-      <button class="px-2 py-1 rounded text-xs text-surf-300 cursor-not-allowed" disabled>Next &#8250;</button>
+      <button class="px-2 py-1 rounded text-xs text-surf-300 cursor-not-allowed" disabled aria-disabled="true" data-disabled-reason="Already on last page" title="Already on last page">Next &#8250;</button>
       {% endif %}
       {% if can_manage_tasks %}
       <span class="text-surf-200 ml-2">|</span>

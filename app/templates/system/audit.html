@@ -15,13 +15,13 @@
   <header>
     <div class="text-[10px] uppercase tracking-wider text-surf-400 font-semibold">System Control</div>
     <h1 class="text-2xl font-semibold text-navy-900">Audit / Maintenance</h1>
-    <p class="text-sm text-surf-500 mt-1">Audit search, app version, migration head, failed imports, background job state, and backup / restore status.</p>
+    <p class="text-sm text-surf-500 mt-1">Audit search, app version, migration head, failed or blocked notifications, background job state, and backup / restore status.</p>
   </header>
 
   <section class="grid md:grid-cols-4 gap-3">
     <div class="p7-band"><div class="text-[11px] uppercase text-surf-500 font-semibold">App version</div><div class="text-xl font-bold">{{ app_version }}</div></div>
     <div class="p7-band"><div class="text-[11px] uppercase text-surf-500 font-semibold">Migration head</div><div class="text-sm font-mono font-bold mt-2">{{ migration_head }}</div></div>
-    <div class="p7-band"><div class="text-[11px] uppercase text-surf-500 font-semibold">Failed imports</div><div class="text-xl font-bold">{{ failed_deliveries|length }}</div></div>
+    <div class="p7-band"><div class="text-[11px] uppercase text-surf-500 font-semibold">Failed / blocked notifications</div><div class="text-xl font-bold">{{ failed_deliveries|length }}</div></div>
     <div class="p7-band"><div class="text-[11px] uppercase text-surf-500 font-semibold">Backup / restore status</div><div class="text-sm font-bold mt-2">External backup managed</div></div>
   </section>
 

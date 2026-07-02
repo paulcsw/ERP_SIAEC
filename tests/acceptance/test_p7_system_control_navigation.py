@@ -12,7 +12,7 @@ SYSTEM_ROUTES = {
     "/system/periods": ("Period Close / Archive", "Current period", "Month close preview", "Confirm close", "Archive summary"),
     "/system/settings": ("Settings / UI Options", "Issue category labels", "Monument options", "OT thresholds", "No-update threshold", "Working week / current period", "Notification settings"),
     "/system/notifications": ("System Notification Control", "Readiness", "Recipients", "Templates", "Delivery Log"),
-    "/system/audit": ("Audit / Maintenance", "Audit search", "App version", "Migration head", "Failed imports", "Background job state", "Backup / restore status"),
+    "/system/audit": ("Audit / Maintenance", "Audit search", "App version", "Migration head", "Failed / blocked notifications", "Background job state", "Backup / restore status"),
 }
 
 
