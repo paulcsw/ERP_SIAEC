@@ -16,7 +16,6 @@ LEGACY_ROUTE_TARGETS = {
     "/tasks/entry": ("/floor/check-in",),
     "/rfo": ("/control/aircraft",),
     "/stats/ot": ("/control/manpower", "/floor/ot"),
-    "/notifications": ("/system/notifications",),
     "/admin/users": ("/system/people",),
     "/admin/shops": ("/system/shops",),
     "/admin/shop-access": ("/system/shops",),

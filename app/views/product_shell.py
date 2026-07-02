@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_db, require_role
+from app.api.deps import get_db, require_role
 from app.services.aircraft_control_service import get_aircraft_control_states
 from app.views import templates
 from app.views.context import build_task_access_context
@@ -80,7 +80,6 @@ async def control_queues_page(
         ),
     )
 
-
 @router.get("/control/archive")
 async def control_archive_page(
     request: Request,
@@ -98,76 +97,5 @@ async def control_archive_page(
             title="Archive / History",
             description="Aircraft and RFO history entry point for closed or archived operational periods.",
             page="control_archive",
-        ),
-    )
-
-
-@router.get("/floor/assignments")
-async def floor_assignments_page(
-    request: Request,
-    current_user: dict = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    return templates.TemplateResponse(
-        request,
-        "product_shell/panel.html",
-        await _ctx(
-            request,
-            current_user,
-            db,
-            axis="Workshop Floor",
-            title="Assignment Exceptions",
-            description="Supervisor daily exception queue for missing assignment, ownership and shop handoff problems.",
-            page="floor_assignments",
-            active_tab="work",
-            links=[
-                {
-                    "href": "/floor/check-in",
-                    "label": "Workshop Check-in",
-                    "description": "Return to minimal daily update flow.",
-                }
-            ],
-        ),
-    )
-
-
-@router.get("/system/periods")
-async def system_periods_page(
-    request: Request,
-    current_user: dict = Depends(require_role("ADMIN")),
-    db: AsyncSession = Depends(get_db),
-):
-    return templates.TemplateResponse(
-        request,
-        "product_shell/panel.html",
-        await _ctx(
-            request,
-            current_user,
-            db,
-            axis="System Control",
-            title="Period Close / Archive",
-            description="System-controlled period close, lock review and archive entry point.",
-            page="system_periods",
-        ),
-    )
-
-
-@router.get("/system/audit")
-async def system_audit_page(
-    request: Request,
-    current_user: dict = Depends(require_role("ADMIN")),
-    db: AsyncSession = Depends(get_db),
-):
-    return templates.TemplateResponse(
-        request,
-        "product_shell/panel.html",
-        await _ctx(
-            request,
-            current_user,
-            db,
-            axis="System Control",
-            title="Audit / Maintenance",
-            description="System-controlled audit, maintenance and operational support entry point.",
-            page="system_audit",
         ),
     )

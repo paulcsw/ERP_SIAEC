@@ -48,7 +48,6 @@ async def _visible_shops(db: AsyncSession, user: dict) -> list[dict]:
     return [{"id": shop.id, "code": shop.code, "name": shop.name} for shop in rows]
 
 
-@router.get("/system/notifications")
 @router.get("/notifications")
 async def notifications_page(
     request: Request,

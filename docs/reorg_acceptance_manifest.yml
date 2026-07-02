@@ -349,7 +349,8 @@
     {"path": "/system/periods", "axis": "System Control", "route_type": "period_close_archive", "required_methods": ["GET"], "enforced_from": "P1"},
     {"path": "/system/settings", "axis": "System Control", "route_type": "settings_ui_options", "required_methods": ["GET"], "enforced_from": "P1"},
     {"path": "/system/notifications", "axis": "System Control", "route_type": "notifications", "required_methods": ["GET"], "enforced_from": "P1"},
-    {"path": "/system/audit", "axis": "System Control", "route_type": "audit_maintenance", "required_methods": ["GET"], "enforced_from": "P1"}
+    {"path": "/system/audit", "axis": "System Control", "route_type": "audit_maintenance", "required_methods": ["GET"], "enforced_from": "P1"},
+    {"path": "/notifications", "axis": "More/Notifications", "route_type": "notification_compose", "required_methods": ["GET"], "enforced_from": "P1"}
   ],
   "legacy_route_policy": [
     {"path_prefix": "/dashboard", "allowed_only_as": "redirect_or_compatibility_alias", "canonical_target": "/control/aircraft", "primary_forbidden_from": "P1"},
@@ -357,8 +358,7 @@
     {"path_prefix": "/tasks/entry", "allowed_only_as": "redirect_or_compatibility_alias", "canonical_target": "/floor/check-in", "primary_forbidden_from": "P1"},
     {"path_prefix": "/rfo", "allowed_only_as": "redirect_or_compatibility_alias", "canonical_target": "/control/aircraft", "primary_forbidden_from": "P1"},
     {"path_prefix": "/admin", "allowed_only_as": "redirect_or_compatibility_alias", "canonical_target": "/system", "primary_forbidden_from": "P1"},
-    {"path_prefix": "/stats/ot", "allowed_only_as": "redirect_or_compatibility_alias", "canonical_target": "/control/manpower", "primary_forbidden_from": "P1"},
-    {"path_prefix": "/notifications", "allowed_only_as": "redirect_or_compatibility_alias", "canonical_target": "/system/notifications", "primary_forbidden_from": "P1"}
+    {"path_prefix": "/stats/ot", "allowed_only_as": "redirect_or_compatibility_alias", "canonical_target": "/control/manpower", "primary_forbidden_from": "P1"}
   ],
   "forbidden_top_level_labels": [
     {"label": "Tasks", "reason": "Tasks may remain internal but not a primary top-level product axis.", "enforced_from": "P1"},
@@ -366,7 +366,7 @@
     {"label": "OT Dashboard", "reason": "OT risk belongs under Aircraft Control or Workshop Floor, not a top-level product group.", "enforced_from": "P1"},
     {"label": "RFO Detail", "reason": "RFO belongs under Aircraft Control, not top-level navigation.", "enforced_from": "P1"},
     {"label": "Admin", "reason": "Admin/system surfaces belong under System Control.", "enforced_from": "P1"},
-    {"label": "Notifications", "reason": "Notifications belongs under System Control, not top-level navigation.", "enforced_from": "P1"},
+    {"label": "Notifications", "reason": "Notifications compose may remain a More utility route, but not a desktop top-level product group.", "enforced_from": "P1"},
     {"label": "More", "reason": "More may remain mobile utility navigation but not a desktop top-level product group.", "enforced_from": "P1"}
   ],
   "forbidden_supervisor_facing_labels": [
