@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from sqlalchemy import select
 
 import pytest
 
 from app.models.audit import AuditLog
+from app.models.rfo import OperationalPeriod
 from app.models.rfo_state import RfoEvent
 from app.models.tracking import DailyAssignment
 from tests.acceptance.p6_helpers import seed_p6_workshop_day
@@ -66,6 +69,116 @@ async def test_p6_reassign_action_writes_assignment_audit_and_rfo_event(sup_clie
     assert assignment.user_id == 3
     assert "ASSIGNMENT" in event_types
     assert {"CREATE", "UPDATE"} & audit_actions
+
+
+@pytest.mark.asyncio
+async def test_p6_keep_warning_writes_assignment_audit_and_rfo_event(sup_client, db):
+    ids = await seed_p6_workshop_day(db)
+    reason = "Supervisor accepts the training conflict for one shift."
+
+    async with db() as session:
+        assignment = (
+            await session.execute(
+                select(DailyAssignment).where(
+                    DailyAssignment.work_package_id == ids["work_package_id"],
+                    DailyAssignment.date == ids["today"] - timedelta(days=1),
+                )
+            )
+        ).scalar_one()
+        assignment_id = assignment.id
+
+    resp = await sup_client.post(
+        f"/api/floor/assignments/{assignment_id}/keep-warning",
+        headers=CSRF_HEADERS,
+        json={"reason": reason},
+    )
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert payload["assignment_status"] == "KEPT_WITH_WARNING"
+    assert payload["note"] == reason
+
+    async with db() as session:
+        assignment = await session.get(DailyAssignment, assignment_id)
+        audit = (
+            await session.execute(
+                select(AuditLog).where(
+                    AuditLog.entity_type == "daily_assignment",
+                    AuditLog.entity_id == assignment_id,
+                    AuditLog.action == "KEEP_WITH_WARNING",
+                )
+            )
+        ).scalar_one()
+        event = (
+            await session.execute(
+                select(RfoEvent).where(
+                    RfoEvent.work_package_id == ids["work_package_id"],
+                    RfoEvent.event_type == "ASSIGNMENT",
+                    RfoEvent.title == "Assignment kept with warning",
+                )
+            )
+        ).scalar_one()
+
+    assert assignment.assignment_status == "KEPT_WITH_WARNING"
+    assert assignment.note == reason
+    assert audit.actor_id == 2
+    assert event.actor_id == 2
+    assert event.shop_id == ids["shop_id"]
+
+
+@pytest.mark.asyncio
+async def test_p6_keep_warning_is_blocked_by_locked_period(sup_client, db):
+    ids = await seed_p6_workshop_day(db)
+
+    async with db() as session:
+        assignment = (
+            await session.execute(
+                select(DailyAssignment).where(
+                    DailyAssignment.work_package_id == ids["work_package_id"],
+                    DailyAssignment.date == ids["today"] - timedelta(days=1),
+                )
+            )
+        ).scalar_one()
+        assignment_id = assignment.id
+        period_start = assignment.date.replace(day=1)
+        period_end = (
+            (period_start.replace(day=28) + timedelta(days=4)).replace(day=1)
+            - timedelta(days=1)
+        )
+        session.add(
+            OperationalPeriod(
+                period_key=assignment.date.strftime("%Y-%m"),
+                start_date=period_start,
+                end_date=period_end,
+                status="LOCKED",
+                is_current=True,
+            )
+        )
+        await session.commit()
+
+    resp = await sup_client.post(
+        f"/api/floor/assignments/{assignment_id}/keep-warning",
+        headers=CSRF_HEADERS,
+        json={"reason": "Keep despite training conflict."},
+    )
+    assert resp.status_code == 423
+    assert resp.json()["code"] == "PERIOD_LOCKED"
+
+    async with db() as session:
+        assignment = await session.get(DailyAssignment, assignment_id)
+        audit_count = len(
+            (
+                await session.execute(
+                    select(AuditLog).where(
+                        AuditLog.entity_type == "daily_assignment",
+                        AuditLog.entity_id == assignment_id,
+                        AuditLog.action == "KEEP_WITH_WARNING",
+                    )
+                )
+            ).scalars().all()
+        )
+
+    assert assignment.assignment_status == "ASSIGNED"
+    assert audit_count == 0
 
 
 @pytest.mark.asyncio
